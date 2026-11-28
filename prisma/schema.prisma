@@ -898,6 +898,8 @@ model AgentFAQ {
   agentConfigId String   @map("agent_config_id")
   question      String
   answer        String
+  /// "<hash of question+answer>|words a customer may use" (faq-keywords.ts, 28.11.2026)
+  keywords      String?
   sortOrder     Int      @default(0) @map("sort_order")
   createdAt     DateTime @default(now()) @map("created_at")
 

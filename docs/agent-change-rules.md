@@ -33,6 +33,11 @@ rule names the case that taught it. Read it before you plan a fix.
   402 characters to every business except men's barbershops, and nobody saw it,
   because only DOMINANT was measured. Measure at least: DOMINANT, a plain shop, a
   women's salon, a full beauty salon, a clinic, and one of the new trades.
+- **Questions and answers are not in the prompt.** Only the two or three that fit
+  the customer's message go into the per-turn part (`faq-match.ts`), so an owner
+  can teach hundreds without growing the prompt. A new answer the business must
+  know goes in as a question and answer, never as a prompt line. A topic it misses
+  gets a word in `TOPICS` or waits for its keywords (`faq-keywords.ts`).
 - **Catalog ids:** the catalog shows 8-character ids, and `withRealIds` maps them
   back before any tool runs. A new tool argument that holds an id must go through
   it.

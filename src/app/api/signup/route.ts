@@ -11,6 +11,7 @@ import { getPlans } from "@/lib/crm/plans";
 import { findReferrer, recordReferral } from "@/lib/chator-referral";
 import { sanitizePhoneInput } from "@/lib/messaging/phone";
 import { cleanAttribution } from "@/lib/lead-attribution";
+import { addStarterFaqs } from "@/lib/agent/starter-faqs";
 
 /**
  * Self-service signup — creates a NEW business (tenant) and logs the owner in.
@@ -123,6 +124,8 @@ export async function POST(req: NextRequest) {
 
     // Several domains: "רוצה תור" can mean anything, so the agent asks by category (prompt-template.ts).
     if (domains.length > 1) await saveSetupAnswers(business.id, { defaultService: SERVICE_LIST }, "wizard");
+    // Ready questions and answers of his trade (starter-faqs.ts); he edits them on the agent screen.
+    await addStarterFaqs(business.id, domains.length ? domains : [businessType]).catch(e => console.error("[signup] starter faqs", e));
     // "חבר מביא חבר" (11.10.2026): his link, or the phone of the owner who told him.
     const referrer = await findReferrer({ ref, phone: referrerPhone }, business.id);
     if (referrer) await recordReferral({ id: business.id, name }, referrer);

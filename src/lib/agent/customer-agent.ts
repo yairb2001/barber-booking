@@ -56,6 +56,8 @@ import { buildAvailabilityIndex } from "@/lib/availability-index";
 import { applyToolDescriptions, toolResultForType, toolsForType } from "@/lib/agent/tool-descriptions";
 import { buildAvailabilitySnapshot, looksLikeBookingContext, namedServices, clearlyNamedServices, workDaysIn } from "@/lib/agent/availability-snapshot";
 import { widerContext } from "@/lib/agent/wider-context";
+import { answeredBefore, faqLines, matchFaqs } from "@/lib/agent/faq-match";
+import { fillFaqKeywords } from "@/lib/agent/faq-keywords";
 import { inCustomerLanguage } from "@/lib/agent/reply-language";
 import { seasonLine } from "@/lib/agent/season-line";
 import { catalogIds, withRealIds } from "@/lib/agent/repair-ids";
@@ -2091,7 +2093,7 @@ export type PromptBusiness = { name: string; businessType?: string | null; setti
 
 export function stablePromptParams(
   biz: PromptBusiness,
-  agentConfig: { agentName: string | null; systemPrompt: string | null; setupConfig: string | null; faqs: Array<{ question: string; answer: string }> } | null,
+  agentConfig: { agentName: string | null; systemPrompt: string | null; setupConfig: string | null; faqs: Array<{ question: string; answer: string; keywords?: string | null }> } | null,
   catalogBlock: string,
   /** Public booking link (buildBookingLink) — quoted by the template when the customer asks for the site. */
   bookingLink?: string | null,
@@ -2233,7 +2235,9 @@ export function buildSystemPrompt(params: {
   setupBlock?: string;
   /** Who books whom when the system assigns the staff member (settings.staffChoice). */
   assignRule?: string;
-  faqs: Array<{ question: string; answer: string }>;
+  faqs: Array<{ question: string; answer: string; keywords?: string | null }>;
+  /** What the customer wrote now (and just before): picks the answers that go in. */
+  incoming?: string;
   catalogBlock?: string;
   now: string;
   customerContext?: string;
@@ -2256,11 +2260,7 @@ export function buildSystemPrompt(params: {
   }
   // The business's assignment rule wins over any prompt's "ask who" (empty when the customer chooses).
   if (params.assignRule) stable += `\n\n${params.assignRule}`;
-  if (params.faqs.length) {
-    stable +=
-      "\n\nמידע שיעזור לך לענות:\n" +
-      params.faqs.map(f => `ש: ${f.question}\nת: ${f.answer}`).join("\n\n");
-  }
+  // The business's questions and answers are not here: only the ones that fit his message go into the per-turn chunk below (faq-match.ts).
   // Staff/services catalog — static per business, so it belongs in the cached
   // prefix (see buildCatalogBlock). Changes only when the owner edits a barber
   // or a service, which costs one cold write and nothing more.
@@ -2273,6 +2273,8 @@ export function buildSystemPrompt(params: {
   // per customer, so it must stay OUTSIDE the cached prefix.
   let dynamic = `התאריך והשעה כרגע: ${params.now} (אזור זמן ישראל).`;
   if (params.customerContext) dynamic += `\n${params.customerContext}`;
+  const answers = params.incoming ? faqLines(matchFaqs(params.incoming, params.faqs)) : "";
+  if (answers) dynamic += `\n\n${answers}`;
 
   return [
     // 1h TTL on the big stable prompt (~14k chars): it's identical every call,
@@ -2673,6 +2675,9 @@ async function alreadyKnown(businessId: string, conversationId: string, question
   // The address lives on the business, not in the setup: "איפה אתם?" went to the owner three times (27.11.2026).
   const own = [...(biz?.address && widerContext(businessId) ? [`כתובת: ${biz.address}`] : []), ...Object.values((() => { try { return JSON.parse(cfg?.setupConfig ?? "{}") as Record<string, unknown>; } catch { return {}; } })()).filter((x): x is string => typeof x === "string"), ...(cfg?.faqs ?? []).map(f => `${f.question} ${f.answer}`)];
   for (const [, re] of CALLER_SAYS) { const line = re.test(question) ? own.find(x => re.test(x)) : null; if (line) return `התשובה כבר כתובה: «${line.slice(0, 300)}». ענה ללקוח ממנה, וגם על שאר מה ששאל.`; }
+  // The answer may be one the business already gave: only the matching answers are in the prompt now (faq-match.ts).
+  const faq = answeredBefore(question, cfg?.faqs ?? []);
+  if (faq) return `התשובה כבר כתובה: «${faq.question}: ${faq.answer.slice(0, 300)}». ענה ללקוח ממנה, וגם על שאר מה ששאל.`;
   const words = (t: string) => new Set(t.replace(/[^א-תa-z0-9 ]/gi, " ").split(/\s+/).filter(w => w.length > 2));
   const now = words(question);
   const before = await prisma.conversationMessage.findMany({ where: { conversationId, role: "tool", toolName: "ask_owner", createdAt: { gte: new Date(Date.now() - 24 * 3600_000) } }, select: { toolInput: true }, take: 10 });
@@ -3126,7 +3131,9 @@ async function runCustomerAgentCore(opts: {
     ...promptParams,
     now: nowLabel(),
     customerContext,
+    incoming: [incomingText, history.filter(h => h.role === "user").slice(-1)[0]?.content ?? ""].join("\n"),
   });
+  if (agentConfig?.faqs.length) fillFaqKeywords(businessId, agentConfig.faqs, !!sandbox);
   const promptV3 = promptFlags.v3;
   const tools = sandbox?.toolsOverride ?? toolsForSwitches(selectTools(toolsForType(AGENT_TOOLS, vocabOf(biz), widerContext(businessId)), { v3: promptV3, hasCatalog: !!catalogBlock }), setupForPrompt, withClasses);
   const usageKind = sandbox?.usageKind ?? "customer";

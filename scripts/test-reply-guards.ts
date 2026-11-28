@@ -1,6 +1,7 @@
 /** Checks on the agent's reply before it is sent, and the wordings behind them (25.11.2026). No DB, no AI:
  *  npx tsx scripts/test-reply-guards.ts */
 import { askedDays, againstTalkedDay, talkedDays } from "../src/lib/agent/talked-day";
+import { answeredBefore, faqHash, matchFaqs } from "../src/lib/agent/faq-match";
 import { targetDayIn } from "../src/lib/agent/move-flow";
 import { dropInventedPhones, dropRepeatedWaitlistAsk, dropWaitlistForDayOff, emergencyReply, withAskOwnerPromise, withoutHtml, withRedFlag, claimsBooked, deniesHour, crisisReply, ignoresHour } from "../src/lib/agent/reply-guards";
 import { staffFirst, staffShort } from "../src/lib/agent/staff-label";
@@ -114,4 +115,13 @@ eq("a short id stays whole when two share it", [catalogIds(ids)(ids[0]), catalog
 eq("his language", ["16:40 please", "my name is Daniel Cohen", "ok", "Daniel Cohen", "שלום hi there"].map(foreignLang), [null, "en", null, null, null]);
 eq("a man writing to a women's place", [["אהלן אחי, צריך גבות"], ["וצריך לבוא לייעוץ לפני?\nשמי אורית פז"], ["אהלן, אבי. עשיתי אצלכם כבר ייעוץ"], ["כן מעולה\nאני אבי שושן והיא רינת"], ["עומר דהן"], ["תקבעי לי אצל אורי חמישי"], ["בעלי אבי רוצה גם"], ["אני צריכה ג'ל"], ["טל כהן"]].map(writesAsMan), [true, false, true, true, true, false, false, false, false]);
 eq("his confirmation stays masculine", [agentReplyForType("רגע לפני:\nמאשר?", { customerFem: true } as never, true), agentReplyForType("רגע לפני:\nמאשר?", { customerFem: true } as never)], ["רגע לפני:\nמאשר?", "רגע לפני:\nמאשרת?"]);
+const faqs = [{ question: "יש לכם קפה?", answer: "כן, יש קפה", keywords: null }, { question: "יש לכם שירותים?", answer: "כן", keywords: null },
+  { question: "איזה קומה אתם?", answer: "בניין A, קומה 7", keywords: null }, { question: "יש לכם שעווה?", answer: "כן, במקום אחד", keywords: null },
+  { question: "אפשר לצבוע אחרי החלקה?", answer: "שבועיים אחרי קרטין", keywords: null }];
+const kw = { ...faqs[0], keywords: `${faqHash(faqs[0])}|שתייה לשתות משקה אספרסו` };
+eq("only the matching answer goes in", [matchFaqs("היי יש קפה אצלכם?", faqs), matchFaqs("באיזו קומה?", faqs), matchFaqs("עושים צבע אם עשיתי החלקה?", faqs), matchFaqs("אפשר תור מחר ב-10?", faqs)].map(r => r.map(f => f.question)),
+  [["יש לכם קפה?"], ["איזה קומה אתם?"], ["אפשר לצבוע אחרי החלקה?"], []]);
+eq("keywords find it, and an edited answer drops them", [matchFaqs("יש מה לשתות?", [kw]).length, matchFaqs("יש מה לשתות?", [{ ...kw, answer: "אין" }]).length], [1, 0]);
+eq("already answered, strictly", [answeredBefore("הלקוח שואל אם יש לכם קפה", faqs)?.question, answeredBefore("הלקוח שואל אם אפשר להגיע עם כלב", faqs)?.question ?? null], ["יש לכם קפה?", null]);
+
 process.exit(failed ? 1 : 0);
