@@ -112,7 +112,7 @@ eq("an hour at the end of a sentence", [pickedHour("ביום ראשון ב12. ש
 eq("the short catalog id", [realId("0e9e10ce", ids), realId("0E9E10CE", ids), realId("11111111", ids), realId("0e9e10ce-ad55-46c1-822f-15d3e3c0b8d0", ids)], [ids[0], ids[0], null, ids[0]]);
 eq("a short id stays whole when two share it", [catalogIds(ids)(ids[0]), catalogIds([ids[0], "0e9e10ce-0000-4000-8000-000000000000"])(ids[0])], ["0e9e10ce", ids[0]]);
 
-eq("his language", ["16:40 please", "my name is Daniel Cohen", "ok", "Daniel Cohen", "שלום hi there"].map(foreignLang), [null, "en", null, null, null]);
+eq("his language", ["16:40 please", "my name is Daniel Cohen", "ok", "Daniel Cohen", "שלום hi there", "All open appointments for יאיר בוחבוט for the next week", "אפשר תור אצל יוסי please thanks", "привет, хочу записаться завтра"].map(foreignLang), [null, "en", null, null, null, "en", null, "ru"]);
 eq("a man writing to a women's place", [["אהלן אחי, צריך גבות"], ["וצריך לבוא לייעוץ לפני?\nשמי אורית פז"], ["אהלן, אבי. עשיתי אצלכם כבר ייעוץ"], ["כן מעולה\nאני אבי שושן והיא רינת"], ["עומר דהן"], ["תקבעי לי אצל אורי חמישי"], ["בעלי אבי רוצה גם"], ["אני צריכה ג'ל"], ["טל כהן"]].map(writesAsMan), [true, false, true, true, true, false, false, false, false]);
 eq("his confirmation stays masculine", [agentReplyForType("רגע לפני:\nמאשר?", { customerFem: true } as never, true), agentReplyForType("רגע לפני:\nמאשר?", { customerFem: true } as never)], ["רגע לפני:\nמאשר?", "רגע לפני:\nמאשרת?"]);
 const faqs = [{ question: "יש לכם קפה?", answer: "כן, יש קפה", keywords: null }, { question: "יש לכם שירותים?", answer: "כן", keywords: null },

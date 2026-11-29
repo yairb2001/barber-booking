@@ -10,13 +10,15 @@ import { recordAgentUsage } from "@/lib/agent/usage";
 const NAMES = { ar: "Arabic", ru: "Russian", en: "English" } as const;
 const SCRIPT = { ar: /[؀-ۿ]/g, ru: /[Ѐ-ӿ]/g, en: /[a-z]/gi } as const;
 
-/** "ar" / "ru" / "en" when his message is in that script with no Hebrew in it (he mixes Hebrew → he reads it).
+/** "ar" / "ru" / "en" when his message is in that script (he writes mostly Hebrew → he reads it). A barber's name
+ *  in Hebrew inside an English message is still English ("All open appointments for יאיר בוחבוט", 29.11.2026).
  *  English needs three words: "ok" or a name alone says nothing. */
 export function foreignLang(text: string): keyof typeof NAMES | null {
-  if (/[א-ת]/.test(text)) return null;
-  if ((text.match(/[؀-ۿ]/g) ?? []).length >= 3) return "ar";
-  if ((text.match(/[Ѐ-ӿ]/g) ?? []).length >= 3) return "ru";
-  if ((text.match(/[a-z]{2,}/gi) ?? []).length >= 3) return "en";
+  const he = (text.match(/[א-ת]{2,}/g) ?? []).length;
+  const mostly = (n: number) => n >= 3 && n > 2 * he;
+  if (mostly((text.match(/[؀-ۿ]+/g) ?? []).length) && (text.match(/[؀-ۿ]/g) ?? []).length >= 3) return "ar";
+  if (mostly((text.match(/[Ѐ-ӿ]+/g) ?? []).length) && (text.match(/[Ѐ-ӿ]/g) ?? []).length >= 3) return "ru";
+  if (mostly((text.match(/[a-z]{2,}/gi) ?? []).length)) return "en";
   return null;
 }
 

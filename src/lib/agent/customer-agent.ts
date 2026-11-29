@@ -66,7 +66,7 @@ import { adOfConversation, creditCustomer } from "@/lib/agent/ad-referral";
 import { parseTargetDay } from "@/lib/agent/move-flow";
 import { againstTalkedDay, talkedDayLine, talkedDays } from "@/lib/agent/talked-day";
 import { aboutHisAppointment, asksToCancel, cancelBesideNewTime, finishBy, hourInWords, nameAtEnd, namedHour, sameHour, priceQuestion, requestBesideName, requestBesideYes } from "@/lib/agent/mixed-messages";
-import { createConfirmProposal, handleIncomingForProposal, afterBookingWaitlistContext, firstNameOf as proposalFirstName, findPendingProposal, bookConfirmedProposal, recentlySaid, dayLabelWithDistance, type GroupItem } from "@/lib/agent/booking-proposals";
+import { looksLikeName, createConfirmProposal, handleIncomingForProposal, afterBookingWaitlistContext, firstNameOf as proposalFirstName, findPendingProposal, bookConfirmedProposal, recentlySaid, dayLabelWithDistance, type GroupItem } from "@/lib/agent/booking-proposals";
 import { requestAppointmentMove, reportRunningLate } from "@/lib/agent/appointment-swap";
 import { getBusinessNow, addDaysISO, timeToMinutes, minutesToTime } from "@/lib/utils";
 import { checkCancellationWindow, CANCELLATION_WINDOW_MESSAGE, getShopPhone } from "@/lib/cancellation-policy";
@@ -2740,7 +2740,8 @@ const asksWhere = (t: string) => /איפה (?:אתם|אתן|את|זה|נמצאי
 /** What the code can read in the message better than the model (mixed-messages.ts). */
 async function mixedMessageContext(businessId: string, text: string, earlier: string[], customerContext: string, talk: string): Promise<string> {
   const parts = [talk, aboutHisAppointment(text, customerContext.includes("יש לו כבר תור קבוע"))];
-  const name = customerContext.includes("לקוח חדש שעדיין לא רשום") ? nameAtEnd(text) : null;
+  // Or the whole message is his name ("יהודה קאפח" was answered "אין אצלנו ספר כזה", 29.11.2026).
+  const name = customerContext.includes("לקוח חדש שעדיין לא רשום") ? nameAtEnd(text) ?? looksLikeName(text.trim())?.full ?? null : null;
   if (name) {
     const contains = name.split(" ")[0];
     const [staff, services] = await Promise.all([prisma.staff.count({ where: { businessId, name: { contains } } }), prisma.service.count({ where: { businessId, name: { contains } } })]);
@@ -3095,10 +3096,10 @@ async function runCustomerAgentCore(opts: {
         const wide = widerContext(businessId);
         const menShop = businessTypeOf(biz) === "barber_men";
         if (!menShop || wide) {
-          const rows = await prisma.staffService.findMany({ where: { staff: { businessId, isAvailable: true }, service: { isVisible: true } }, orderBy: { service: { sortOrder: "asc" } }, select: { staffId: true, service: { select: { id: true, name: true } } } });
-          const byStaff = new Map<string, { id: string; name: string }[]>();
+          const rows = await prisma.staffService.findMany({ where: { staff: { businessId, isAvailable: true }, service: { isVisible: true } }, orderBy: { service: { sortOrder: "asc" } }, select: { staffId: true, service: { select: { id: true, name: true, durationMinutes: true } } } });
+          const byStaff = new Map<string, { id: string; name: string; durationMinutes: number }[]>();
           for (const r of rows) byStaff.set(r.staffId, [...(byStaff.get(r.staffId) ?? []), r.service]);
-          const all = menShop ? await prisma.service.findMany({ where: { businessId, isVisible: true }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true } })
+          const all = menShop ? await prisma.service.findMany({ where: { businessId, isVisible: true }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true, durationMinutes: true } })
             : Array.from(new Map(rows.map(r => [r.service.id, r.service])).values());
           const said = [incomingText, ...history.filter(h => h.role === "user").slice(-3).map(h => h.content)].join("\n");
           // Nothing in the last messages: the newest older one that names a treatment ("תור לגבות" five messages ago, 25.11.2026).
@@ -3106,7 +3107,8 @@ async function runCustomerAgentCore(opts: {
           // The works link goes only for a treatment the text names beyond doubt.
           if (asked.length) { snapServiceId = asked[0]; if (!menShop) namedServiceIds = clearlyNamedServices(said, all); }
           // His last treatment is what he means (25.11.2026: a haircut customer was asked "ב-18:15 נכנס תספורת + זקן, זה הטיפול?").
-          if (menShop && !asked.length && !(hisUsual && widerContext(businessId))) servicesOf = staffId => byStaff.get(staffId) ?? all;
+          // Only a SHORTER treatment: a haircut customer was offered "14:00 נכנס רק לתספורת מספריים / מייקאובר" (DOMINANT replay, 29.11.2026).
+          if (menShop && !asked.length && !(hisUsual && widerContext(businessId)) && all[0]) servicesOf = staffId => (byStaff.get(staffId) ?? all).filter(x => x.durationMinutes < all[0].durationMinutes);
           serviceOf = staffId => {
             const mine = byStaff.get(staffId) ?? [];
             // A barber with no list of his own does everything (the men's catalog reads it that way too).
