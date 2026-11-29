@@ -262,9 +262,13 @@ export async function buildAvailabilitySnapshot(p: {
     }
     if (ask && (ask.from !== undefined || ask.to !== undefined) && (ask.dayLabel === "בימים הקרובים" || (ask.days.length === 1 && ask.days[0] === day))) {
       const inRange = Array.from(new Set(staff.flatMap(free))).filter(t => timeToMinutes(t) >= (ask.from ?? 0) && timeToMinutes(t) < (ask.to ?? 24 * 60)).sort();
-      const nearest = Array.from(new Set(staff.flatMap(free))).sort().filter(t => ask.to !== undefined && ask.from === undefined ? timeToMinutes(t) >= ask.to : true).slice(0, 3);
+      // Yair's wording (29.11.2026): "בוקר אין לנו ממש, יש לנו יותר לכיוון הצהריים, 1, 2, מה אתה מעדיף?"
+      const dayHours = Array.from(new Set(staff.flatMap(free))).sort();
+      const later = ask.to !== undefined && ask.from === undefined, earlier = ask.from !== undefined && ask.to === undefined;
+      const nearest = later ? dayHours.filter(t => timeToMinutes(t) >= ask.to!).slice(0, 2) : earlier ? dayHours.filter(t => timeToMinutes(t) < ask.from!).slice(-2) : dayHours.slice(0, 2);
       if (!inRange.length && ask.days.length === 1 && nearest.length) {
-        p.onNoRange?.(`${onDay} ${ask.rangeLabel ?? ""} אין${named.length ? ` אצל ${named.map(label).join(", ")}` : ""}. הכי קרוב באותו יום: ${nearest.join(", ")}. מתאים?`.replace(/\s+/g, " "));
+        const part = (ask.rangeLabel ?? "").replace(/^ב/, "");
+        p.onNoRange?.(`${onDay} ${part} אין לנו ממש${named.length ? ` אצל ${named.map(label).join(", ")}` : ""}, יש לנו יותר ${later ? "לכיוון הצהריים" : earlier ? "מוקדם" : "ב"}: ${nearest.join(", ")}. מה עדיף לך?`.replace(/\s+/g, " ").replace(" ב: ", " ב-"));
         return `\n${dayLabel} ${ask.rangeLabel ?? ""} אין שום שעה. אמור שאין, ורק אחר כך הצע את הקרובות: ${nearest.join(", ")}.`;
       }
       if (inRange.length) p.onFreeRange?.(`${onDay} ${ask.rangeLabel ?? ""} יש${named.length ? ` אצל ${named.map(label).join(", ")}` : ""} ${inRange.length > 3 ? `${inRange.slice(0, 3).join(", ")} ועוד עד ${inRange[inRange.length - 1]}` : inRange.join(", ")}. מה מתאים?`.replace(/\s+/g, " "));
