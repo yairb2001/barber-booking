@@ -3019,6 +3019,10 @@ async function runCustomerAgentCore(opts: {
     if (mixed) customerContext += `\n${mixed}`;
     const season = widerContext(businessId) ? seasonLine([incomingText, ...history.filter(h => h.role === "user").slice(-2).map(h => h.content)].join("\n"), getBusinessNow().date) : "";
     if (season) customerContext += `\n${season}`;
+  } else if (!preHandledReply) {
+    // DOMINANT (29.11.2026): the day he asked for, so "יום שני" after "שני הבא 30.11" is not read as this Monday.
+    const day = talkedDayLine(talk, getBusinessNow().date);
+    if (day) customerContext += `\n${day}`;
   }
   const man = widerContext(businessId) && vocabOf(biz).customerFem && writesAsMan([incomingText, ...history.filter(h => h.role === "user").map(h => h.content)]);
   // A date past the calendar came back "full" (27.11.2026, a peeling series in January): say it is not open yet.
