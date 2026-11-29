@@ -64,7 +64,7 @@ import { catalogIds, withRealIds } from "@/lib/agent/repair-ids";
 import { CONSULT_FIRST_NOTE } from "@/lib/domains";
 import { adOfConversation, creditCustomer } from "@/lib/agent/ad-referral";
 import { parseTargetDay } from "@/lib/agent/move-flow";
-import { againstTalkedDay, talkedDayLine, talkedDays, unclearNextWeekday, unclearNextWeekdayQuestion } from "@/lib/agent/talked-day";
+import { againstTalkedDay, talkedDayLine, talkedDays } from "@/lib/agent/talked-day";
 import { aboutHisAppointment, asksToCancel, cancelBesideNewTime, finishBy, hourInWords, nameAtEnd, namedHour, sameHour, priceQuestion, requestBesideName, requestBesideYes } from "@/lib/agent/mixed-messages";
 import { createConfirmProposal, handleIncomingForProposal, afterBookingWaitlistContext, firstNameOf as proposalFirstName, findPendingProposal, bookConfirmedProposal, recentlySaid, dayLabelWithDistance, type GroupItem } from "@/lib/agent/booking-proposals";
 import { requestAppointmentMove, reportRunningLate } from "@/lib/agent/appointment-swap";
@@ -3031,9 +3031,6 @@ async function runCustomerAgentCore(opts: {
   // Asked for the owner's or a barber's own number ("מה הנייד שלך הפרטי יאיר",
   // DOMINANT 1.11.2026): a person answers that, not the bot. Handed over in code,
   // the model kept answering "אין לי נייד, אני הבוט".
-  // "שלישי הבא" on Sunday is this Tuesday or next week's: asked once in code, never guessed (29.11.2026).
-  const unclearDay = preHandledReply ? null : unclearNextWeekday(incomingText, getBusinessNow().date);
-  if (unclearDay && !lastTurn(history).startsWith("רק לוודא")) preHandledReply = unclearNextWeekdayQuestion(unclearDay);
   if (!preHandledReply && PRIVATE_CONTACT.test(incomingText)) {
     preHandledReply = "העברתי את ההודעה, יחזרו אליך בהקדם 🙏";
     ctx.handoffReason = `הלקוח פונה אישית ומבקש מספר פרטי: «${incomingText.slice(0, 200)}»`;

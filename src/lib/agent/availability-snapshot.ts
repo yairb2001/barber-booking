@@ -223,7 +223,9 @@ export async function buildAvailabilitySnapshot(p: {
   const askedHoursOn = (text: string, talkedDay: string | null): string => {
     const ask = parseAvailabilityAsk(text, today, days, index.staff.map(s => ({ id: s.id, name: s.name })));
     const day = talkedDay ?? (ask && ask.days.length === 1 ? ask.days[0] : null);
-    if (ask?.pick || !day || !inList.includes(day)) return "";
+    if (ask?.pick || !day) return "";
+    // "שלישי הבא" on Sunday is 8.12, past this list: not the Tuesday in it (29.11.2026).
+    if (!inList.includes(day)) return `\nהיום שהוא ביקש, ${DAY[getDayOfWeekISO(day)]} ${Number(day.slice(8))}.${Number(day.slice(5, 7))}, לא ברשימה הזו: get_available_slots ל-${day} לפני שעונים, ולא היום באותו שם שברשימה.`;
     // Named in this message or just before it ("אצל רז" then "ב-17:00"); a two-letter name counts too.
     const said = (p.asks ?? p.hourAsks ?? []).join("\n");
     const named = index.staff.filter(s => new RegExp(`(^|[^א-ת])[לבש]?${staffFirst(s.name)}(?![א-ת])`).test(said));

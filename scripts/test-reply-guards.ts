@@ -1,6 +1,6 @@
 /** Checks on the agent's reply before it is sent, and the wordings behind them (25.11.2026). No DB, no AI:
  *  npx tsx scripts/test-reply-guards.ts */
-import { askedDays, againstTalkedDay, talkedDays, unclearNextWeekday } from "../src/lib/agent/talked-day";
+import { askedDays, againstTalkedDay, talkedDays } from "../src/lib/agent/talked-day";
 import { answeredBefore, faqHash, matchFaqs } from "../src/lib/agent/faq-match";
 import { targetDayIn } from "../src/lib/agent/move-flow";
 import { dropInventedPhones, dropRepeatedWaitlistAsk, dropWaitlistForDayOff, emergencyReply, withAskOwnerPromise, withoutHtml, withRedFlag, claimsBooked, deniesHour, crisisReply, ignoresHour } from "../src/lib/agent/reply-guards";
@@ -123,12 +123,10 @@ eq("only the matching answer goes in", [matchFaqs("היי יש קפה אצלכם
   [["יש לכם קפה?"], ["איזה קומה אתם?"], ["אפשר לצבוע אחרי החלקה?"], []]);
 eq("keywords find it, and an edited answer drops them", [matchFaqs("יש מה לשתות?", [kw]).length, matchFaqs("יש מה לשתות?", [{ ...kw, answer: "אין" }]).length], [1, 0]);
 eq("already answered, strictly", [answeredBefore("הלקוח שואל אם יש לכם קפה", faqs)?.question, answeredBefore("הלקוח שואל אם אפשר להגיע עם כלב", faqs)?.question ?? null], ["יש לכם קפה?", null]);
-const sun = "2026-11-29", thu = "2026-12-03";
-eq("this Tuesday or the next one", [unclearNextWeekday("יום שלישי הבא בבוקר", sun), unclearNextWeekday("שלישי הבא", thu), unclearNextWeekday("שלישי הקרוב בבוקר", sun), unclearNextWeekday("שלישי הבא 1.12", sun), unclearNextWeekday("שישי הבא", thu), unclearNextWeekday("בשבוע הבא ביום שלישי", sun), unclearNextWeekday("שני תורים לשבוע הבא", sun)],
-  [{ day: "שלישי", near: "2026-12-01", far: "2026-12-08" }, null, null, null, null, null, null]);
-eq("both Tuesdays until he says which", [askedDays("יום שלישי הבא בבוקר", sun).days, askedDays("שלישי הבא", thu).days], [["2026-12-01", "2026-12-08"], ["2026-12-08"]]);
-const whichTuesday = (a: string) => talkedDays([{ role: "user", content: a }, { role: "assistant", content: "רק לוודא: יום שלישי הקרוב, 1.12, או שלישי של השבוע שאחריו, 8.12?" }, { role: "user", content: "יום שלישי הבא בבוקר" }], sun).asked?.days;
-eq("his answer to which Tuesday", ["הקרוב", "השני", "של השבוע שאחריו", "8.12"].map(whichTuesday), [["2026-12-01"], ["2026-12-08"], ["2026-12-08"], ["2026-12-08"]]);
+const sun = "2026-11-29";
+eq("'שלישי הבא' is next week's", [askedDays("יום שלישי הבא בבוקר", sun).days, askedDays("יום שלישי הבא בבוקר", sun).firm, askedDays("שלישי הקרוב", sun).days, askedDays("שלישי הבא 1.12", sun).firm], [["2026-12-08"], true, ["2026-12-01"], false]);
+const said = talkedDays([{ role: "user", content: "12:30" }, { role: "assistant", content: "ביום שלישי הבוקר יש 12:00 או 12:30" }, { role: "user", content: "יום שלישי הבא בבוקר" }], sun);
+eq("the agent naming this Tuesday does not make it his", [againstTalkedDay(said, "2026-12-01") !== null, againstTalkedDay(said, "2026-12-08")], [true, null]);
 eq("he picks one of the hours offered in the turn", deniesHour("אין 12:30 ביום שלישי, זה אצל יאיר הרוש שיש לו 12:00. מתאים לך 12:00?", "12:30"), true);
 
 process.exit(failed ? 1 : 0);

@@ -25,7 +25,8 @@ const dateOf = (d: number, m: number, today: string): string | null => {
 const nextWeekday = (dow: number, today: string): string => addDaysISO(today, ((dow - getDayOfWeekISO(today) + 6) % 7) + 1);
 const weekStart = (iso: string): string => addDaysISO(iso, -getDayOfWeekISO(iso));
 
-export type AskedDays = { days: string[]; week: boolean; open: boolean; mismatch: { date: string; weekday: string } | null };
+/** firm: "שלישי הבא" is next week's Tuesday, always (Yair, 29.11.2026), even after the agent named this week's. */
+export type AskedDays = { days: string[]; week: boolean; open: boolean; mismatch: { date: string; weekday: string } | null; firm?: boolean };
 
 /** The days a message asks for. `around` = the day discussed before it: a weekday alone may be that week's. */
 export function askedDays(raw: string, today: string, around: string | null = null): AskedDays {
@@ -43,8 +44,6 @@ export function askedDays(raw: string, today: string, around: string | null = nu
     if (dow <= 1 && !m[2] && !m[4] && !/^\s*(?:ב|או(?![א-ת])|\d|$|[,.?!])/.test(after)) continue;
     if (dow <= 1 && /(?:ביקור|טיפול|תור|פעם)\s*$/.test(text.slice(0, m.index)) && !m[2]) continue;
     weekdays.push(dow);
-    // "שלישי הבא" on Sunday: this Tuesday or next week's, both until he says (29.11.2026, unclearNextWeekday).
-    if (m[4]?.trim() === "הבא" && !next && dow - getDayOfWeekISO(today) >= 2) days.add(nextWeekday(dow, today));
     if (m[4]?.trim() === "הבא") nextWeek = true;
   }
   for (const [i, w] of Array.from(EN.entries())) if (new RegExp(`\\b${w}\\b`, "i").test(text)) weekdays.push(i);
@@ -58,7 +57,7 @@ export function askedDays(raw: string, today: string, around: string | null = nu
   }
   const week = next && !weekdays.length && !dates.length;
   if (week) for (let i = 0; i < 7; i++) days.add(addDaysISO(addDaysISO(weekStart(today), 7), i));
-  return { days: Array.from(days).sort(), week, open: !days.size && OPEN.test(raw), mismatch };
+  return { days: Array.from(days).sort(), week, open: !days.size && OPEN.test(raw), mismatch, firm: nextWeek && !next && !dates.length && weekdays.length > 0 };
 }
 
 export type Talk = { asked: AskedDays | null; offered: string[] };
@@ -68,10 +67,6 @@ export function talkedDays(messages: { role: string; content: string }[], today:
   const offered = new Set<string>();
   for (const [i, m] of Array.from(list.entries())) {
     if (m.role === "assistant") { askedDays(m.content, today).days.forEach(d => offered.add(d)); continue; }
-    // His answer to "רק לוודא: יום שלישי הקרוב, 1.12, או ... 8.12?".
-    const q = list[i + 1], both = q?.role === "assistant" && q.content.startsWith("רק לוודא: יום") ? askedDays(q.content, today).days : [];
-    const pick = both.length === 2 ? (/שאחרי|השני|הבא|רחוק/.test(m.content) ? both[1] : /קרוב|ראשון|הזה|השבוע/.test(m.content) ? both[0] : null) : null;
-    if (pick) return { asked: { days: [pick], week: false, open: false, mismatch: null }, offered: Array.from(offered) };
     const before = list.slice(i + 1).find(x => x.role === "assistant" && askedDays(x.content, today).days.length === 1);
     const asked = askedDays(m.content, today, before ? askedDays(before.content, today).days[0] : null);
     if (asked.days.length || asked.open) return { asked, offered: Array.from(offered) };
@@ -97,24 +92,7 @@ export function againstTalkedDay(t: Talk, date: string): string | null {
   const a = t.asked;
   if (!a || a.open || !a.days.length) return null;
   if (a.mismatch && !t.offered.includes(date)) return `שגיאה: הוא כתב יום ${a.mismatch.weekday} עם תאריך של יום ${DAY[getDayOfWeekISO(a.mismatch.date)]}. שאל לאיזה התכוון לפני שמציעים.`;
-  if (a.days.includes(date) || t.offered.includes(date)) return null;
+  if (a.days.includes(date) || (!a.firm && t.offered.includes(date))) return null;
   return `שגיאה: הוא ביקש ${a.days.slice(0, 2).map(label).join(" או ")}${a.week ? " ואילך (שבוע הבא)" : ""}, וההצעה היא ל${label(date)}. קרא ל-propose_booking ליום שהוא ביקש; אם אין שם מקום, אמור את זה והצע יום אחר לפני הצעה לאישור.`;
 }
 
-/** "יום שלישי הבא" said on Sunday: this Tuesday or the one after? Both readings, when they differ and he gave no date
- *  (29.11.2026: read as 1.12 by the agent and 8.12 by the code, and the customer gave up). Null = clear. */
-export function unclearNextWeekday(raw: string, today: string): { day: string; near: string; far: string } | null {
-  if (/(?:^|[^\d:./])\d{1,2}[./]\d{1,2}(?![\d:])|שבוע הבא|שבוע אחרי|הקרוב(?![א-ת])/.test(raw)) return null;
-  const found = Array.from(raw.matchAll(new RegExp(`(?:^|[^א-ת])(?:ל?יום\\s+|ביום\\s+|ב|ל)?(${DAY.join("|")})\\s+הבא(?![א-ת])`, "g")));
-  if (found.length !== 1) return null;
-  const dow = DAY.indexOf(found[0][1]);
-  // Tomorrow has its own word: "חמישי הבא" on a Wednesday is next week's.
-  if (dow - getDayOfWeekISO(today) < 2) return null;
-  return { day: DAY[dow], near: nextWeekday(dow, today), far: addDaysISO(addDaysISO(weekStart(today), 7), dow) };
-}
-
-/** The one question for it, with both dates. */
-export const unclearNextWeekdayQuestion = (u: { day: string; near: string; far: string }): string => {
-  const d = (iso: string) => `${Number(iso.slice(8))}.${Number(iso.slice(5, 7))}`;
-  return `רק לוודא: יום ${u.day} הקרוב, ${d(u.near)}, או ${u.day} של השבוע שאחריו, ${d(u.far)}?`;
-};
