@@ -135,7 +135,7 @@ async function main() {
           try {
             const r = args.demo
               ? await apiTurn(session, { action: "demo-turn", phone, text, senderName: sc.title.split(" · ")[0] }) as unknown as { replies: string[]; tools: { name: string; input: string | null; result: string }[]; toolLog: string[]; usage: { calls: number; costUsd: number }; ms: number; mode?: string; handled?: boolean }
-              : await apiTurn(session, { action: "turn", phone, text, variant: args.template ? "template" : "live", ...(args.template && setupOverride ? { setupOverride } : {}) });
+              : await apiTurn(session, { action: "turn", phone, text, variant: args.template ? "template" : args.wider ? "wider" : "live", ...(args.template && setupOverride ? { setupOverride } : {}) });
             const modeTag = args.demo ? [`mode=${(r as { mode?: string }).mode ?? "—"}${(r as { handled?: boolean }).handled === false ? " (not handled)" : ""}`] : [];
             turn = { text, replies: r.replies ?? [], tools: [...(r.tools ?? []).map(t => t.name).filter(Boolean) as string[], ...(r.toolLog ?? [])], toolResults: [...modeTag, ...(r.tools ?? []).map(t => `${t.name}(${(t.input ?? "").slice(0, 90)}) → ${(t.result ?? "").replace(/\n/g, " ").slice(0, 140)}`), ...(r.toolLog ?? [])], calls: r.usage?.calls ?? 0, costUsd: r.usage?.costUsd ?? 0, ms: Date.now() - t0 };
           } catch (e) { turn = { text, replies: [], tools: [], calls: 0, costUsd: 0, ms: Date.now() - t0, error: String((e as Error).message ?? e) }; }

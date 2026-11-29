@@ -11,7 +11,7 @@
  * 2) Replay harness (docs/PLAN-COST.md stage B): one customer turn per request so
  *    a real past conversation can be replayed message by message against the
  *    LIVE prompt/tools or the CANDIDATE ones, then compared.
- *    { action: "turn", phone, text, variant?: "live" | "candidate" | "focus" | "template", contextPhone? }
+ *    { action: "turn", phone, text, variant?: "live" | "candidate" | "focus" | "template" | "wider", contextPhone? }  (wider: DOMINANT with everything the other businesses run)
  *      "template" = this business on the compact default template (prompt-template.ts)
  *      with the v4 tool set — as if its custom prompt were cleared; nothing is written.
  *      → { replies, toolLog, tools, usage, ms }
@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
 
     const text = String(body.text ?? "").trim();
     if (!text) return NextResponse.json({ error: "text required" }, { status: 400 });
-    const variant = body.variant === "candidate" ? "candidate" : body.variant === "focus" ? "focus" : body.variant === "template" ? "template" : "live";
+    const variant = body.variant === "candidate" ? "candidate" : body.variant === "focus" ? "focus" : body.variant === "template" ? "template" : body.variant === "wider" ? "wider" : "live";
     const contextPhone = typeof body.contextPhone === "string" && /^972\d{8,9}$/.test(body.contextPhone) ? body.contextPhone : undefined;
     const { DOMINANT_CANDIDATE_PROMPT, AGENT_TOOLS_CANDIDATE } = await import("@/lib/agent/prompt-candidates");
     const modelOverride = typeof body.model === "string" && /^claude-[a-z0-9.-]+$/.test(body.model) ? body.model : undefined;
@@ -195,7 +195,8 @@ export async function POST(req: NextRequest) {
     }
     const startedAt = new Date();
     try {
-      await runCustomerAgent({ businessId: business.id, phone, incomingText: text, sandbox });
+      const run = () => runCustomerAgent({ businessId: business.id, phone, incomingText: text, sandbox });
+      if (variant === "wider") { const { widerTrial } = await import("@/lib/agent/wider-context"); await widerTrial.run(true, run); } else await run();
     } catch (e) {
       return NextResponse.json({ error: e instanceof Error ? e.message : "agent failed", replies: sandbox.replies, toolLog: sandbox.toolLog }, { status: 500 });
     }
