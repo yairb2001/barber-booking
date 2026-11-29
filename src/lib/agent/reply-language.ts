@@ -29,7 +29,7 @@ export async function inCustomerLanguage(reply: string, incoming: string, o: { b
   try {
     const r = await anthropicFor(o.sandbox ? "test" : "prod").messages.create({
       model: "claude-haiku-4-5", max_tokens: 800,
-      system: `Translate this WhatsApp message from a business to its customer into ${NAMES[lang]}. Parts may already be in ${NAMES[lang]}: keep them and translate every Hebrew word (also "ועוד", service names). Keep every name, date, hour, price, link, emoji and line break exactly as they are. "מחרתיים" is the day after tomorrow, not tomorrow; "מחר" is tomorrow. Write only the translated message, never a note or a question about it.`,
+      system: `Translate this WhatsApp message from a business to its customer into ${NAMES[lang]}. Parts may already be in ${NAMES[lang]}: keep them and translate every Hebrew word (also "ועוד", service names). Keep every name (people stay in Hebrew letters), date, hour, price, link, emoji and line break exactly as they are. "מחרתיים" is the day after tomorrow, not tomorrow; "מחר" is tomorrow. Write only the translated message, never a note or a question about it.`,
       messages: [{ role: "user", content: reply }],
     });
     void recordAgentUsage({ businessId: o.businessId, provider: "anthropic", model: "claude-haiku-4-5", kind: o.kind, conversationId: o.conversationId, usage: r.usage });
