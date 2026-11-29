@@ -228,12 +228,19 @@ export async function buildAvailabilitySnapshot(p: {
     if (!inList.includes(day)) return `\nהיום שהוא ביקש, ${DAY[getDayOfWeekISO(day)]} ${Number(day.slice(8))}.${Number(day.slice(5, 7))}, לא ברשימה הזו: get_available_slots ל-${day} לפני שעונים, ולא היום באותו שם שברשימה.`;
     // Named in this message or just before it ("אצל רז" then "ב-17:00"); a two-letter name counts too.
     const said = (p.asks ?? p.hourAsks ?? []).join("\n");
-    const named = index.staff.filter(s => new RegExp(`(^|[^א-ת])[לבש]?${staffFirst(s.name)}(?![א-ת])`).test(said));
-    const staff = named.length ? named : index.staff.filter(s => !hasPool || s.inQuickPool || s.id === p.regularStaffId);
+    let named = index.staff.filter(s => new RegExp(`(^|[^א-ת])[לבש]?${staffFirst(s.name)}(?![א-ת])`).test(said));
+    const pool = index.staff.filter(s => !hasPool || s.inQuickPool || s.id === p.regularStaffId);
+    let staff = named.length ? named : pool;
     const free = (s: { id: string }) => index.slots(s.id, day, p.serviceId ?? null);
-    const everyone = Array.from(new Set(staff.flatMap(free).map(timeToMinutes))).sort((a, b) => a - b);
+    let everyone = Array.from(new Set(staff.flatMap(free).map(timeToMinutes))).sort((a, b) => a - b);
     const offered = Array.from((p.lastReply ?? "").matchAll(/(\d{1,2}):(\d{2})/g)).map(m => Number(m[1]) * 60 + Number(m[2]));
-    const hour = ask?.from === undefined && ask?.to === undefined ? pickedHour(text, offered, everyone) : null;
+    let hour = ask?.from === undefined && ask?.to === undefined ? pickedHour(text, offered, everyone) : null;
+    // "אצל רז אין, אצל דני 12:30" → "12:30": the hour the agent just offered is not checked against the barber named before it.
+    if (hour !== null && named.length && offered.includes(hour) && !named.some(s => free(s).some(t => timeToMinutes(t) === hour))) {
+      named = []; staff = pool;
+      everyone = Array.from(new Set(pool.flatMap(free).map(timeToMinutes))).sort((a, b) => a - b);
+      hour = pickedHour(text, offered, everyone);
+    }
     const dayLabel = ask && ask.days.length === 1 && ask.days[0] === day ? ask.dayLabel : `ב${dayNames[inList.indexOf(day)]} ${Number(day.slice(8))}.${Number(day.slice(5, 7))}`;
     const onDay = dayLabel.startsWith("יום ") ? "ב" + dayLabel : dayLabel;
     if (hour !== null) {

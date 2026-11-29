@@ -74,10 +74,13 @@ import { DEMO_BUSINESS_ID } from "@/lib/demo-widget";
 import { unansweredRun, runConfirmsSlot } from "@/lib/agent/pending-confirmation";
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-/** The agent's last turn in full: a reply goes out as several messages, and the hours are rarely in the last one ("מה מתאים לך?"). */
-const lastTurn = (history: { role: string; content: string }[]): string => {
+/** The agent's last turn in full, before his own newest messages (already in history): a reply goes out as several
+ *  messages, and the hours are rarely in the last one ("מה מתאים לך?"). */
+export const lastTurn = (history: { role: string; content: string }[]): string => {
+  let i = history.length - 1;
+  while (i >= 0 && history[i].role === "user") i--;
   const out: string[] = [];
-  for (let i = history.length - 1; i >= 0 && history[i].role !== "user"; i--) if (history[i].role === "assistant") out.unshift(history[i].content);
+  for (; i >= 0 && history[i].role !== "user"; i--) if (history[i].role === "assistant") out.unshift(history[i].content);
   return out.join("\n");
 };
 /** "אנחנו נהיה שלושה", "לי ולילדים": the booking is for more than one person. */
