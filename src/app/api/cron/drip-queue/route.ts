@@ -356,7 +356,7 @@ export async function GET(req: NextRequest) {
     }
     toDeliver.push(row);
   }
-  if (staleApptIds.length) await sweepReminders(now, { appointmentIds: staleApptIds }).catch(() => {});
+  if (staleApptIds.length) await sweepReminders(now, { appointmentIds: staleApptIds, late: true }).catch(() => {});
 
   if (toDeliver.length === 0) {
     return NextResponse.json({ ok: true, processed: claimed.length, sent: 0, failed: 0, skipped, throttled });

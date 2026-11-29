@@ -23,8 +23,10 @@ const eq = (what: string, got: unknown, want: unknown) => {
   console.log(`${ok ? "✓" : "✗"} ${what}${ok ? "" : `: ${JSON.stringify(got)} (want ${JSON.stringify(want)})`}`);
 };
 
-eq("yes / no / not yet", ["כן", "בודק אם זה מתאפשר לי", "אפשר", "לא", "אין בעיה", "לא מתאים", "כן אחי", "מתאפשר?", "סבבה תזיז", "רגע אני בודק", "לכן", "בסדר גמור", "👍", "כן?", "ok", "ממש לא", "וכן", "אולי"].map(parseYesNo),
-  ["yes", "unclear", "yes", "no", "yes", "no", "yes", "unclear", "yes", "unclear", "unclear", "yes", "yes", "unclear", "yes", "no", "yes", "unclear"]);
+eq("yes / no / not yet", ["כן", "בודק אם זה מתאפשר לי", "אפשר", "לא", "אין בעיה", "לא מתאים", "כן אחי", "מתאפשר?", "סבבה תזיז", "רגע אני בודק", "לכן", "בסדר גמור", "👍", "כן?", "ok", "ממש לא", "וכן", "אולי",
+  "לא בטוח, אבדוק", "כן, באיזה שעה?", "כןן", "אוקייי", "יאללה סגור", "מעולה", "למה לא", "לא משנה לי", "לא תודה", "אפשר?"].map(parseYesNo),
+  ["yes", "unclear", "yes", "no", "yes", "no", "yes", "unclear", "yes", "unclear", "unclear", "yes", "yes", "unclear", "yes", "no", "yes", "unclear",
+  "unclear", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "no", "unclear"]);
 
 async function main() {
   const biz = await prisma.business.create({ data: { name: "בדיקת החלפות", slug: `e2e-swap-${Date.now()}`, tier: "premium", messagingProvider: "none", features: JSON.stringify({ reminders: true, reminder_24h: true, reminder_2h: true }) } });

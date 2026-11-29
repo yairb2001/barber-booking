@@ -111,14 +111,18 @@ async function findOtherBarberExactMatch(
  *  is not an answer. */
 const WORD = (w: string) => new RegExp(`(?<![א-תa-z])ו?(?:${w})(?![א-תa-z])`, "i");
 const NO_RE = WORD("לא|no|nope|אי אפשר|ממש לא");
-const HEDGE_RE = /[?؟]|(?<![א-ת])(?:בודק|בודקת|אבדוק|נבדוק|אחזור|אעדכן|אולי|רגע|שנייה|שניה|אחשוב|נראה לי|תן לי|תני לי|לא בטוח|לא בטוחה|אם כן|אשאל)(?![א-ת])/;
-const YES_RE = WORD("כן|בטח|אישור|מאשר|מאשרת|מאשרים|מסכים|מסכימה|סבבה|אוקיי|אוקי|יאללה|אפשר|בסדר|אין בעיה|ok|okay|yes|sure");
+const HEDGE_RE = /^\S+\s*[?؟]$|(?<![א-ת])(?:בודק|בודקת|אבדוק|נבדוק|אחזור|אעדכן|אולי|רגע|שנייה|שניה|אחשוב|נראה לי|תן לי|תני לי|לא בטוח|לא בטוחה|אם כן|אשאל)(?![א-ת])/;
+const YES_RE = WORD("כן|בטח|אישור|מאשר|מאשרת|מאשרים|מסכים|מסכימה|סבבה|אוקי|יאללה|אפשר|בסדר|אין בעיה|למה לא|לא משנה|סגור|מעולה|אחלה|מתאים|בשמחה|בכיף|ok|okay|yes|sure");
+/** Not a "no": "אין בעיה", "למה לא", "לא משנה לי", and "לא בטוח" (a maybe, read below). */
+const NOT_NO = /אין בעיה|למה לא|לא משנה(?: לי)?|לא בטוחה?/g;
 const YES_EMOJI = /👍|✅|👌/, NO_EMOJI = /❌|👎/;
 export function parseYesNo(text: string): "yes" | "no" | "unclear" {
-  const t = (text || "").trim().toLowerCase();
+  // "כןן", "אוקייי": the stretched last letter once ("סבבה" keeps its own).
+  const t = (text || "").trim().toLowerCase().replace(/([א-תa-z])\1+(?![א-תa-z])/g, "$1");
   if (!t) return "unclear";
-  // "no" first: a "no" reply must never be misread as "yes" ("אין בעיה" is a yes, not a "no").
-  if (NO_EMOJI.test(t) || NO_RE.test(t.replace(/אין בעיה/g, ""))) return "no";
+  // "no" first: a "no" reply must never be misread as "yes".
+  if (NO_EMOJI.test(t) || NO_RE.test(t.replace(NOT_NO, ""))) return "no";
+  // A one-word question ("אפשר?") or checking, a maybe: not an answer yet. "כן, באיזה שעה?" is a yes.
   if (HEDGE_RE.test(t)) return "unclear";
   return YES_RE.test(t) || YES_EMOJI.test(t) ? "yes" : "unclear";
 }

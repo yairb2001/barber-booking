@@ -40,13 +40,16 @@ export async function refreshReminders(appointmentIds: string[], now = new Date(
   if (!ids.length) return;
   try {
     await prisma.messageLog.deleteMany({ where: { appointmentId: { in: ids }, status: "scheduled", kind: { in: ["reminder_24h", "reminder_2h"] } } });
-    await sweepReminders(now, { appointmentIds: ids });
+    await sweepReminders(now, { appointmentIds: ids, late: true });
   } catch (err) {
     console.error("[reminders] refresh after move failed", err);
   }
 }
 
-export async function sweepReminders(now = new Date(), opts: { appointmentIds?: string[] } = {}): Promise<{ enqueued24: number; enqueued2: number }> {
+/** late: rebuilt for an appointment that changed (or a row dropped at send time): one whose time passed in the last 3h
+ *  still goes out now, to the customer on it now (the review, 29.11.2026: a swap right at send time left him none). */
+export async function sweepReminders(now = new Date(), opts: { appointmentIds?: string[]; late?: boolean } = {}): Promise<{ enqueued24: number; enqueued2: number }> {
+  const grace = opts.late ? 3 * H : 15 * 60_000;
   // Appointments whose calendar day is today or tomorrow (UTC-midnight rows).
   const dayStart = new Date(now.toISOString().slice(0, 10) + "T00:00:00.000Z");
   const dayEnd = new Date(dayStart.getTime() + 2 * 86_400_000 - 1);
@@ -82,7 +85,7 @@ export async function sweepReminders(now = new Date(), opts: { appointmentIds?: 
     if (hasFeature(appt.business.features, "reminder_24h") && !has.has(`${appt.id}:reminder_24h`)) {
       const sendAt = start - 24 * H;
       const bookedAt = appt.createdAt.getTime();
-      if (sendAt > now.getTime() - 15 * 60_000 && sendAt >= bookedAt + 3 * H) {
+      if (sendAt > now.getTime() - grace && sendAt >= bookedAt + 3 * H) {
         const priorVisits = await prisma.appointment.count({
           where: { customerId: appt.customerId, businessId: appt.businessId, id: { not: appt.id }, date: { lt: appt.date }, status: { notIn: CANCELLED } },
         });
@@ -103,7 +106,7 @@ export async function sweepReminders(now = new Date(), opts: { appointmentIds?: 
       const bookedAt = appt.createdAt.getTime();
       // Skip when the booking itself is less than 2.5h old at send time — the
       // confirmation just went out.
-      if (sendAt > now.getTime() - 15 * 60_000 && sendAt >= bookedAt + 30 * 60_000) {
+      if (sendAt > now.getTime() - grace && sendAt >= bookedAt + 30 * 60_000) {
         const body = applyTemplate(appt.business.reminder2hTemplate || DEFAULT_2H_TEMPLATE, vars);
         await enqueueMessage({ businessId: appt.businessId, appointmentId: appt.id, customerPhone: appt.customer.phone, kind: "reminder_2h", body, scheduledFor: new Date(Math.max(sendAt, now.getTime())) });
         has.add(`${appt.id}:reminder_2h`);
