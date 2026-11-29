@@ -126,6 +126,8 @@ eq("already answered, strictly", [answeredBefore("הלקוח שואל אם יש 
 const sun = "2026-11-29";
 eq("'שלישי הבא' is next week's", [askedDays("יום שלישי הבא בבוקר", sun).days, askedDays("יום שלישי הבא בבוקר", sun).firm, askedDays("שלישי הקרוב", sun).days, askedDays("שלישי הבא 1.12", sun).firm], [["2026-12-08"], true, ["2026-12-01"], false]);
 const said = talkedDays([{ role: "user", content: "12:30" }, { role: "assistant", content: "ביום שלישי הבוקר יש 12:00 או 12:30" }, { role: "user", content: "יום שלישי הבא בבוקר" }], sun);
+const full = talkedDays([{ role: "user", content: "כן" }, { role: "assistant", content: "ב-8.12 אין, יש ב-1.12 ב-12:30" }, { role: "user", content: "יום שלישי הבא בבוקר" }], sun);
+eq("his day was full and he took the other", againstTalkedDay(full, "2026-12-01"), null);
 eq("the agent naming this Tuesday does not make it his", [againstTalkedDay(said, "2026-12-01") !== null, againstTalkedDay(said, "2026-12-08")], [true, null]);
 eq("the agent's last turn, his own newest message already in history", lastTurn([{ role: "user", content: "יום שלישי הבא" }, { role: "assistant", content: "יש:" }, { role: "assistant", content: "12:00 או 12:30" }, { role: "assistant", content: "מה מתאים לך?" }, { role: "user", content: "12:30" }]), "יש:\n12:00 או 12:30\nמה מתאים לך?");
 eq("he picks one of the hours offered in the turn", deniesHour("אין 12:30 ביום שלישי, זה אצל יאיר הרוש שיש לו 12:00. מתאים לך 12:00?", "12:30"), true);

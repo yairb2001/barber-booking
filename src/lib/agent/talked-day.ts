@@ -92,7 +92,8 @@ export function againstTalkedDay(t: Talk, date: string): string | null {
   const a = t.asked;
   if (!a || a.open || !a.days.length) return null;
   if (a.mismatch && !t.offered.includes(date)) return `שגיאה: הוא כתב יום ${a.mismatch.weekday} עם תאריך של יום ${DAY[getDayOfWeekISO(a.mismatch.date)]}. שאל לאיזה התכוון לפני שמציעים.`;
-  if (a.days.includes(date) || (!a.firm && t.offered.includes(date))) return null;
+  // Firm: the agent naming this Tuesday is not enough, unless it named his day too ("ב-8.12 אין, יש ב-1.12").
+  if (a.days.includes(date) || (t.offered.includes(date) && (!a.firm || a.days.some(d => t.offered.includes(d))))) return null;
   return `שגיאה: הוא ביקש ${a.days.slice(0, 2).map(label).join(" או ")}${a.week ? " ואילך (שבוע הבא)" : ""}, וההצעה היא ל${label(date)}. קרא ל-propose_booking ליום שהוא ביקש; אם אין שם מקום, אמור את זה והצע יום אחר לפני הצעה לאישור.`;
 }
 

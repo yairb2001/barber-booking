@@ -225,7 +225,7 @@ export async function buildAvailabilitySnapshot(p: {
     const day = talkedDay ?? (ask && ask.days.length === 1 ? ask.days[0] : null);
     if (ask?.pick || !day) return "";
     // "שלישי הבא" on Sunday is 8.12, past this list: not the Tuesday in it (29.11.2026).
-    if (!inList.includes(day)) return `\nהיום שהוא ביקש, ${DAY[getDayOfWeekISO(day)]} ${Number(day.slice(8))}.${Number(day.slice(5, 7))}, לא ברשימה הזו: get_available_slots ל-${day} לפני שעונים, ולא היום באותו שם שברשימה.`;
+    if (!inList.includes(day)) return !(ask && (ask.from !== undefined || ask.to !== undefined)) && pickedHour(text, [], []) === null ? "" : `\nהיום שהוא ביקש, ${DAY[getDayOfWeekISO(day)]} ${Number(day.slice(8))}.${Number(day.slice(5, 7))}, לא ברשימה הזו: get_available_slots ל-${day} לפני שעונים, ולא היום באותו שם שברשימה.`;
     // Named in this message or just before it ("אצל רז" then "ב-17:00"); a two-letter name counts too.
     const said = (p.asks ?? p.hourAsks ?? []).join("\n");
     let named = index.staff.filter(s => new RegExp(`(^|[^א-ת])[לבש]?${staffFirst(s.name)}(?![א-ת])`).test(said));
@@ -236,7 +236,8 @@ export async function buildAvailabilitySnapshot(p: {
     const offered = Array.from((p.lastReply ?? "").matchAll(/(\d{1,2}):(\d{2})/g)).map(m => Number(m[1]) * 60 + Number(m[2]));
     let hour = ask?.from === undefined && ask?.to === undefined ? pickedHour(text, offered, everyone) : null;
     // "אצל רז אין, אצל דני 12:30" → "12:30": the hour the agent just offered is not checked against the barber named before it.
-    if (hour !== null && named.length && offered.includes(hour) && !named.some(s => free(s).some(t => timeToMinutes(t) === hour))) {
+    const namedNow = named.filter(s => new RegExp(`(^|[^א-ת])[לבש]?${staffFirst(s.name)}(?![א-ת])`).test(text));
+    if (hour !== null && named.length && !namedNow.length && offered.includes(hour) && !named.some(s => free(s).some(t => timeToMinutes(t) === hour))) {
       named = []; staff = pool;
       everyone = Array.from(new Set(pool.flatMap(free).map(timeToMinutes))).sort((a, b) => a - b);
       hour = pickedHour(text, offered, everyone);
