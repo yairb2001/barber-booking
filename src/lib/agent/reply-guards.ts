@@ -105,3 +105,6 @@ export function withoutHumanEmergency(reply: string, incoming: string): string {
   const kept = reply.split(/(?<=[.!?\n])/).filter(s => !/(?<!\d)101(?!\d)|מד["״]א/.test(s)).join("").trim();
   return kept || "זה מצב חירום: הגיעו עכשיו לחירום וטרינרי, בלי לחכות לתור.";
 }
+
+/** Nothing in the part of the day he asked for, and the reply gives hours without saying so (29.11.2026: "בבוקר יש: 12:00 או 12:30"). */
+export const hidesEmptyRange = (reply: string): boolean => /(?<!\d)\d{1,2}:\d{2}(?!\d)/.test(reply) && !/(^|[^א-ת])(אין|לא)(?![א-ת])|הכי (?:מוקדם|קרוב|מאוחר)|כבר נגמר|isn'?t|\bno\b/i.test(reply);

@@ -171,6 +171,8 @@ export async function buildAvailabilitySnapshot(p: {
   onFreeHour?: (hour: string, line: string) => void;
   /** The part of the day he asked about has free hours, with the line that gives them: a reply of "אין מקום" is replaced. */
   onFreeRange?: (line: string) => void;
+  /** ...and nothing at all in it, with the line that says so and gives the nearest hours (29.11.2026: "בבוקר" got noon hours as if morning). */
+  onNoRange?: (line: string) => void;
   /** Without `asks` (DOMINANT, 29.11.2026): his last messages only for checking the hour he picked, the list stays as it was. */
   hourAsks?: string[] | null;
 }): Promise<string> {
@@ -260,6 +262,11 @@ export async function buildAvailabilitySnapshot(p: {
     }
     if (ask && (ask.from !== undefined || ask.to !== undefined) && (ask.dayLabel === "בימים הקרובים" || (ask.days.length === 1 && ask.days[0] === day))) {
       const inRange = Array.from(new Set(staff.flatMap(free))).filter(t => timeToMinutes(t) >= (ask.from ?? 0) && timeToMinutes(t) < (ask.to ?? 24 * 60)).sort();
+      const nearest = Array.from(new Set(staff.flatMap(free))).sort().filter(t => ask.to !== undefined && ask.from === undefined ? timeToMinutes(t) >= ask.to : true).slice(0, 3);
+      if (!inRange.length && ask.days.length === 1 && nearest.length) {
+        p.onNoRange?.(`${onDay} ${ask.rangeLabel ?? ""} אין${named.length ? ` אצל ${named.map(label).join(", ")}` : ""}. הכי קרוב באותו יום: ${nearest.join(", ")}. מתאים?`.replace(/\s+/g, " "));
+        return `\n${dayLabel} ${ask.rangeLabel ?? ""} אין שום שעה. אמור שאין, ורק אחר כך הצע את הקרובות: ${nearest.join(", ")}.`;
+      }
       if (inRange.length) p.onFreeRange?.(`${onDay} ${ask.rangeLabel ?? ""} יש${named.length ? ` אצל ${named.map(label).join(", ")}` : ""} ${inRange.length > 3 ? `${inRange.slice(0, 3).join(", ")} ועוד עד ${inRange[inRange.length - 1]}` : inRange.join(", ")}. מה מתאים?`.replace(/\s+/g, " "));
     }
     if (!ask || ask.days.length !== 1 || ask.days[0] !== day || (ask.from === undefined && ask.to === undefined) || !p.silentAssign || named.length || p.regularStaffId || staff.length < 2) return "";

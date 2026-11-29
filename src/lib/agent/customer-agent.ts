@@ -50,7 +50,7 @@ import { vocabFor, vocabOf, staffChoiceOf, staffFemOf, businessTypeOf, type Voca
 import { buildBookingLink } from "@/lib/link-first";
 import { tokenBudgetGate } from "@/lib/agent/token-budget";
 import { SECRECY_RULE, guardReply } from "@/lib/agent/prompt-guard";
-import { claimsBooked, crisisReply, withoutHumanEmergency, deniesHour, deniesRange, ignoresHour, dropInventedPhones, dropRepeatedWaitlistAsk, dropWaitlistForDayOff, emergencyReply, missesPrice, withAskOwnerPromise, withoutHtml, withoutToolNames, withRedFlag } from "@/lib/agent/reply-guards";
+import { claimsBooked, crisisReply, withoutHumanEmergency, deniesHour, deniesRange, hidesEmptyRange, ignoresHour, dropInventedPhones, dropRepeatedWaitlistAsk, dropWaitlistForDayOff, emergencyReply, missesPrice, withAskOwnerPromise, withoutHtml, withoutToolNames, withRedFlag } from "@/lib/agent/reply-guards";
 import { staffFirst } from "@/lib/agent/staff-label";
 import { buildAvailabilityIndex } from "@/lib/availability-index";
 import { applyToolDescriptions, toolResultForType, toolsForType } from "@/lib/agent/tool-descriptions";
@@ -2805,7 +2805,7 @@ async function runCustomerAgentCore(opts: {
   const turnStart = new Date();
   // The treatments she named, when the availability block was built for them (works link).
   let namedServiceIds: string[] = [];
-  let freeHour = null as { hour: string; line: string } | null, freeRange = null as string | null;
+  let freeHour = null as { hour: string; line: string } | null, freeRange = null as string | null, noRange = null as string | null;
 
   // ── Load business + agent config ─────────────────────────────────────────────
   const [biz, agentConfig] = await Promise.all([
@@ -3119,7 +3119,7 @@ async function runCustomerAgentCore(opts: {
         const snap = await buildAvailabilitySnapshot({ businessId, days: wide ? 8 : 6, serviceId: snapServiceId, serviceOf, regularStaffId, askText: focusLine ? incomingText : null, excludeStaffIds, customerId: cust?.id ?? null, holderKey: holderKeyForPhone(sandbox?.contextPhone ?? phone), vocab: vocabOf(biz),
           talked: talk.asked && talk.asked.days.length <= 2 ? talk.asked.days : [], servicesOf, lastReply: lastTurn(history),
           silentAssign: wide && setupSays(agentConfig?.setupConfig, "barberAssign") !== "לשאול",
-          onFreeHour: (hour, line) => { freeHour ??= { hour, line }; }, onFreeRange: line => { freeRange ??= line; },
+          onFreeHour: (hour, line) => { freeHour ??= { hour, line }; }, onFreeRange: line => { freeRange ??= line; }, onNoRange: line => { noRange ??= line; },
           asks: wide ? recentAsks : null, hourAsks: recentAsks });
         customerContext += `\n${snap}`;
         // Asked for a time that isn't free? Remember it quietly (not at night —
@@ -3367,6 +3367,9 @@ async function runCustomerAgentCore(opts: {
     } else if (freeRange && deniesRange(assistantText)) {
       console.warn(`[agent] denied a free part of the day biz=${businessId}`);
       assistantText = freeRange;
+    } else if (noRange && hidesEmptyRange(assistantText)) {
+      console.warn(`[agent] offered other hours as the part of the day he asked biz=${businessId}`);
+      assistantText = noRange;
     }
     // "איפה אתם? ויש חניה?": only the parking went to the owner, the address was never said (27.11.2026).
     if (widerContext(businessId) && biz.address && asksWhere(incomingText) && !assistantText.includes(biz.address.split(/[\s,]+/).find(w => w.length > 1) ?? biz.address)) assistantText = `📍 ${biz.address}\n\n${assistantText}`;

@@ -3,7 +3,7 @@
 import { askedDays, againstTalkedDay, talkedDays } from "../src/lib/agent/talked-day";
 import { answeredBefore, faqHash, matchFaqs } from "../src/lib/agent/faq-match";
 import { targetDayIn } from "../src/lib/agent/move-flow";
-import { dropInventedPhones, dropRepeatedWaitlistAsk, dropWaitlistForDayOff, emergencyReply, withAskOwnerPromise, withoutHtml, withRedFlag, claimsBooked, deniesHour, crisisReply, ignoresHour } from "../src/lib/agent/reply-guards";
+import { dropInventedPhones, dropRepeatedWaitlistAsk, dropWaitlistForDayOff, emergencyReply, withAskOwnerPromise, withoutHtml, withRedFlag, claimsBooked, deniesHour, crisisReply, ignoresHour, hidesEmptyRange } from "../src/lib/agent/reply-guards";
 import { staffFirst, staffShort } from "../src/lib/agent/staff-label";
 import { askedWindow, namedServices, workDaysIn, pickedHour } from "../src/lib/agent/availability-snapshot";
 import { correctHebrewWeekdayLabels, lastTurn, policyGapGuidance, situationalGuidance } from "../src/lib/agent/customer-agent";
@@ -131,5 +131,6 @@ eq("his day was full and he took the other", againstTalkedDay(full, "2026-12-01"
 eq("the agent naming this Tuesday does not make it his", [againstTalkedDay(said, "2026-12-01") !== null, againstTalkedDay(said, "2026-12-08")], [true, null]);
 eq("the agent's last turn, his own newest message already in history", lastTurn([{ role: "user", content: "יום שלישי הבא" }, { role: "assistant", content: "יש:" }, { role: "assistant", content: "12:00 או 12:30" }, { role: "assistant", content: "מה מתאים לך?" }, { role: "user", content: "12:30" }]), "יש:\n12:00 או 12:30\nמה מתאים לך?");
 eq("he picks one of the hours offered in the turn", deniesHour("אין 12:30 ביום שלישי, זה אצל יאיר הרוש שיש לו 12:00. מתאים לך 12:00?", "12:30"), true);
+eq("hours given as the morning he asked, when it has none", ["ביום שלישי הבוקר יש:\n12:00 או 12:30\nמה מתאים לך?", "בבוקר אין, הכי מוקדם 12:00", "ביום שלישי הכי מוקדם שיש זה 12:00.", "מעולה, קבעתי"].map(hidesEmptyRange), [true, false, false, false]);
 
 process.exit(failed ? 1 : 0);
