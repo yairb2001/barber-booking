@@ -64,7 +64,7 @@ import { catalogIds, withRealIds } from "@/lib/agent/repair-ids";
 import { CONSULT_FIRST_NOTE } from "@/lib/domains";
 import { adOfConversation, creditCustomer } from "@/lib/agent/ad-referral";
 import { parseTargetDay } from "@/lib/agent/move-flow";
-import { againstTalkedDay, talkedDayLine, talkedDays } from "@/lib/agent/talked-day";
+import { againstTalkedDay, talkedDayLine, talkedDays, unclearNextWeekday, unclearNextWeekdayQuestion } from "@/lib/agent/talked-day";
 import { aboutHisAppointment, asksToCancel, cancelBesideNewTime, finishBy, hourInWords, nameAtEnd, namedHour, sameHour, priceQuestion, requestBesideName, requestBesideYes } from "@/lib/agent/mixed-messages";
 import { createConfirmProposal, handleIncomingForProposal, afterBookingWaitlistContext, firstNameOf as proposalFirstName, findPendingProposal, bookConfirmedProposal, recentlySaid, dayLabelWithDistance, type GroupItem } from "@/lib/agent/booking-proposals";
 import { requestAppointmentMove, reportRunningLate } from "@/lib/agent/appointment-swap";
@@ -74,6 +74,12 @@ import { DEMO_BUSINESS_ID } from "@/lib/demo-widget";
 import { unansweredRun, runConfirmsSlot } from "@/lib/agent/pending-confirmation";
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** The agent's last turn in full: a reply goes out as several messages, and the hours are rarely in the last one ("מה מתאים לך?"). */
+const lastTurn = (history: { role: string; content: string }[]): string => {
+  const out: string[] = [];
+  for (let i = history.length - 1; i >= 0 && history[i].role !== "user"; i--) if (history[i].role === "assistant") out.unshift(history[i].content);
+  return out.join("\n");
+};
 /** "אנחנו נהיה שלושה", "לי ולילדים": the booking is for more than one person. */
 const MORE_PEOPLE_RE = /אנחנו|נהיה (שניים|שלושה|ארבעה)|(שניים|שתיים|שלושה|שלוש|ארבעה) (אנשים|תורים)|ילדים|הילד|הבן|הבת|לאשתי|לחבר|לשנינו|לכולנו/;
 
@@ -3021,6 +3027,9 @@ async function runCustomerAgentCore(opts: {
   // Asked for the owner's or a barber's own number ("מה הנייד שלך הפרטי יאיר",
   // DOMINANT 1.11.2026): a person answers that, not the bot. Handed over in code,
   // the model kept answering "אין לי נייד, אני הבוט".
+  // "שלישי הבא" on Sunday is this Tuesday or next week's: asked once in code, never guessed (29.11.2026).
+  const unclearDay = preHandledReply ? null : unclearNextWeekday(incomingText, getBusinessNow().date);
+  if (unclearDay && !lastTurn(history).startsWith("רק לוודא")) preHandledReply = unclearNextWeekdayQuestion(unclearDay);
   if (!preHandledReply && PRIVATE_CONTACT.test(incomingText)) {
     preHandledReply = "העברתי את ההודעה, יחזרו אליך בהקדם 🙏";
     ctx.handoffReason = `הלקוח פונה אישית ומבקש מספר פרטי: «${incomingText.slice(0, 200)}»`;
@@ -3102,11 +3111,12 @@ async function runCustomerAgentCore(opts: {
             return mine.find(x => x.id === snapServiceId) ?? mine[0] ?? null;
           };
         }
+        const recentAsks = [incomingText, ...history.filter(h => h.role === "user").slice(-3).map(h => h.content).reverse()];
         const snap = await buildAvailabilitySnapshot({ businessId, days: wide ? 8 : 6, serviceId: snapServiceId, serviceOf, regularStaffId, askText: focusLine ? incomingText : null, excludeStaffIds, customerId: cust?.id ?? null, holderKey: holderKeyForPhone(sandbox?.contextPhone ?? phone), vocab: vocabOf(biz),
-          talked: wide && talk.asked && talk.asked.days.length <= 2 ? talk.asked.days : [], servicesOf, lastReply: [...history].reverse().find(h => h.role === "assistant")?.content,
+          talked: talk.asked && talk.asked.days.length <= 2 ? talk.asked.days : [], servicesOf, lastReply: lastTurn(history),
           silentAssign: wide && setupSays(agentConfig?.setupConfig, "barberAssign") !== "לשאול",
           onFreeHour: (hour, line) => { freeHour ??= { hour, line }; }, onFreeRange: line => { freeRange ??= line; },
-          asks: wide ? [incomingText, ...history.filter(h => h.role === "user").slice(-3).map(h => h.content).reverse()] : null });
+          asks: wide ? recentAsks : null, hourAsks: recentAsks });
         customerContext += `\n${snap}`;
         // Asked for a time that isn't free? Remember it quietly (not at night —
         // "מחר" is ambiguous then, see night-window.ts).
@@ -3346,10 +3356,11 @@ async function runCustomerAgentCore(opts: {
       if (priced) assistantText = `${await priceLine(priced, open?.serviceId === priced ? open?.staffId : null)}\n\n${assistantText}`;
     }
     // The code found the hour he asked for free; the model said it isn't, or offered others (27.11.2026).
-    if (freeHour && widerContext(businessId) && (deniesHour(assistantText, freeHour.hour) || ignoresHour(assistantText, freeHour.hour))) {
+    // DOMINANT too since 29.11.2026: "12:00 או 12:30" were two barbers, and "12:30" got "אין 12:30".
+    if (freeHour && (deniesHour(assistantText, freeHour.hour) || ignoresHour(assistantText, freeHour.hour))) {
       console.warn(`[agent] denied a free hour biz=${businessId} hour=${freeHour.hour}`);
       assistantText = freeHour.line;
-    } else if (freeRange && widerContext(businessId) && deniesRange(assistantText)) {
+    } else if (freeRange && deniesRange(assistantText)) {
       console.warn(`[agent] denied a free part of the day biz=${businessId}`);
       assistantText = freeRange;
     }

@@ -171,6 +171,8 @@ export async function buildAvailabilitySnapshot(p: {
   onFreeHour?: (hour: string, line: string) => void;
   /** The part of the day he asked about has free hours, with the line that gives them: a reply of "אין מקום" is replaced. */
   onFreeRange?: (line: string) => void;
+  /** Without `asks` (DOMINANT, 29.11.2026): his last messages only for checking the hour he picked, the list stays as it was. */
+  hourAsks?: string[] | null;
 }): Promise<string> {
   const days = p.days ?? 6;
   const today = getBusinessNow().date;
@@ -223,7 +225,7 @@ export async function buildAvailabilitySnapshot(p: {
     const day = talkedDay ?? (ask && ask.days.length === 1 ? ask.days[0] : null);
     if (ask?.pick || !day || !inList.includes(day)) return "";
     // Named in this message or just before it ("אצל רז" then "ב-17:00"); a two-letter name counts too.
-    const said = (p.asks ?? []).join("\n");
+    const said = (p.asks ?? p.hourAsks ?? []).join("\n");
     const named = index.staff.filter(s => new RegExp(`(^|[^א-ת])[לבש]?${staffFirst(s.name)}(?![א-ת])`).test(said));
     const staff = named.length ? named : index.staff.filter(s => !hasPool || s.inQuickPool || s.id === p.regularStaffId);
     const free = (s: { id: string }) => index.slots(s.id, day, p.serviceId ?? null);
@@ -285,7 +287,8 @@ export async function buildAvailabilitySnapshot(p: {
     const ask = parseAvailabilityAsk(p.askText, today, days, index.staff.map(s => ({ id: s.id, name: s.name })));
     if (ask) focus = "\n" + focusLine(index, ask, p.serviceId ?? null, label, today, days, p.regularStaffId);
   }
-  if (p.asks?.length) focus += askedHours(p.asks[0]);
+  const hourAsks = p.asks?.length ? p.asks : p.hourAsks;
+  if (hourAsks?.length) focus += askedHours(hourAsks[0]);
   const byTreatment = (index.staff.some(s => other(s)) ? " שם בסוגריים = השעות לטיפול הזה; לטיפול אחר (משך אחר) → get_available_slots עם serviceId." : "") +
     (index.staff.length < rawIndex.staff.length ? " מופיעים רק מי שעושים את מה שהלקוח ביקש; מי שלא מופיע לא עושה אותו (זה לא אומר שאין לו מקום)." : "");
   return `זמינות ל-${days} הימים הקרובים, לכל ${p.vocab?.staff ?? "ספר"}, נכון לרגע זה (אותו מקור כמו הכלים; רק השעות הכתובות כאן פנויות, וכל השעות הכתובות כאן פנויות).${byTreatment} ענה ממנה והצע רק שעות שמופיעות כאן; ביקש טווח ("אחרי 17:00", "בבוקר") → סנן מהרשימה המלאה של אותו יום; "הכי מאוחר"/"הכי מוקדם" = השעה האחרונה/הראשונה ברשימה של אותו יום ("ועוד 8 עד 18:30" = עוד 8 שעות התחלה שלא נכתבו, האחרונה ב-18:30; ביקש שעה בטווח הזה שלא כתובה → get_available_slots, לא "אין"); get_available_slots / find_next_available רק לימים שאחרי או לבדיקה חוזרת:\n` +
