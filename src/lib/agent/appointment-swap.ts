@@ -106,17 +106,21 @@ async function findOtherBarberExactMatch(
   return match?.name ?? null;
 }
 
-/** Robust-enough Hebrew yes/no detection for short WhatsApp replies. */
+/** Hebrew yes/no for short WhatsApp replies. Whole words only: "בודק אם זה מתאפשר לי" read "אפשר" inside "מתאפשר"
+ *  as a yes and moved Yonatan's appointment before he answered (DOMINANT, 29.11.2026). Checking, a question or a maybe
+ *  is not an answer. */
+const WORD = (w: string) => new RegExp(`(?<![א-תa-z])ו?(?:${w})(?![א-תa-z])`, "i");
+const NO_RE = WORD("לא|no|nope|אי אפשר|ממש לא");
+const HEDGE_RE = /[?؟]|(?<![א-ת])(?:בודק|בודקת|אבדוק|נבדוק|אחזור|אעדכן|אולי|רגע|שנייה|שניה|אחשוב|נראה לי|תן לי|תני לי|לא בטוח|לא בטוחה|אם כן|אשאל)(?![א-ת])/;
+const YES_RE = WORD("כן|בטח|אישור|מאשר|מאשרת|מאשרים|מסכים|מסכימה|סבבה|אוקיי|אוקי|יאללה|אפשר|בסדר|אין בעיה|ok|okay|yes|sure");
+const YES_EMOJI = /👍|✅|👌/, NO_EMOJI = /❌|👎/;
 export function parseYesNo(text: string): "yes" | "no" | "unclear" {
   const t = (text || "").trim().toLowerCase();
   if (!t) return "unclear";
-  // Check "no" first — a "no" reply must never be misread as "yes".
-  const no = ["לא רוצה", "לא מתאים", "לא יכול", "אי אפשר", "ממש לא", "לצערי לא", "לא,", "לא ", "לא.", "no", "❌", "👎"];
-  const yes = ["כן", "בטח", "אישור", "מאשר", "מסכים", "סבבה", "אוקיי", "אוקי", "יאללה", "אפשר", "בסדר גמור", "אין בעיה", "ok", "okay", "yes", "👍", "✅", "👌"];
-  for (const n of no) if (t.includes(n)) return "no";
-  if (t === "לא") return "no";
-  for (const y of yes) if (t.includes(y)) return "yes";
-  return "unclear";
+  // "no" first: a "no" reply must never be misread as "yes" ("אין בעיה" is a yes, not a "no").
+  if (NO_EMOJI.test(t) || NO_RE.test(t.replace(/אין בעיה/g, ""))) return "no";
+  if (HEDGE_RE.test(t)) return "unclear";
+  return YES_RE.test(t) || YES_EMOJI.test(t) ? "yes" : "unclear";
 }
 
 /** Notify the customer who ASKED for the move, through their conversation. */

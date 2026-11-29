@@ -39,7 +39,7 @@ import { remindStaleLeads, remindSignupLinks, followUpDemos } from "@/lib/agent/
 import { runWaFunnel } from "@/lib/agent/wa-funnel-run";
 import { runClosureSweep } from "@/lib/closures/status";
 import { keepAgentCachesWarm } from "@/lib/agent/cache-warm";
-import { sweepReminders } from "@/lib/reminders-sweep";
+import { phoneKey, sweepReminders } from "@/lib/reminders-sweep";
 import { parseCascadeMeta, startCascadeTurn } from "@/lib/waitlist-cascade";
 import { logToConversationHistory } from "@/lib/waitlist-notify";
 import { runPostVisitAutomations } from "@/lib/automations/post-visit";
@@ -308,11 +308,11 @@ export async function GET(req: NextRequest) {
         .map((r) => r.appointmentId as string),
     ),
   );
-  const apptById = new Map<string, { status: string; date: Date; startTime: string }>();
+  const apptById = new Map<string, { status: string; date: Date; startTime: string; customer: { phone: string } }>();
   if (reminderApptIds.length > 0) {
     const appts = await prisma.appointment.findMany({
       where: { id: { in: reminderApptIds } },
-      select: { id: true, status: true, date: true, startTime: true },
+      select: { id: true, status: true, date: true, startTime: true, customer: { select: { phone: true } } },
     });
     for (const a of appts) apptById.set(a.id, a);
   }
@@ -334,7 +334,8 @@ export async function GET(req: NextRequest) {
       }
       // Moved since it was enqueued → the text names the old slot. Safety net
       // behind refreshReminders(): drop the row and enqueue a fresh one below.
-      if (reminderIsStale(row, appt)) {
+      // ...or it is someone else's now (a swap or another customer put on it): never to the one who had it.
+      if (reminderIsStale(row, appt) || phoneKey(row.customerPhone) !== phoneKey(appt.customer.phone)) {
         await prisma.messageLog.delete({ where: { id: row.id } }).catch(() => {});
         staleApptIds.push(row.appointmentId);
         skipped++;

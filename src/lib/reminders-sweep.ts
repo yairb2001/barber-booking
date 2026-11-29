@@ -23,6 +23,8 @@ import { confirmationsEnabled, withConfirmAsk } from "@/lib/confirmations";
 import { customerManageLink } from "@/lib/customer-link";
 
 const CANCELLED = ["cancelled_by_customer", "cancelled_by_staff", "no_show"];
+/** The same phone however it was written (972…, 05…). */
+export const phoneKey = (phone: string): string => phone.replace(/\D/g, "").slice(-9);
 const H = 3_600_000;
 
 /**
@@ -57,9 +59,11 @@ export async function sweepReminders(now = new Date(), opts: { appointmentIds?: 
 
   const logs = await prisma.messageLog.findMany({
     where: { appointmentId: { in: appts.map(a => a.id) }, kind: { in: ["reminder_24h", "reminder_2h"] }, status: { not: "failed" } },
-    select: { appointmentId: true, kind: true },
+    select: { appointmentId: true, kind: true, customerPhone: true },
   });
-  const has = new Set(logs.map(l => `${l.appointmentId}:${l.kind}`));
+  // Per phone: the customer now on the appointment gets his reminder even if the one before him got one.
+  const owner = new Map(appts.map(a => [a.id, phoneKey(a.customer.phone ?? "")]));
+  const has = new Set(logs.filter(l => phoneKey(l.customerPhone) === owner.get(l.appointmentId ?? "")).map(l => `${l.appointmentId}:${l.kind}`));
 
   let enqueued24 = 0, enqueued2 = 0;
   for (const appt of appts) {

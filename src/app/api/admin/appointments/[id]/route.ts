@@ -21,7 +21,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     where: { id: params.id },
     select: {
       status: true, date: true, staffId: true, startTime: true, businessId: true,
-      serviceId: true, endTime: true, price: true, hiddenAt: true,
+      serviceId: true, endTime: true, price: true, hiddenAt: true, customerId: true,
     },
   });
   if (!before) return NextResponse.json({ error: "not found" }, { status: 404 });
@@ -277,9 +277,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 
-  // Moved (date / time / barber) → the queued reminders named the old slot.
+  // Moved (date / time / barber) → the queued reminders named the old slot. Another customer on it → they went to the
+  // one who had it before (two customers, 11-12.11.2026).
   const moved = before.date.getTime() !== appointment.date.getTime()
-    || before.startTime !== appointment.startTime || before.staffId !== appointment.staffId;
+    || before.startTime !== appointment.startTime || before.staffId !== appointment.staffId || before.customerId !== appointment.customerId;
   if (moved) await refreshReminders([appointment.id]);
 
   // If status just changed to completed → update customer's lastVisitAt

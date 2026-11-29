@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession, requireOwner, barbersCanSeeAllCustomers } from "@/lib/session";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
+import { refreshReminders } from "@/lib/reminders-sweep";
 import { computeCustomerInsights } from "@/lib/customer-insights";
 
 // GET — full customer record + upcoming appointments + past appointments summary
@@ -128,6 +129,11 @@ export async function PATCH(req: NextRequest, ctx: { params: { id: string } }) {
   }
 
   const customer = await prisma.customer.update({ where: { id }, data });
+  // Queued reminders carry his old name and phone in them: rebuilt from the new ones.
+  if (data.name !== undefined || data.phone !== undefined) {
+    const upcoming = await prisma.appointment.findMany({ where: { customerId: id, status: "confirmed", date: { gte: new Date(Date.now() - 86_400_000) } }, select: { id: true } });
+    await refreshReminders(upcoming.map(a => a.id));
+  }
 
   // Sync per-barber blocks — full replace of the set to match the checkbox UI
   // (send the complete desired list of blocked staff IDs each time).
