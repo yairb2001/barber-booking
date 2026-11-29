@@ -5,7 +5,7 @@
 // checks the barber's day, confirms, executes — or offers the swap. Free text at
 // any stage goes to the model with the state as context.
 import { widerContext } from "@/lib/agent/wider-context";
-import { offeredHour, startsWithYes, yesToCancelAndRebook } from "@/lib/agent/mixed-messages";
+import { asksToCancel, offeredHour, startsWithYes, yesToCancelAndRebook } from "@/lib/agent/mixed-messages";
 import { prisma } from "@/lib/prisma";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 import { getBusinessNow, addDaysISO, getDayOfWeekISO, timeToMinutes } from "@/lib/utils";
@@ -183,6 +183,11 @@ export async function handleMoveReply(p: { businessId: string; phone: string; co
     return { context: `הלקוח ביקש לנסות החלפה ל-${date} ${time} אבל זה לא הצליח: "${result.slice(0, 200)}". הסבר והצע חלופה.` };
   };
 
+  // "14 לבטל" while a move is open asks to cancel; read as a "no" it kept the appointment (26.11.2026, DOMINANT).
+  if (asksToCancel(text)) {
+    await close(pending.id, "rejected");
+    return { context: `הלקוח ביקש להזיז את ${what} (מזהה ${meta.appointmentId}) ועכשיו כתב שהוא מבטל אותו: "${text.slice(0, 120)}". זה לא "להשאיר". אם כבר שאלת אם לבטל: cancel_appointment עכשיו. ביקש שיעדכנו אם יתפנה: join_waitlist אחרי הביטול.` };
+  }
   // The first way out: the model finds the other day or staff member, and this flow steps aside,
   // so his next answer ("10:00" at the other one) is not read against the old day and staff member.
   if (["swapOrPick", "keepOrOther", "swapTime"].includes(meta.stage) && OTHER_WAY.test(text) && !SWAP_WORD.test(text) && !KEEP.test(text)) {

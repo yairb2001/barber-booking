@@ -253,7 +253,8 @@ export async function maybeStartCancelFlow(p: { businessId: string; phone: strin
   const a = upcoming[0];
   // "תעבירי אותי לרביעי ותבטלי את שני" is one move, not a cancellation (25.11.2026).
   if (widerContext(p.businessId) && /(?:^|\s)(?:תעביר|תזיז|תקדימ|תדח)/.test(text)) return { context: `הוא מבקש להעביר את התור ${dayLabelHe(a.date.toISOString().slice(0, 10))} בשעה ${a.startTime} (מזהה ${a.id}), והישן מתבטל מעצמו בהעברה: מצא את השעה שביקש ו-request_appointment_move אחרי שאישר. אל תבטל בנפרד.` };
-  if (widerContext(p.businessId) && cancelBesideNewTime(text, a.startTime)) {
+  // Cancel and rebook in one message: DOMINANT too (29.11.2026, it cancelled and did not book).
+  if (cancelBesideNewTime(text, a.startTime)) {
     return { context: `בהודעה אחת הוא בוחר שעה לתור חדש וגם מבקש לבטל את התור ${dayLabelHe(a.date.toISOString().slice(0, 10))} בשעה ${a.startTime} אצל ${a.staff.name}. קודם התור החדש: propose_booking. את הביטול המערכת שואלת לבד אחרי שהחדש נקבע: אל תבטל ואל תשאל על הביטול עכשיו.` };
   }
   const { question } = await createCancelProposal({ ...p, phone: normalizeIsraeliPhone(p.phone) }, a);
@@ -287,7 +288,7 @@ async function createCancelProposal(p: { businessId: string; phone: string; conv
 
 /** Asked to cancel the old one in the messages around this booking ("18:30 ותבטל את רביעי"): the question follows it. */
 async function cancelAskedBeside(prop: { businessId: string; phone: string; conversationId: string | null; date: Date | null; startTime: string | null }): Promise<string | null> {
-  if (!prop.conversationId || !widerContext(prop.businessId)) return null;
+  if (!prop.conversationId) return null;
   const said = await recentlySaid(prop.conversationId);
   if (!said.some(asksToCancel) || !(await agentMayCancel(prop.businessId))) return null;
   const since = new Date(Date.now() - 30 * 60_000);

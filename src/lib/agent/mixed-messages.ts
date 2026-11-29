@@ -104,8 +104,9 @@ export function cancelBesideNewTime(text: string, currentStart: string): boolean
   return times.some(t => t !== currentStart);
 }
 
-/** He asks to cancel ("ותבטל לי את רביעי"), not about cancelling and not "אם מישהו מבטל". */
-export const asksToCancel = (text: string): boolean => !/[?؟]/.test(text) && !/אל\s+תבטל|לא\s+לבטל|אם\s+\S*\s*(?:מבטל|יבטל|מתבטל|יתבטל)/.test(text) && /(?:^|\s)ו?(?:לבטל|תבטלי?|תבטלו|בטלי?|(?:תורידי?|תורידו|תמחקי?)(?=\s[^\n]*(?:תור|של|את)))(?=\s|$)|cancel/i.test(text);
+/** He asks to cancel ("ותבטל לי את רביעי", "14 לבטל, ..."), not about cancelling and not "אם מישהו מבטל".
+ *  A question that also books ("תבטל את מחר ותקבע להיום?") is a request too (29.11.2026). */
+export const asksToCancel = (text: string): boolean => (!/[?؟]/.test(text) || /(?:^|\s)ו?(?:תקבע|לקבוע)/.test(text)) && !/אל\s+תבטל|לא\s+לבטל|אם\s+\S*\s*(?:מבטל|יבטל|מתבטל|יתבטל)/.test(text) && /(?:^|\s)ו?(?:לבטל|תבטלי?|תבטלו|בטלי?|(?:תורידי?|תורידו|תמחקי?)(?=\s[^\n]*(?:תור|של|את)))(?=[\s,.!]|$)|cancel/i.test(text);
 
 /** "תקבע בינתיים ואם מתפנה היום אחרי 16 תגיד" → "היום אחרי 16": what he would rather have. */
 export function wantsIfOpens(text: string): string | null {

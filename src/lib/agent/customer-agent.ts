@@ -700,11 +700,9 @@ export async function execTool(
   askText?: string,
 ): Promise<string> {
   const input = await withRealIds(bizId, rawInput).catch(() => rawInput);
-  if (widerContext(bizId)) {
-    const refused = name === "cancel_appointment" ? await cancelTooEarly(bizId, conversationId, input.appointmentId).catch(() => null)
-      : name === "ask_owner" ? await alreadyKnown(bizId, conversationId, input.question ?? "").catch(() => null) : null;
-    if (refused) return refused;
-  }
+  const refused = name === "cancel_appointment" ? await cancelTooEarly(bizId, conversationId, input.appointmentId).catch(() => null)
+    : name === "ask_owner" && widerContext(bizId) ? await alreadyKnown(bizId, conversationId, input.question ?? "").catch(() => null) : null;
+  if (refused) return refused;
   if (sandbox && MUTATING_TOOLS.has(name)) {
     sandbox.toolLog.push(`${name}(${JSON.stringify(input)})`);
     return `[מצב בדיקה] הפעולה ${name} בוצעה בהצלחה (סימולציה — שום דבר לא נשמר). ענה ללקוח כאילו הצליחה, עם הפרטים שביקש.`;
@@ -1650,7 +1648,8 @@ export async function execTool(
         let customer = await prisma.customer.findFirst({
           where: { businessId: bizId, OR: [{ phone }, { phone: localPhone }] },
         });
-        const hasRealName = !!customer && nameWords(customer.name) >= 2 && !/^\+?\d[\d\s-]*$/.test(customer.name.trim());
+        // A known customer with a first name only ("אסף") waits too: the notice goes to his phone (26.11.2026, refused as "new").
+        const hasRealName = !!customer && nameWords(customer.name) >= 1 && !/^\+?\d[\d\s-]*$/.test(customer.name.trim());
         if (!customer || !hasRealName) {
           if (nameWords(customerName) < 2) {
             return "שגיאה: זה לקוח חדש שאינו רשום. בקש בנימוס את שמו המלא (שם פרטי ושם משפחה), ורק אחרי שקיבלת קרא שוב ל-join_waitlist עם customerName.";
@@ -2700,7 +2699,9 @@ async function cancelTooEarly(businessId: string, conversationId: string, appoin
   if (await prisma.bookingProposal.count({ where: { conversationId, kind: { in: ["confirm", "cancel"] }, status: "accepted", respondedAt: { gte: since } } })) return null;
   const appt = await prisma.appointment.findFirst({ where: { id: appointmentId, businessId }, select: { startTime: true } });
   const said = await recentlySaid(conversationId);
-  const both = !!appt && said.some(asksToCancel) && said.some(t => cancelBesideNewTime(t, appt.startTime) || /(?:^|\s)(?:קודם|תקבע|לקבוע|תעביר|תזיז)|באותה שעה/.test(t));
+  // He gave up the move he asked for ("14 לבטל", 26.11.2026): the hour he named then is not a new booking.
+  const droppedMove = await prisma.bookingProposal.count({ where: { conversationId, kind: "move", status: "rejected", respondedAt: { gte: new Date(Date.now() - 10 * 60_000) } } });
+  const both = !droppedMove && !!appt && said.some(asksToCancel) && said.some(t => cancelBesideNewTime(t, appt.startTime) || /(?:^|\s)(?:קודם|תקבע|לקבוע|תעביר|תזיז)|באותה שעה/.test(t));
   const waiting = await prisma.bookingProposal.count({ where: { conversationId, kind: "confirm", status: "pending", createdAt: { gte: since } } });
   return both || waiting ? "שגיאה: לא בוטל. קודם התור החדש: propose_booking. אחרי שהלקוח מאשר אותו המערכת שואלת לבד על ביטול הישן. אל תאמר שבוטל." : null;
 }
