@@ -262,14 +262,14 @@ export async function buildAvailabilitySnapshot(p: {
     }
     if (ask && (ask.from !== undefined || ask.to !== undefined) && (ask.dayLabel === "בימים הקרובים" || (ask.days.length === 1 && ask.days[0] === day))) {
       const inRange = Array.from(new Set(staff.flatMap(free))).filter(t => timeToMinutes(t) >= (ask.from ?? 0) && timeToMinutes(t) < (ask.to ?? 24 * 60)).sort();
-      // Yair's wording (29.11.2026): "בוקר אין לנו ממש, יש לנו יותר לכיוון הצהריים, 1, 2, מה אתה מעדיף?"
+      // Yair's wording (29.11.2026): "בבוקר אין לנו תורים פנויים. 12 זה הכי מוקדם שלנו": the one hour closest to what he asked.
       const dayHours = Array.from(new Set(staff.flatMap(free))).sort();
       const later = ask.to !== undefined && ask.from === undefined, earlier = ask.from !== undefined && ask.to === undefined;
-      const nearest = later ? dayHours.filter(t => timeToMinutes(t) >= ask.to!).slice(0, 2) : earlier ? dayHours.filter(t => timeToMinutes(t) < ask.from!).slice(-2) : dayHours.slice(0, 2);
+      const nearest = later ? dayHours.filter(t => timeToMinutes(t) >= ask.to!).slice(0, 1) : earlier ? dayHours.filter(t => timeToMinutes(t) < ask.from!).slice(-1) : [...dayHours].sort((x, y) => Math.abs(timeToMinutes(x) - (ask.from ?? 0)) - Math.abs(timeToMinutes(y) - (ask.from ?? 0))).slice(0, 1);
       if (!inRange.length && ask.days.length === 1 && nearest.length) {
         const part = (ask.rangeLabel ?? "").replace(/^ב/, "");
-        p.onNoRange?.(`${onDay} ${part} אין לנו ממש${named.length ? ` אצל ${named.map(label).join(", ")}` : ""}, יש לנו יותר ${later ? "לכיוון הצהריים" : earlier ? "מוקדם" : "ב"}: ${nearest.join(", ")}. מה עדיף לך?`.replace(/\s+/g, " ").replace(" ב: ", " ב-"));
-        return `\n${dayLabel} ${ask.rangeLabel ?? ""} אין שום שעה. אמור שאין, ורק אחר כך הצע את הקרובות: ${nearest.join(", ")}.`;
+        p.onNoRange?.(`${onDay} ${ask.rangeLabel ?? ""} אין לנו תורים פנויים${named.length ? ` אצל ${named.map(label).join(", ")}` : ""}. ${nearest[0]} זה ${later ? "הכי מוקדם" : earlier ? "הכי מאוחר" : "הכי קרוב"} שלנו. מתאים לך?`.replace(/\s+/g, " "));
+        return `\n${dayLabel} ${ask.rangeLabel ?? ""} אין שום שעה. אמור שאין, ורק אחר כך הצע את הכי קרובה למה שביקש: ${nearest[0]}.`;
       }
       if (inRange.length) p.onFreeRange?.(`${onDay} ${ask.rangeLabel ?? ""} יש${named.length ? ` אצל ${named.map(label).join(", ")}` : ""} ${inRange.length > 3 ? `${inRange.slice(0, 3).join(", ")} ועוד עד ${inRange[inRange.length - 1]}` : inRange.join(", ")}. מה מתאים?`.replace(/\s+/g, " "));
     }
