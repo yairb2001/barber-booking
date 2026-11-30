@@ -144,4 +144,10 @@ eq("a move, a cancel, someone else, or a move tool: left alone", [ex("יש רב�
 eq("no hours, or the opening hours: nothing to add", [ex("מה שלומך אור?", "היי"), ex("היום אנחנו פתוחים עד 20:00", "עד מתי אתם היום?")], [null, null]);
 eq("his day said as 'מחר', '3.12' or 'חמישי'", [mentioned("מחר ב-11:30 אצל יאיר", or, "2026-12-02"), mentioned("ב-3.12 בשעה 11:30", or, mon), mentioned("רביעי ב-11:30", or, mon), mentioned("חמישי ב-12:30", or, mon)], [true, true, false, false]);
 
+eq("his hour beside another day is not his appointment", ex("יש ברביעי 2.12 ב-11:30 או בחמישי ב-12:00. מה מתאים?"), "יש לך כבר תור ביום חמישי 3.12 ב-11:30 אצל יאיר.\n\nרוצה תור נוסף, או להזיז את הקיים?");
+eq("'שנייה' is not Monday", mentioned("11:30 ברביעי, שנייה אני בודק", { ...or, date: "2026-12-07" }, mon), false);
+eq("said in English", [mentioned("You already have an appointment on Thursday, Dec 3 at 11:30 with Yair.", or, mon), mentioned("Thursday 3 December, 11:30", or, mon)], [true, true]);
+eq("the English confirmation keeps going", ex("Before I book it: haircut with Yair on Wednesday at 11:30\nConfirm?", "wednesday 11:30")?.endsWith("Confirm?"), true);
+eq("change, 'ותבטל', 'ולבן שלי', 'עוד תור': left alone", [ex("יש רביעי ב-12:00", "אפשר לשנות לשעה אחרת?"), ex("יש רביעי ב-12:00", "ותבטל את מה שיש לי"), ex("יש רביעי ב-12:00", "לי ולבן שלי"), ex("יש רביעי ב-12:00", "אני רוצה עוד תור לשבוע הבא")], [null, null, null, null]);
+
 process.exit(failed ? 1 : 0);
