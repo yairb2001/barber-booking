@@ -266,7 +266,7 @@ const agentMayCancel = async (businessId: string): Promise<boolean> =>
   agentSwitches((await prisma.agentConfig.findUnique({ where: { businessId }, select: { setupConfig: true } }))?.setupConfig).allowCancel;
 
 /** His appointments from now on, at most three. */
-async function upcomingAppointments(businessId: string, customerId: string) {
+export async function upcomingAppointments(businessId: string, customerId: string) {
   const nowBiz = getBusinessNow();
   return (await prisma.appointment.findMany({
     where: { businessId, customerId, date: { gte: new Date(nowBiz.date + "T00:00:00.000Z") }, status: { in: ["pending", "confirmed"] } },

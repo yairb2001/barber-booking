@@ -66,7 +66,8 @@ import { adOfConversation, creditCustomer } from "@/lib/agent/ad-referral";
 import { parseTargetDay } from "@/lib/agent/move-flow";
 import { againstTalkedDay, talkedDayLine, talkedDays } from "@/lib/agent/talked-day";
 import { aboutHisAppointment, asksToCancel, cancelBesideNewTime, finishBy, hourInWords, nameAtEnd, namedHour, sameHour, priceQuestion, requestBesideName, requestBesideYes } from "@/lib/agent/mixed-messages";
-import { looksLikeName, createConfirmProposal, handleIncomingForProposal, afterBookingWaitlistContext, firstNameOf as proposalFirstName, findPendingProposal, bookConfirmedProposal, recentlySaid, dayLabelWithDistance, type GroupItem } from "@/lib/agent/booking-proposals";
+import { looksLikeName, createConfirmProposal, handleIncomingForProposal, afterBookingWaitlistContext, firstNameOf as proposalFirstName, findPendingProposal, bookConfirmedProposal, recentlySaid, dayLabelWithDistance, upcomingAppointments, type GroupItem } from "@/lib/agent/booking-proposals";
+import { existingFirst } from "@/lib/agent/existing-appointment";
 import { requestAppointmentMove, reportRunningLate } from "@/lib/agent/appointment-swap";
 import { getBusinessNow, addDaysISO, timeToMinutes, minutesToTime } from "@/lib/utils";
 import { checkCancellationWindow, CANCELLATION_WINDOW_MESSAGE, getShopPhone } from "@/lib/cancellation-policy";
@@ -3373,6 +3374,15 @@ async function runCustomerAgentCore(opts: {
     } else if (noRange && hidesEmptyRange(assistantText)) {
       console.warn(`[agent] offered other hours as the part of the day he asked biz=${businessId}`);
       assistantText = noRange;
+    }
+    // Offered or booked a new one while he already holds one, without a word about it (DOMINANT 30.11.2026, Or: two appointments a day apart). All businesses.
+    const custId = await callerCustomerId(businessId, sandbox?.contextPhone ?? phone);
+    const next = custId ? (await upcomingAppointments(businessId, custId).catch(() => []))[0] : undefined;
+    if (next) {
+      const turnTools = (await prisma.conversationMessage.findMany({ where: { conversationId: conversation.id, role: "tool", createdAt: { gte: turnStart } }, select: { toolName: true } })).map(t => t.toolName ?? "");
+      const said = existingFirst({ reply: assistantText, incoming: incomingText, history: history.map(h => h.content), today: getBusinessNow().date, turnTools,
+        existing: { date: next.date.toISOString().slice(0, 10), startTime: next.startTime, staffName: next.staff.name } });
+      if (said) { console.warn(`[agent] offered a new appointment beside his existing one biz=${businessId}`); assistantText = said; }
     }
     // "איפה אתם? ויש חניה?": only the parking went to the owner, the address was never said (27.11.2026).
     if (widerContext(businessId) && biz.address && asksWhere(incomingText) && !assistantText.includes(biz.address.split(/[\s,]+/).find(w => w.length > 1) ?? biz.address)) assistantText = `📍 ${biz.address}\n\n${assistantText}`;

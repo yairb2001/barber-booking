@@ -15,6 +15,7 @@ import { vocabFor } from "../src/lib/vocab";
 import { addDaysISO, getBusinessNow } from "../src/lib/utils";
 import { agentReplyForType } from "../src/lib/type-wording";
 import { looksLikeProspect } from "../src/lib/agent/sales-agent";
+import { existingFirst, mentioned } from "../src/lib/agent/existing-appointment";
 
 let failed = 0;
 const eq = (what: string, got: unknown, want: unknown) => {
@@ -132,5 +133,15 @@ eq("the agent naming this Tuesday does not make it his", [againstTalkedDay(said,
 eq("the agent's last turn, his own newest message already in history", lastTurn([{ role: "user", content: "יום שלישי הבא" }, { role: "assistant", content: "יש:" }, { role: "assistant", content: "12:00 או 12:30" }, { role: "assistant", content: "מה מתאים לך?" }, { role: "user", content: "12:30" }]), "יש:\n12:00 או 12:30\nמה מתאים לך?");
 eq("he picks one of the hours offered in the turn", deniesHour("אין 12:30 ביום שלישי, זה אצל יאיר הרוש שיש לו 12:00. מתאים לך 12:00?", "12:30"), true);
 eq("hours given as the morning he asked, when it has none", ["ביום שלישי הבוקר יש:\n12:00 או 12:30\nמה מתאים לך?", "בבוקר אין, הכי מוקדם 12:00", "ביום שלישי הכי מוקדם שיש זה 12:00.", "מעולה, קבעתי"].map(hidesEmptyRange), [true, false, false, false]);
+
+// He already holds one (DOMINANT 30.11.2026, Or: "תור ליאיר ששכח לקבוע לי" → a second one a day before it).
+const or = { date: "2026-12-03", startTime: "11:30", staffName: "יאיר בוחבוט" }, mon = "2026-11-30";
+const ex = (reply: string, incoming = "תור ליאיר ששכח לקבוע לי", history: string[] = [], turnTools: string[] = []) => existingFirst({ reply, incoming, history, existing: or, today: mon, turnTools });
+eq("hours offered beside his appointment become the question", ex("אצל יאיר בוחבוט יש מקום רק ברביעי 2.12 ב-11:30 ובשני 7.12 ב-11:30.\n\nמה מתאים?"), "יש לך כבר תור ביום חמישי 3.12 ב-11:30 אצל יאיר.\n\nרוצה תור נוסף, או להזיז את הקיים?");
+eq("the confirmation says it is an extra one", ex("אור, רגע לפני שאני קובע לך את זה סופית: תספורת אצל יאיר בוחבוט מחרתיים בשעה 11:30\nמאשר?", "רביעי ב11:30"), "יש לך כבר תור ביום חמישי 3.12 ב-11:30 אצל יאיר. זה יהיה תור נוסף.\n\nאור, רגע לפני שאני קובע לך את זה סופית: תספורת אצל יאיר בוחבוט מחרתיים בשעה 11:30\nמאשר?");
+eq("said once, not again", ex("יש רביעי ב-12:00", "נוסף", ["יש לך כבר תור ביום חמישי 3.12 ב-11:30 אצל יאיר."]), null);
+eq("a move, a cancel, someone else, or a move tool: left alone", [ex("יש רביעי ב-12:00", "אפשר להזיז את התור לרביעי?"), ex("יש רביעי ב-12:00", "תבטל לי"), ex("יש רביעי ב-12:00", "תור לבן שלי"), ex("יש רביעי ב-12:00", "רביעי", [], ["request_appointment_move"])], [null, null, null, null]);
+eq("no hours, or the opening hours: nothing to add", [ex("מה שלומך אור?", "היי"), ex("היום אנחנו פתוחים עד 20:00", "עד מתי אתם היום?")], [null, null]);
+eq("his day said as 'מחר', '3.12' or 'חמישי'", [mentioned("מחר ב-11:30 אצל יאיר", or, "2026-12-02"), mentioned("ב-3.12 בשעה 11:30", or, mon), mentioned("רביעי ב-11:30", or, mon), mentioned("חמישי ב-12:30", or, mon)], [true, true, false, false]);
 
 process.exit(failed ? 1 : 0);
