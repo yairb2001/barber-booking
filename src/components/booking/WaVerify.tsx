@@ -21,6 +21,12 @@ type Started = { id: string; nonce: string; link: string; qrSvg: string };
 /** What the message is bound to: a new code only when these change (not on every note keystroke). */
 const coreOf = (d?: Record<string, unknown>) => d && { staffId: d.staffId, serviceId: d.serviceId, date: d.date, startTime: d.startTime };
 
+/** On a phone, open the WhatsApp app itself instead of the wa.me web page. */
+function appLink(link: string) {
+  const m = link.match(/^https:\/\/wa\.me\/(\d+)\?text=(.*)$/);
+  return m ? `whatsapp://send?phone=${m[1]}&text=${m[2]}` : link;
+}
+
 export function WaVerify({ slug, businessId, purpose, name, draft, ready, label = "אישור בוואטסאפ", onDone }: {
   slug: string | null;
   businessId?: string;
@@ -92,16 +98,28 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [polling, started, slug]);
 
+  // The note sits under the button, so it may be typed after the tap: keep the
+  // prepared message's draft in sync until the customer's message arrives.
+  const draftJson = JSON.stringify(draft ?? null);
+  useEffect(() => {
+    if (purpose !== "book" || !started) return;
+    const t = setTimeout(() => pushDraft(false), 800);
+    return () => clearTimeout(t);
+  }, [draftJson, started]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function pushDraft(keepalive: boolean) {
+    if (!started) return;
+    void fetch(apiWithSlug("/api/otp/wa/start", slug), {
+      method: "POST", headers: { "Content-Type": "application/json" }, keepalive,
+      body: JSON.stringify({ update: { id: started.id, nonce: started.nonce }, draft: draftRef.current }),
+    }).catch(() => {});
+  }
+
   function onTap(e: React.MouseEvent) {
     if (!started) { e.preventDefault(); return; }
     setError(""); setWaiting(true);
     // The final note / referral onto the prepared message (the link opens meanwhile).
-    if (purpose === "book") {
-      void fetch(apiWithSlug("/api/otp/wa/start", slug), {
-        method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
-        body: JSON.stringify({ update: { id: started.id, nonce: started.nonce }, draft: draftRef.current }),
-      }).catch(() => {});
-    }
+    if (purpose === "book") pushDraft(true);
   }
 
   const disabled = !started;
@@ -109,8 +127,8 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
     <div className="space-y-2">
       {error && <p className="text-[12px] text-center" style={{ color: "#dc2626" }}>{error}</p>}
       <a
-        href={started?.link || undefined}
-        target="_blank"
+        href={(started && (desktop ? started.link : appLink(started.link))) || undefined}
+        target={desktop ? "_blank" : undefined}
         rel="noopener noreferrer"
         aria-disabled={disabled}
         onClick={onTap}

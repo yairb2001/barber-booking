@@ -13,14 +13,14 @@ const BIZ = { id: true, messagingProvider: true, evolutionInstance: true, whatsa
 // Returns the ready WhatsApp message to the business (link + QR) and the
 // id/nonce the page polls /api/otp/wa/status with. Sends nothing.
 export async function POST(req: NextRequest) {
-  // Generous: the page prepares a fresh message whenever the form changes.
-  const limited = rateLimit(req, "wa-verify", { max: 30, windowMs: 10 * 60_000 });
-  if (limited) return limited;
   const body = await req.json().catch(() => ({})) as { purpose?: string; name?: unknown; draft?: unknown; businessId?: unknown; replaces?: { id?: unknown; nonce?: unknown }; update?: { id?: unknown; nonce?: unknown } };
   const ref = (r?: { id?: unknown; nonce?: unknown }) => (r && typeof r.id === "string" && typeof r.nonce === "string" ? { id: r.id, nonce: r.nonce } : null);
 
   // On the tap: the final draft (note, how he heard of us) onto the message already prepared.
   const upd = ref(body.update);
+  // Draft syncs (the note is typed under the button) get their own, looser limit.
+  const limited = rateLimit(req, upd ? "wa-verify-draft" : "wa-verify", { max: upd ? 200 : 30, windowMs: 10 * 60_000 });
+  if (limited) return limited;
   if (upd) {
     const draft = cleanDraft(body.draft);
     if (draft) await prisma.waVerification.updateMany({ where: { ...upd, status: "pending", purpose: "book" }, data: { draft: draft as Prisma.InputJsonValue } });
