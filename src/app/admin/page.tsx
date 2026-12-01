@@ -12,7 +12,7 @@ import NotificationsBell from "./NotificationsBell";
 import ClosureWizard from "./ClosureWizard";
 import ClosureCard from "./ClosureCard";
 import { useVocab } from "@/components/VocabProvider";
-import { History, Phone, MessageCircle, EyeOff, Pencil, X, Lock, Coffee, ChevronRight, ChevronLeft, Plus, Zap, Search, Clock, Eye, RefreshCw, Settings2, Star, TriangleAlert, Check, Scissors, Smartphone , MoreHorizontal , UsersRound } from "lucide-react";
+import { History, Phone, MessageCircle, Pencil, X, Lock, Coffee, ChevronRight, ChevronLeft, Plus, Zap, Search, Clock, Eye, RefreshCw, Settings2, Star, TriangleAlert, Check, Scissors, Smartphone, MoreHorizontal, UsersRound, Repeat, Pin, Camera, ShoppingBag, HandCoins, ArrowLeftRight, Timer } from "lucide-react";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const DEFAULT_HOUR_HEIGHT = 64;
@@ -128,6 +128,24 @@ function shortStaffName(name: string, all: { name: string }[]): string {
   const [first, ...rest] = name.trim().split(/\s+/);
   const clash = all.filter(s => s.name.trim().split(/\s+/)[0] === first).length > 1;
   return clash && rest.length ? `${first} ${rest[rest.length - 1][0]}׳` : first;
+}
+
+// "See-no-evil" monkey in the Lucide line style (Yair, 1.12.2026: "תעשה אייקון קוף"):
+// two ears, a round head, a muzzle, and two hands with fingers over the eyes.
+function MonkeyHideIcon({ size = 16, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}
+      strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <circle cx="3.9" cy="10.6" r="2" />
+      <circle cx="20.1" cy="10.6" r="2" />
+      <circle cx="12" cy="11.8" r="7.6" fill="#fff" />
+      <ellipse cx="12" cy="16" rx="3.4" ry="2.3" />
+      <path d="M10.9 15.6h.01M13.1 15.6h.01" />
+      <path d="M5.2 13V10.6a2.9 2.9 0 0 1 5.8 0V13z" fill="#fff" />
+      <path d="M13 13V10.6a2.9 2.9 0 0 1 5.8 0V13z" fill="#fff" />
+      <path d="M7.2 8.4v4.4M9.1 8.4v4.4M14.9 8.4v4.4M16.8 8.4v4.4" strokeWidth={1.2} />
+    </svg>
+  );
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -3014,29 +3032,19 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           </button>
         </div>
         {moreOpen && (<>
-        {hideApptsOn && (apptStarted || isHidden) && (
-          <div className="px-4 py-2 border-b border-neutral-100">
-            {/* Icon only (owner, 15.10.2026): 🙈 hides, 👁 (amber) brings it back. */}
-            <button onClick={toggleHidden} disabled={hiding}
-              title={isHidden ? "בטל הסתרה" : "הסתר מהיומן"} aria-label={isHidden ? "בטל הסתרה" : "הסתר מהיומן"}
-              className={`w-10 h-10 flex items-center justify-center rounded-lg border text-lg transition disabled:opacity-50 ${isHidden ? "border-amber-300 bg-amber-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
-              {hiding ? "…" : isHidden ? <Eye size={18} aria-hidden /> : <EyeOff size={18} aria-hidden />}
-            </button>
-          </div>
-        )}
         <div className="px-4 py-2 border-b border-neutral-100">
           {appt.recurringId ? (
             <button onClick={() => setShowCancelRecurring(v => !v)}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">ניהול תור קבוע</button>
+              className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition"><Repeat size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />ניהול תור קבוע</button>
           ) : (
             <button onClick={() => { setShowRecurring(v => !v); setRecurError(null); }}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">הפוך לתור קבוע</button>
+              className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition"><Repeat size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />הפוך לתור קבוע</button>
           )}
         </div>
         <div className="px-4 py-2 border-b border-neutral-100">
           <button onClick={() => setNoteOpen(noteOpen === "perm" ? null : "perm")}
-            className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            {permNote ? "ערוך הערה קבועה" : "הוסף הערה קבועה"}
+            className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+            <Pin size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />{permNote ? "ערוך הערה קבועה" : "הוסף הערה קבועה"}
           </button>
           {noteOpen === "perm" && (
             <div className="mt-2">
@@ -3123,8 +3131,8 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         {/* Staff note */}
         <div className="px-4 py-2 border-b border-neutral-100">
           <button onClick={() => setNoteOpen(noteOpen === "staff" ? null : "staff")}
-            className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            {staffNote.trim() ? "ערוך הערה פנימית" : "הוסף הערה פנימית"}
+            className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+            <Lock size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />{staffNote.trim() ? "ערוך הערה פנימית" : "הוסף הערה פנימית"}
           </button>
           {noteOpen === "staff" && (
             <div className="mt-2">
@@ -3147,15 +3155,15 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           <input ref={storyFileRef} type="file" accept="image/*" capture="environment" className="hidden"
             onChange={e => { const file = e.target.files?.[0]; if (file) addStory(file); e.currentTarget.value = ""; }} />
           <button type="button" onClick={() => storyFileRef.current?.click()} disabled={storyBusy}
-            className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50">
-            {storyBusy ? "מעלה…" : storyDone ? "נוסף לסטורי" : "הוסף לסטורי"}
+            className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50">
+            <Camera size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />{storyBusy ? "מעלה…" : storyDone ? "נוסף לסטורי" : "הוסף לסטורי"}
           </button>
         </div>
 
         {/* Product sales — קנה מוצר */}
         <div className="px-4 py-2 border-b border-neutral-100">
-          <button type="button" onClick={() => setShowProducts(v => !v)} className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            קנה מוצר{savedSoldItems.length > 0 ? ` (${savedSoldItems.reduce((s, i) => s + i.quantity, 0)})` : ""}
+          <button type="button" onClick={() => setShowProducts(v => !v)} className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+            <ShoppingBag size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />קנה מוצר{savedSoldItems.length > 0 ? ` (${savedSoldItems.reduce((s, i) => s + i.quantity, 0)})` : ""}
           </button>
 
           {showProducts && (
@@ -3203,8 +3211,8 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
 
         {/* Tip — טיפ. Measured separately; never part of turnover or commissions. */}
         <div className="px-4 py-2 border-b border-neutral-100">
-          <button type="button" onClick={() => setShowTip(v => !v)} className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            טיפ{savedTip != null ? ` (₪${savedTip})` : ""}
+          <button type="button" onClick={() => setShowTip(v => !v)} className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+            <HandCoins size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />טיפ{savedTip != null ? ` (₪${savedTip})` : ""}
           </button>
 
           {showTip && (
@@ -3345,8 +3353,8 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           {proposalsAsPrimary.length === 0 && !proposalAsCandidate && (
             <button
               onClick={() => onEnterSwapMode(appt.id)}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-              החלף / העבר תור
+              className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+              <ArrowLeftRight size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />החלף / העבר תור
             </button>
           )}
         </div>
@@ -3388,12 +3396,24 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           ) : (
             <button
               onClick={() => setShowDelayInput(true)}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-              עדכון עיכוב
+              className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+              <Timer size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />עדכון עיכוב
             </button>
           )}
         </div>
 
+        {hideApptsOn && (apptStarted || isHidden) && (
+          <div className="px-4 py-2 border-b border-neutral-100">
+            {/* Hide from the calendar (owner, 15.10.2026), at the bottom of "עוד פעולות" (Yair, 1.12.2026):
+                the see-no-evil monkey hides, the eye (amber) brings it back. */}
+            <button onClick={toggleHidden} disabled={hiding}
+              title={isHidden ? "בטל הסתרה" : "הסתר מהיומן"} aria-label={isHidden ? "בטל הסתרה" : "הסתר מהיומן"}
+              className={`w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border text-[13px] font-medium text-neutral-700 transition disabled:opacity-50 ${isHidden ? "border-amber-300 bg-amber-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
+              {isHidden ? <Eye size={16} strokeWidth={1.75} className="text-amber-700 shrink-0" aria-hidden /> : <MonkeyHideIcon size={18} className="text-teal-700 shrink-0" />}
+              {hiding ? "…" : isHidden ? "בטל הסתרה" : "הסתר מהיומן"}
+            </button>
+          </div>
+        )}
         </>)}
 
         {/* Actions */}
@@ -3440,8 +3460,8 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           ) : (
             <button
               onClick={() => setShowQuickMsg(true)}
-              className="block w-full py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-medium text-center hover:bg-emerald-600 transition">
-              שלח הודעה מהירה
+              className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-emerald-500 text-white text-[13px] font-medium hover:bg-emerald-600 transition">
+              <MessageCircle size={16} aria-hidden />שלח הודעה מהירה
             </button>
           )}
           <a href={`https://wa.me/${cleanPhone}`} target="_blank"
