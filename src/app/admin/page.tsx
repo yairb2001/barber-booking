@@ -122,6 +122,14 @@ function staffGradient(staffId: string): string {
   return STAFF_GRADIENTS[staffHue(staffId)];
 }
 
+// The day view's column title: the first name, plus the last name's initial when two
+// barbers share a first name ("יאיר ה׳", "יאיר ב׳"), as on the booking page.
+function shortStaffName(name: string, all: { name: string }[]): string {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  const clash = all.filter(s => s.name.trim().split(/\s+/)[0] === first).length > 1;
+  return clash && rest.length ? `${first} ${rest[rest.length - 1][0]}׳` : first;
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const todayISO = () => new Date().toISOString().split("T")[0];
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
@@ -6150,17 +6158,21 @@ export default function AdminCalendar() {
         {/* Column headers — scrollable horizontally to match the grid */}
         <div className="overflow-x-auto shrink-0 border-b border-neutral-200 bg-white">
           <div className="flex" style={{ minWidth: gridMinWidth }}>
-            <div className="w-14 shrink-0" />
+            {/* Day view: the day is said once, in the corner above the hours (Yair, 1.12.2026) */}
+            <div className="w-14 shrink-0 flex flex-col items-center justify-center">
+              {isDay && (<>
+                <span className="text-[13px] font-bold text-neutral-800 leading-none">{hebDayLetter(date)}׳</span>
+                <span className="text-[10px] text-neutral-500 leading-none mt-1">{fmtDateShort(date)}</span>
+              </>)}
+            </div>
             {isDay
               ? displayedStaff.map((s, si) => (
                 <div key={s.id} style={colMinWidth ? { minWidth: colMinWidth } : {}} className="flex-1 min-w-0 flex flex-col items-center py-1.5 border-r border-neutral-100 last:border-0">
                   <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white text-sm font-bold ${COLORS[si % COLORS.length].bg}`}>
                     {s.name[0]}
                   </div>
-                  <span className="text-[10px] text-neutral-700 mt-0.5 font-medium text-center leading-tight px-1 w-full break-words">{s.name}</span>
-                  <span className="text-[9px] text-neutral-400 leading-none mt-0.5">
-                    {hebDayLetter(date)}׳ {fmtDateShort(date)}
-                  </span>
+                  {/* First name only, so the header stays one line (Yair, 1.12.2026) */}
+                  <span className="text-[11px] text-neutral-800 mt-0.5 font-semibold text-center leading-tight px-1 w-full truncate" title={s.name}>{shortStaffName(s.name, displayedStaff)}</span>
                   <button
                     onClick={() => setDayMenu({ date, staffId: s.id })}
                     title="עריכת שעות יום"
