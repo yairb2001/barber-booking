@@ -122,6 +122,15 @@ export default function WhatsAppSettingsPage() {
             }} />
           )}
 
+          <Link href="/admin/settings/whatsapp/official"
+            className="flex items-center justify-between gap-3 bg-white rounded-2xl border border-neutral-200 p-5 hover:border-teal-300 transition">
+            <div>
+              <p className="text-sm font-semibold text-neutral-900">וואטסאפ רשמי</p>
+              <p className="text-xs text-neutral-500">חיבור דרך מטא, איכות, עלות ותבניות</p>
+            </div>
+            <span className="text-neutral-400" aria-hidden>‹</span>
+          </Link>
+
           {canOwnWhatsapp && legacyGreen && (
             <div className="bg-white rounded-2xl border border-neutral-200 p-6">
               <div className="flex items-center justify-between mb-4">

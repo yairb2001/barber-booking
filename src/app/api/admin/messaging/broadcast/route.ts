@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { applyTemplate, firstName, formatBusinessName } from "@/lib/messaging";
 import { getRequestSession, getSessionBusiness, scopedStaffId } from "@/lib/session";
+import { isOfficial } from "@/lib/msg-flow";
 
 // ── Shared customer-filter helper (mirrors customers/route.ts logic) ──────────
 async function fetchFilteredCustomers(business: { id: string }, qs: string) {
@@ -162,11 +163,12 @@ export async function POST(req: NextRequest) {
   // timestamps; the drip-queue cron (`/api/cron/drip-queue`) drains them at
   // ~1/min per number. Staggering into the future also lets time-sensitive
   // waitlist notifications (scheduledFor=now) jump ahead of a long broadcast.
-  const BROADCAST_INTERVAL_SEC = 60; // ~1 message per minute
+  // Official WhatsApp needs no spacing (Meta's limits apply); the queue still keeps quiet hours.
+  const BROADCAST_INTERVAL_SEC = isOfficial(business) ? 0 : 60; // ~1 message per minute
   const now = Date.now();
 
   const rows = customers.map((customer, i) => {
-    const jitterMs = Math.floor((Math.random() * 20 - 10) * 1000); // ±10s
+    const jitterMs = BROADCAST_INTERVAL_SEC ? Math.floor((Math.random() * 20 - 10) * 1000) : 0; // ±10s
     const scheduledFor = new Date(now + i * BROADCAST_INTERVAL_SEC * 1000 + jitterMs);
     const ap = apptByCustomer.get(customer.id);
     return {

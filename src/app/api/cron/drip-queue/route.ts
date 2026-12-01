@@ -106,6 +106,8 @@ const MIN_SEND_GAP_MS = 30 * 1000;
 /** Messages per business per run (kept at 1 — the real throttle is the time
  *  gate above; this just avoids sending two in a single invocation). */
 const RATE_PER_BUSINESS = 1;
+/** Official WhatsApp businesses send this many per run (bounded only by the run time). */
+const OFFICIAL_RATE_PER_BUSINESS = 20;
 
 /** How many due rows to scan per run (across all businesses). */
 const SCAN_LIMIT = 800;
@@ -251,7 +253,10 @@ export async function GET(req: NextRequest) {
   const lastSentByBusiness = new Map(
     lastSends.map((r) => [r.businessId, r.sentAt as Date]),
   );
+  // Official WhatsApp has no ban radar: Meta's own limits apply, so no gap.
+  const official = new Set((await prisma.business.findMany({ where: { id: { in: businessIds }, messagingProvider: "meta_cloud" }, select: { id: true } })).map(b => b.id));
   const businessAllowed = (id: string) => {
+    if (official.has(id)) return true;
     const last = lastSentByBusiness.get(id);
     return !last || now.getTime() - last.getTime() >= MIN_SEND_GAP_MS;
   };
@@ -262,7 +267,7 @@ export async function GET(req: NextRequest) {
   const selected = due.filter((row) => {
     if (!businessAllowed(row.businessId)) { throttled++; return false; }
     const c = perBusinessCount.get(row.businessId) || 0;
-    if (c >= RATE_PER_BUSINESS) { throttled++; return false; }
+    if (c >= (official.has(row.businessId) ? OFFICIAL_RATE_PER_BUSINESS : RATE_PER_BUSINESS)) { throttled++; return false; }
     perBusinessCount.set(row.businessId, c + 1);
     return true;
   });

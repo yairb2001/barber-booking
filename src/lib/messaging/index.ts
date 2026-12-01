@@ -9,6 +9,9 @@ import { forType, adaptsKind } from "@/lib/type-wording";
 import { vocabOf, type Vocab } from "@/lib/vocab";
 import { GreenApiProvider } from "./green-api";
 import { EvolutionProvider } from "./evolution";
+import { MetaCloudProvider } from "./meta-cloud";
+import { sendOfficial } from "./meta-templates";
+import { isOfficial } from "@/lib/msg-flow";
 import { normalizeIsraeliPhone } from "./phone";
 import { deliverInstagramLog, isInstagramKey } from "./instagram";
 
@@ -55,6 +58,7 @@ export function normalizeWhatsAppBold(text: string): string {
 
 /** Build provider from business config. Returns null if provider is "none". */
 export function providerForBusiness(business: {
+  id?: string;
   messagingProvider: string | null;
   whatsappNumber: string | null;
   greenApiInstanceId: string | null;
@@ -69,7 +73,7 @@ export function providerForBusiness(business: {
   if (kind === "evolution" || kind === "green_api") {
     return new EvolutionProvider({ whatsappNumber: business.whatsappNumber, evolutionInstance: business.evolutionInstance ?? null });
   }
-  // future: meta_cloud
+  if (kind === "meta_cloud" && business.id) return new MetaCloudProvider(business.id);
   return null;
 }
 
@@ -221,6 +225,7 @@ type DeliverableLog = {
   customerPhone: string;
   body: string;
   kind: string;
+  appointmentId?: string | null;
 };
 
 /** Minimal shape of a Business needed to build a provider. */
@@ -360,16 +365,21 @@ export async function deliverMessageLog(
     await prisma.messageLog.update({ where: { id: log.id }, data: { body: short } }).catch(() => {});
   }
   const parts = splitMessageParts(normalizeWhatsAppBold(log.body));
-  const sent: SendResult[] = [];
-  for (const part of parts) {
-    const r = await provider.sendText(log.customerPhone, part);
-    sent.push(r);
-    if (!r.ok) break;
+  let result: SendResult;
+  if (isOfficial(business)) {
+    // Official WhatsApp: free text inside the customer's 24h window, else its template.
+    const biz = await prisma.business.findUnique({ where: { id: business.id }, select: { id: true, name: true, slug: true } });
+    result = biz ? await sendOfficial({ ...log, body: parts.join("\n\n") }, biz, parts) : { ok: false, error: "Business not found" };
+  } else {
+    const sent: SendResult[] = [];
+    for (const part of parts) {
+      const r = await provider.sendText(log.customerPhone, part);
+      sent.push(r);
+      if (!r.ok) break;
+    }
+    const failure = sent.find(r => !r.ok);
+    result = failure ? failure : { ok: true, providerId: sent[0]?.providerId };
   }
-  const failure = sent.find(r => !r.ok);
-  const result: SendResult = failure
-    ? failure
-    : { ok: true, providerId: sent[0]?.providerId };
 
   await prisma.messageLog.update({
     where: { id: log.id },
