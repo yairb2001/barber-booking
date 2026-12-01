@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionBusiness, requireOwner } from "@/lib/session";
+import { getRequestSession, getSessionBusiness, requireOwner } from "@/lib/session";
 import { providerForBusiness } from "@/lib/messaging";
 import { EvolutionProvider, ensureEvolutionInstance, evolutionConfigured } from "@/lib/messaging/evolution";
 import { GreenApiProvider } from "@/lib/messaging/green-api";
@@ -21,12 +21,18 @@ import { GreenApiProvider } from "@/lib/messaging/green-api";
  * number is a super-admin move (/api/admin/super/businesses/[id]), not a click here.
  */
 export async function POST(req: NextRequest) {
-  const guard = requireOwner(req);
-  if (guard) return guard;
-  const biz = await getSessionBusiness(req, { id: true, slug: true, whatsappNumber: true, whatsappStatus: true, messagingProvider: true, greenApiInstanceId: true, greenApiToken: true, evolutionInstance: true, suspendedAt: true });
-  if (!biz) return NextResponse.json({ error: "No business" }, { status: 400 });
   const body = await req.json().catch(() => ({}));
   const action = typeof body.action === "string" ? body.action : "start";
+  // "reconnect" only nudges the shared line, so any staff member may press it from the outage banner
+  // (Yair, 1.12.2026); "start" and "logout" change the setup and stay owner-only.
+  if (action === "reconnect") {
+    if (!getRequestSession(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  } else {
+    const guard = requireOwner(req);
+    if (guard) return guard;
+  }
+  const biz = await getSessionBusiness(req, { id: true, slug: true, whatsappNumber: true, whatsappStatus: true, messagingProvider: true, greenApiInstanceId: true, greenApiToken: true, evolutionInstance: true, suspendedAt: true });
+  if (!biz) return NextResponse.json({ error: "No business" }, { status: 400 });
 
   if (action === "start") {
     if (biz.suspendedAt) return NextResponse.json({ ok: false, error: "העסק מושהה" }, { status: 403 });
