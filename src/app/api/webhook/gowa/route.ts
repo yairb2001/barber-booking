@@ -76,8 +76,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const session = ev.session_id || null;
     const ownNumber = (ev.device_id || "").replace(/@.*$/, "").replace(/:\d+$/, "");
     const biz = session
-      ? await prisma.business.findFirst({ where: { evolutionInstance: session }, select: { evolutionInstance: true } })
+      ? await prisma.business.findFirst({ where: { evolutionInstance: session }, select: { evolutionInstance: true, messagingProvider: true } })
       : null;
+    // An official business hears from Meta only; a device left linked must not answer twice.
+    if (biz?.messagingProvider === "meta_cloud") return NextResponse.json({ ok: true, skipped: "official" });
     const instance = biz?.evolutionInstance ?? session;
     if (!instance) return NextResponse.json({ ok: true, skipped: "no-session" });
 

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionBusiness, requireOwner } from "@/lib/session";
 import { isPlatformStaff } from "@/lib/super-admin";
 import { TEMPLATES, TEMPLATE_LANGUAGE, submitMissingTemplates, syncTemplates } from "@/lib/messaging/meta-templates";
+import { USD_ILS } from "@/lib/fx";
 import { connectFromSignup, costLastDays, refreshHealth } from "@/lib/messaging/meta-account";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ export async function GET(req: NextRequest) {
       status: byName.get(d.name)?.status ?? null, reason: byName.get(d.name)?.reason ?? null,
     })),
     cost,
+    usdIls: USD_ILS,
   });
 }
 

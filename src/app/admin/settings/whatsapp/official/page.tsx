@@ -21,11 +21,11 @@ type Data = {
   quality: string | null;
   limit: string | null;
   templates: Template[];
+  usdIls: number;
   cost: { totalUsd: number; byCategory: Record<string, { usd: number; count: number }> } | null;
 };
 
-const USD_ILS = 3.65; // approximate, for display only
-const ils = (usd: number) => `₪${Math.round(usd * USD_ILS).toLocaleString("he-IL")}`;
+const ils = (usd: number, rate: number) => `₪${Math.round(usd * rate).toLocaleString("he-IL")}`;
 
 const QUALITY: Record<string, { label: string; cls: string }> = {
   GREEN: { label: "ירוק", cls: "bg-emerald-100 text-emerald-700" },
@@ -201,16 +201,16 @@ export default function OfficialWhatsAppPage() {
               <Card title="עלות 30 יום">
                 {data.cost ? (
                   <>
-                    <p className="text-2xl font-bold text-neutral-900 tabular-nums mb-2">{ils(data.cost.totalUsd)}</p>
+                    <p className="text-2xl font-bold text-neutral-900 tabular-nums mb-2">{ils(data.cost.totalUsd, data.usdIls)}</p>
                     <div className="divide-y divide-neutral-100 text-sm">
                       {Object.entries(data.cost.byCategory).sort((a, b) => b[1].usd - a[1].usd).map(([k, v]) => (
                         <div key={k} className="flex items-center justify-between py-1.5">
                           <span className="text-neutral-600">{CATEGORY[k] || k} <span className="text-neutral-400 tabular-nums">· {v.count.toLocaleString("he-IL")}</span></span>
-                          <span className="tabular-nums">{ils(v.usd)}</span>
+                          <span className="tabular-nums">{ils(v.usd, data.usdIls)}</span>
                         </div>
                       ))}
                     </div>
-                    <p className="text-[11px] text-neutral-400 mt-2">לפי הדיווח של מטא, בדולר של {USD_ILS} ₪.</p>
+                    <p className="text-[11px] text-neutral-400 mt-2">לפי הדיווח של מטא, בדולר של {data.usdIls} ₪.</p>
                   </>
                 ) : <p className="text-sm text-neutral-400">אין עדיין נתונים ממטא.</p>}
               </Card>
