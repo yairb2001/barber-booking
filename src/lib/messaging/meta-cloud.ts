@@ -22,10 +22,28 @@ const VERSION = process.env.META_GRAPH_VERSION || "v27.0";
 export const GRAPH = `https://graph.facebook.com/${VERSION}`;
 
 /** Chator's Meta app and its Embedded Signup configuration (public ids, set up 1.12.2026).
- *  The webhook verify token only answers Meta's handshake; POSTs are checked with META_APP_SECRET. */
+ *  The webhook verify token only answers Meta's handshake; POSTs are checked with the app secret. */
 export const META_APP_ID = process.env.META_APP_ID || "1516706983599739";
 export const META_CONFIG_ID = process.env.META_CONFIG_ID || "1835843837713684";
 export const META_VERIFY_TOKEN = process.env.META_VERIFY_TOKEN || "chator-official-wa";
+
+const SECRET_KEY = "meta_app_secret";
+let secretCache: { v: string | null; at: number } | null = null;
+
+/** The Meta app secret: the server env, else what Yair pasted in the app (platform_secrets). */
+export async function metaAppSecret(): Promise<string | null> {
+  if (process.env.META_APP_SECRET) return process.env.META_APP_SECRET;
+  if (secretCache && Date.now() - secretCache.at < 60_000) return secretCache.v;
+  const row = await prisma.platformSecret.findUnique({ where: { key: SECRET_KEY }, select: { value: true } }).catch(() => null);
+  secretCache = { v: row?.value || null, at: Date.now() };
+  return secretCache.v;
+}
+
+/** Save the app secret pasted on the official-WhatsApp screen (platform owner only). */
+export async function saveMetaAppSecret(value: string): Promise<void> {
+  await prisma.platformSecret.upsert({ where: { key: SECRET_KEY }, create: { key: SECRET_KEY, value }, update: { value } });
+  secretCache = { v: value, at: Date.now() };
+}
 
 export type MetaCreds = { phoneNumberId: string; wabaId: string | null; token: string };
 

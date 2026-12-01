@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { POST as sharedWebhook } from "@/app/api/webhook/whatsapp/route";
-import { META_VERIFY_TOKEN, metaMediaDataUrl } from "@/lib/messaging/meta-cloud";
+import { META_VERIFY_TOKEN, metaAppSecret, metaMediaDataUrl } from "@/lib/messaging/meta-cloud";
 import { upsertStatus } from "@/lib/messaging/meta-templates";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export const maxDuration = 60;
  * - message_template_status_update, phone_number_quality_update: kept on the
  *   business for the admin screen.
  *
- * Auth: X-Hub-Signature-256 = HMAC-SHA256(raw body, META_APP_SECRET).
+ * Auth: X-Hub-Signature-256 = HMAC-SHA256(raw body, the app secret: metaAppSecret()).
  * Subscribe handshake: GET with hub.verify_token = META_VERIFY_TOKEN (meta-cloud.ts).
  */
 
@@ -35,8 +35,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ error: "forbidden" }, { status: 403 });
 }
 
-function verify(raw: string, header: string | null): boolean {
-  const secret = process.env.META_APP_SECRET;
+function verify(raw: string, header: string | null, secret: string | null): boolean {
   if (!secret) return false;
   const given = (header || "").replace(/^sha256=/, "");
   const want = createHmac("sha256", secret).update(raw, "utf8").digest("hex");
@@ -45,7 +44,7 @@ function verify(raw: string, header: string | null): boolean {
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const raw = await req.text();
-  if (!verify(raw, req.headers.get("x-hub-signature-256"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!verify(raw, req.headers.get("x-hub-signature-256"), await metaAppSecret())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   let body: Obj;
   try { body = JSON.parse(raw); } catch { return NextResponse.json({ ok: true, skipped: "non-json" }); }
 

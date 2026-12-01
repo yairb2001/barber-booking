@@ -1632,3 +1632,13 @@ model ClassBooking {
   @@index([customerId])
   @@map("class_bookings")
 }
+
+/// Platform-wide secrets Yair pastes in the app instead of the server env (e.g. "meta_app_secret").
+/// Never returned to the browser. Read through src/lib/messaging/meta-cloud.ts.
+model PlatformSecret {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_secrets")
+}

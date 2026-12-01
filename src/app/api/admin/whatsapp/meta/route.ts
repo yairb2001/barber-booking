@@ -5,7 +5,7 @@ import { isPlatformStaff } from "@/lib/super-admin";
 import { TEMPLATES, TEMPLATE_LANGUAGE, submitMissingTemplates, syncTemplates } from "@/lib/messaging/meta-templates";
 import { USD_ILS } from "@/lib/fx";
 import { EvolutionProvider } from "@/lib/messaging/evolution";
-import { META_APP_ID, META_CONFIG_ID } from "@/lib/messaging/meta-cloud";
+import { META_APP_ID, META_CONFIG_ID, metaAppSecret, saveMetaAppSecret } from "@/lib/messaging/meta-cloud";
 import { connectFromSignup, costLastDays, refreshHealth } from "@/lib/messaging/meta-account";
 
 export const dynamic = "force-dynamic";
@@ -34,8 +34,9 @@ export async function GET(req: NextRequest) {
   const byName = new Map(rows.map(r => [r.name, r]));
 
   return NextResponse.json({
-    signup: { appId: META_APP_ID, configId: process.env.META_APP_SECRET ? META_CONFIG_ID : null },
+    signup: { appId: META_APP_ID, configId: (await metaAppSecret()) ? META_CONFIG_ID : null },
     canManage: await isPlatformStaff(req),
+    secretSet: !!(await metaAppSecret()),
     official: biz.messagingProvider === "meta_cloud",
     connected,
     displayPhone: health?.displayPhone ?? biz.metaDisplayPhone,
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
   if (guard) return guard;
   const biz = await getSessionBusiness(req, SELECT);
   if (!biz) return NextResponse.json({ error: "No business" }, { status: 400 });
-  const b = (await req.json().catch(() => ({}))) as { action?: string; code?: string; wabaId?: string; phoneNumberId?: string; onBizApp?: boolean; to?: string };
+  const b = (await req.json().catch(() => ({}))) as { action?: string; code?: string; wabaId?: string; phoneNumberId?: string; onBizApp?: boolean; to?: string; secret?: string };
 
   if (b.action === "connect") {
     if (!b.code || !b.wabaId || !b.phoneNumberId) return NextResponse.json({ error: "missing signup data" }, { status: 400 });
@@ -66,6 +67,13 @@ export async function POST(req: NextRequest) {
   }
 
   if (!(await isPlatformStaff(req))) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+
+  if (b.action === "set_secret") {
+    const v = String(b.secret ?? "").trim();
+    if (!/^[a-f0-9]{32}$/i.test(v)) return NextResponse.json({ error: "זה לא נראה כמו הסוד של מטא (32 אותיות ומספרים)" }, { status: 400 });
+    await saveMetaAppSecret(v);
+    return NextResponse.json({ ok: true });
+  }
 
   if (b.action === "submit_templates") {
     if (!biz.metaWabaId) return NextResponse.json({ error: "not connected" }, { status: 400 });

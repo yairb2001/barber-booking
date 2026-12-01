@@ -14,6 +14,7 @@ type Template = { name: string; label: string; category: string; status: string 
 type Data = {
   signup: { appId: string | null; configId: string | null };
   canManage: boolean;
+  secretSet: boolean;
   official: boolean;
   connected: boolean;
   displayPhone: string | null;
@@ -100,6 +101,7 @@ export default function OfficialWhatsAppPage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [openReason, setOpenReason] = useState<string | null>(null);
   const [confirmSwitch, setConfirmSwitch] = useState(false);
+  const [secret, setSecret] = useState("");
 
   const load = useCallback((refresh = false) => {
     fetch(`/api/admin/whatsapp/meta${refresh ? "?refresh=1" : ""}`).then(r => r.json()).then(setData).catch(() => setMsg({ ok: false, text: "לא הצלחנו לטעון. נסו לרענן." }));
@@ -172,8 +174,20 @@ export default function OfficialWhatsAppPage() {
                   className="w-full sm:w-auto bg-teal-600 hover:bg-teal-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold transition disabled:opacity-50">
                   {busy === "connect" ? "מחבר..." : "חיבור עם מטא"}
                 </button>
-                {(!data.signup.appId || !data.signup.configId) && (
-                  <p className="text-xs text-neutral-400">הכפתור יפעל אחרי שהסוד של אפליקציית המטא יודבק בשרת.</p>
+                {data.canManage && !data.secretSet && (
+                  <form className="space-y-2 pt-3 border-t border-neutral-100" onSubmit={e => { e.preventDefault(); act("set_secret", { secret }, "הסוד נשמר. הכפתור פעיל.").then(() => setSecret("")); }}>
+                    <label htmlFor="meta-secret" className="text-xs text-neutral-600 block">הסוד של אפליקציית Chator במטא (App secret)</label>
+                    <div className="flex gap-2">
+                      <input id="meta-secret" type="password" autoComplete="off" dir="ltr" value={secret} onChange={e => setSecret(e.target.value)}
+                        placeholder="32 אותיות ומספרים" className="flex-1 min-w-0 border border-neutral-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                      <button type="submit" disabled={secret.trim().length < 32 || !!busy}
+                        className="bg-teal-600 hover:bg-teal-700 text-white rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50">שמירה</button>
+                    </div>
+                    <p className="text-[11px] text-neutral-400">אחרי השמירה הסוד לא מוצג שוב.</p>
+                  </form>
+                )}
+                {!data.canManage && !data.signup.configId && (
+                  <p className="text-xs text-neutral-400">הכפתור יפעל אחרי שצ&apos;אטור תסיים את החיבור למטא.</p>
                 )}
               </div>
             )}
