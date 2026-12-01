@@ -10,6 +10,8 @@ import { confirmationsEnabled, withConfirmAsk } from "@/lib/confirmations";
 import { customerManageLink } from "@/lib/customer-link";
 import { timeToMinutes, appointmentInstant } from "@/lib/utils";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
+import { isUnofficialLine } from "@/lib/messaging/line";
+import { withStaffBookedAsk } from "@/lib/messaging/line-policy";
 
 export async function GET(req: NextRequest) {
   const t0 = Date.now(); const marks: string[] = []; const mark = (l: string) => marks.push(`${l};dur=${Date.now() - t0}`);
@@ -379,6 +381,10 @@ export async function POST(req: NextRequest) {
       }, business.confirmationTemplate);
       msgKind = "confirmation";
     }
+
+    // Booked by the staff, on an unofficial line: no management link, the
+    // customer is asked to answer here instead (and to mark 👍).
+    if (isUnofficialLine(business)) msgBody = withStaffBookedAsk(msgBody, cancelLink, cancelLine(cancelLink));
 
     // Appointment confirmations: a booking made less than ~27h before the slot
     // will never get the 24h reminder (and its "reply 1" ask), so ask here.

@@ -132,8 +132,8 @@ async function consume(businessId: string, phone972: string, code: string): Prom
     .catch((e): Awaited<ReturnType<typeof bookFromDraft>> => { console.error("[wa-verify] booking", e); return { ok: false, status: 500, body: {} }; });
   if (res.ok) {
     await prisma.waVerification.update({ where: { id: row.id }, data: { status: "booked", result: res.body as Prisma.InputJsonValue } });
-    // The booking route already sent the confirmation; put it in the chat so the
-    // agent knows the appointment is made if the customer writes again.
+    // The confirmation the booking route sent is the answer to his message: it
+    // belongs in the thread, so a next message reaches the agent with it.
     const apptId = (res.body as { id?: string }).id;
     const sent = apptId ? await prisma.messageLog.findFirst({ where: { appointmentId: apptId, kind: { in: ["confirmation", "first_booking"] } }, orderBy: { createdAt: "desc" }, select: { body: true } }) : null;
     if (sent?.body) await mirrorToConversation(businessId, phone972, sent.body, "agent");

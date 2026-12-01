@@ -74,6 +74,7 @@ import { checkCancellationWindow, CANCELLATION_WINDOW_MESSAGE, getShopPhone } fr
 import { DEMO_BUSINESS_ID } from "@/lib/demo-widget";
 import { unansweredRun, runConfirmsSlot } from "@/lib/agent/pending-confirmation";
 import { isUnofficialLine } from "@/lib/messaging/line";
+import { automatedContext } from "@/lib/messaging/line-policy";
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 /** The agent's last turn in full, before his own newest messages (already in history): a reply goes out as several
@@ -3001,6 +3002,9 @@ async function runCustomerAgentCore(opts: {
   // than relying on the model to guess whether to greet.
   const isFirstTurn = !history.some(m => m.role === "assistant");
   let customerContext = await loadCustomerContext(businessId, sandbox?.contextPhone ?? phone, isFirstTurn);
+  // Reminders, confirmations, nudges we sent him: background he may be answering (1.12.2026).
+  const auto = await automatedContext(businessId, sandbox?.contextPhone ?? phone).catch(() => "");
+  if (auto) customerContext += `\n${auto}`;
   // Stage C: a pending proposal ("מאשר?" waiting for כן, or a nudge's offered
   // slots) is resolved in CODE first. A handled reply skips the model entirely.
   let preHandledReply: string | null = null;

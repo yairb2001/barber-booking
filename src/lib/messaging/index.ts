@@ -2,6 +2,8 @@ import { dayDistance } from "@/lib/day-distance";
 import { getBusinessNow } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { shortenOwnLinks } from "@/lib/short-links";
+import { isUnofficialLine } from "@/lib/messaging/line";
+import { REPLY_KINDS, withLineLock, lineGate, deferToQueue, varyPhrasing } from "@/lib/messaging/line-policy";
 import { DEFAULT_RHYTHM_TEMPLATE, DEFAULT_RHYTHM_SECOND_TEMPLATE, DEFAULT_RHYTHM_SECOND_TAKEN_TEMPLATE, DEFAULT_RHYTHM_NEW_TEMPLATE } from "@/lib/automations/rhythm-templates";
 import { DEFAULT_CALL_NEW_MISSED_TEMPLATE, DEFAULT_CALL_NEW_ANSWERED_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_UPCOMING_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_TEMPLATE } from "@/lib/automations/call-templates";
 import type { MessageKind, MessagingProvider, SendResult } from "./types";
@@ -342,6 +344,29 @@ export async function deliverMessageLog(
   log: DeliverableLog,
   business: ProviderBusiness,
 ): Promise<SendResult> {
+  // Unofficial line: what we start is spaced 60s apart, and waits while the
+  // customer is mid-conversation (line-policy.ts). One sender per line at a time.
+  if (!isInstagramKey(log.customerPhone) && isUnofficialLine(business) && !REPLY_KINDS.has(log.kind)) {
+    return withLineLock(business.id, async () => {
+      const gate = await lineGate(business, log);
+      if (gate === "defer") {
+        await deferToQueue(log.id);
+        return { ok: true, deferred: true };
+      }
+      if (gate === "skip") {
+        await prisma.messageLog.update({ where: { id: log.id }, data: { status: "skipped", error: "never_wrote" } });
+        return { ok: false, error: "never_wrote" };
+      }
+      // The log keeps the phrasing that really went out.
+      const body = varyPhrasing(log.body, log.kind, business);
+      if (body !== log.body) await prisma.messageLog.update({ where: { id: log.id }, data: { body } }).catch(() => {});
+      return deliverNow({ ...log, body }, business);
+    });
+  }
+  return deliverNow(log, business);
+}
+
+async function deliverNow(log: DeliverableLog, business: ProviderBusiness): Promise<SendResult> {
   // An Instagram conversation (key "ig:<IGSID>") answers on Instagram, never WhatsApp.
   if (isInstagramKey(log.customerPhone)) return deliverInstagramLog(log, business.id);
 
@@ -371,14 +396,8 @@ export async function deliverMessageLog(
     const biz = await prisma.business.findUnique({ where: { id: business.id }, select: { id: true, name: true, slug: true } });
     result = biz ? await sendOfficial({ ...log, body: parts.join("\n\n") }, biz, parts) : { ok: false, error: "Business not found" };
   } else {
-    const sent: SendResult[] = [];
-    for (const part of parts) {
-      const r = await provider.sendText(log.customerPhone, part);
-      sent.push(r);
-      if (!r.ok) break;
-    }
-    const failure = sent.find(r => !r.ok);
-    result = failure ? failure : { ok: true, providerId: sent[0]?.providerId };
+    // Unofficial line: one message, never 2 or 3 back to back (the "---" parts joined).
+    result = await provider.sendText(log.customerPhone, parts.join("\n\n"));
   }
 
   await prisma.messageLog.update({

@@ -64,7 +64,7 @@ export async function logToConversationHistory(businessId: string, phone: string
 //   • already had a waitlist message today → not again today.
 
 /** Expire the entry when he no longer waits; false also when he already heard from the list today. */
-export async function waitlistEntryLive(entry: { id: string; businessId: string; customerId: string; createdAt: Date; notifiedAt: Date | null }): Promise<boolean> {
+export async function waitlistEntryLive(entry: { id: string; businessId: string; customerId: string; createdAt: Date; notifiedAt: Date | null }, exceptLogId?: string): Promise<boolean> {
   const customer = await prisma.customer.findUnique({ where: { id: entry.customerId }, select: { phone: true } });
   const phones = customer ? phoneVariants(customer.phone) : [];
   const [bookedSince, wroteAfter] = await Promise.all([
@@ -80,7 +80,7 @@ export async function waitlistEntryLive(entry: { id: string; businessId: string;
   if (!phones.length) return true;
   const dayStart = new Date(`${getBusinessNow().date}T00:00:00+02:00`); // Israel midnight (winter; a summer hour early is harmless)
   const today = await prisma.messageLog.findFirst({
-    where: { businessId: entry.businessId, customerPhone: { in: phones }, kind: "waitlist_notify", createdAt: { gte: dayStart }, status: { notIn: ["failed", "skipped"] } },
+    where: { businessId: entry.businessId, customerPhone: { in: phones }, kind: "waitlist_notify", createdAt: { gte: dayStart }, status: { notIn: ["failed", "skipped"] }, ...(exceptLogId ? { id: { not: exceptLogId } } : {}) },
     select: { id: true },
   });
   return !today;
@@ -443,7 +443,6 @@ async function autoBookWaitlistEntry(
     `היי ${firstName(entry.customer.name)}, התפנה מקום ותפסנו אותו בשבילך 🎉\n` +
     `📅 ${dateLabel}\n🕒 ${startTime}\n💈 ${svc.name} אצל ${appt.staff.name}${business.address ? `\n📍 ${business.address}` : ""}\n\n` +
     `אם זה לא מתאים לך — אפשר לבטל כאן והמקום יעבור לבא בתור:\n${baseUrl}/book/my-appointments`;
-  void logToConversationHistory(business.id, entry.customer.phone, body);
   await sendMessage({ businessId: business.id, appointmentId: appt.id, customerPhone: entry.customer.phone, kind: "waitlist_notify", body }).catch(console.error);
 
   const title = "תור נתפס מרשימת ההמתנה ✅";
@@ -574,9 +573,7 @@ export function sendWaitlistEntryNotification(
       data: { notifiedAt: new Date() },
     }).catch(console.error);
 
-  // A queued turn may never go out (slot taken first) — the drip queue writes
-  // it into the chat history at the moment it's actually sent.
-  if (!opts?.meta) void logToConversationHistory(entry.businessId, entry.customer.phone, body);
+  // Not in the chat screen: the agent reads automated messages from the log (line-policy.ts).
 
   if (immediate) {
     // Time-sensitive freed slot → send now (awaited by the caller).

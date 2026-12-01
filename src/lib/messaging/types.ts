@@ -99,6 +99,8 @@ export type MessageStatus =
 
 export type SendResult = {
   ok: boolean;
+  /** Not sent yet: back in the drip queue (spacing / live conversation, line-policy.ts). */
+  deferred?: boolean;
   providerId?: string;
   error?: string;
 };

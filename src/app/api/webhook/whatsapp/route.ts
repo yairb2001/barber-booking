@@ -43,6 +43,7 @@ import { pushToOwner } from "@/lib/native/push";
 import { pushChatEvent, customerStaffFor } from "@/lib/native/chat-push";
 import { takeAgentTurn } from "@/lib/agent/agent-turn";
 import { handleVerificationMessage } from "@/lib/wa-verify";
+import { handleLikeReply } from "@/lib/messaging/line-policy";
 import { isTester, runTesterTurn } from "@/lib/agent/test-mode";
 import { sendMessage } from "@/lib/messaging";
 import { bookConfirmWhileHandedOver } from "@/lib/agent/confirm-while-handed-over";
@@ -525,6 +526,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     // verifies the phone and books, and answers. Never also an agent turn.
     if (!isNonText && await handleVerificationMessage(biz.id, phone, text)) {
       return NextResponse.json({ ok: true, handled: "wa_verify" });
+    }
+    // A bare 👍 to our staff-booked confirmation / reminder: noted, never answered.
+    if (!isNonText && await handleLikeReply(biz.id, phone, text)) {
+      return NextResponse.json({ ok: true, handled: "like_ack" });
     }
     // Exact "הסר" opt-out — deterministic, ahead of everything else (including
     // the escalation check below) so it works even mid-handoff to a human.

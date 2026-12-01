@@ -30,7 +30,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getBusinessNow, appointmentInstant } from "@/lib/utils";
-import { deliverMessageLog, mirrorToConversation } from "@/lib/messaging";
+import { deliverMessageLog } from "@/lib/messaging";
 import { runAgentQuestionFollowup } from "@/lib/agent/question-followup";
 import { runLinkNudges } from "@/lib/link-first";
 import { checkAndRecordLlmHealth } from "@/lib/platform-health";
@@ -41,7 +41,7 @@ import { runClosureSweep } from "@/lib/closures/status";
 import { keepAgentCachesWarm } from "@/lib/agent/cache-warm";
 import { phoneKey, sweepReminders } from "@/lib/reminders-sweep";
 import { parseCascadeMeta, startCascadeTurn } from "@/lib/waitlist-cascade";
-import { logToConversationHistory, waitlistEntryLive } from "@/lib/waitlist-notify";
+import { waitlistEntryLive } from "@/lib/waitlist-notify";
 import { runPostVisitAutomations } from "@/lib/automations/post-visit";
 import { runRhythmNudge } from "@/lib/automations/rhythm-nudge";
 import { tickAutomations, scanTimeTriggers } from "@/lib/crm/automations";
@@ -365,7 +365,7 @@ export async function GET(req: NextRequest) {
     // free — then the hold moves to him; otherwise nobody else is messaged.
     const step = row.kind === "waitlist_notify" ? parseCascadeMeta(row.meta) : null;
     const entry = step ? await prisma.waitlist.findUnique({ where: { id: step.entryId }, select: { id: true, businessId: true, customerId: true, createdAt: true, notifiedAt: true, status: true } }) : null;
-    if (step && (!entry || entry.status !== "waiting" || !(await waitlistEntryLive(entry)))) {
+    if (step && (!entry || entry.status !== "waiting" || !(await waitlistEntryLive(entry, row.id)))) {
       await prisma.messageLog.update({ where: { id: row.id }, data: { status: "skipped", error: "waitlist_not_waiting" } });
       skipped++;
       continue;
@@ -377,7 +377,6 @@ export async function GET(req: NextRequest) {
         skipped++;
         continue;
       }
-      await logToConversationHistory(row.businessId, row.customerPhone, row.body).catch(() => {});
     }
     toDeliver.push(row);
   }
@@ -414,11 +413,10 @@ export async function GET(req: NextRequest) {
     }
     try {
       const result = await deliverMessageLog(row, business);
-      if (result.ok) sent++; else failed++;
-      // Proactive nudges show up in the chat thread at the moment they go out.
-      if (result.ok && row.kind.startsWith("rhythm_nudge")) {
-        await mirrorToConversation(row.businessId, row.customerPhone, row.body).catch(() => {});
-      }
+      // Automated messages stay out of the chats screen; the agent reads them
+      // from the message log (automatedContext, line-policy.ts).
+      if (result.deferred) throttled++;
+      else if (result.ok) sent++; else failed++;
     } catch (err) {
       console.error("[drip-queue] send failed:", err);
       await prisma.messageLog.update({
