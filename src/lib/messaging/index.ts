@@ -3,7 +3,7 @@ import { getBusinessNow } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { shortenOwnLinks } from "@/lib/short-links";
 import { isUnofficialLine } from "@/lib/messaging/line";
-import { REPLY_KINDS, withLineLock, lineGate, deferToQueue, varyPhrasing } from "@/lib/messaging/line-policy";
+import { REPLY_KINDS, withLineLock, lineGate, deferToQueue, varyPhrasing, waitlistNight } from "@/lib/messaging/line-policy";
 import { DEFAULT_RHYTHM_TEMPLATE, DEFAULT_RHYTHM_SECOND_TEMPLATE, DEFAULT_RHYTHM_SECOND_TAKEN_TEMPLATE, DEFAULT_RHYTHM_NEW_TEMPLATE } from "@/lib/automations/rhythm-templates";
 import { DEFAULT_CALL_NEW_MISSED_TEMPLATE, DEFAULT_CALL_NEW_ANSWERED_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_UPCOMING_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_TEMPLATE } from "@/lib/automations/call-templates";
 import type { MessageKind, MessagingProvider, SendResult } from "./types";
@@ -344,6 +344,11 @@ export async function deliverMessageLog(
   log: DeliverableLog,
   business: ProviderBusiness,
 ): Promise<SendResult> {
+  // Waitlist offers wait for the day, on every line (the queue retries each minute).
+  if (waitlistNight(log.kind, getBusinessNow().minutes)) {
+    await deferToQueue(log.id);
+    return { ok: true, deferred: true };
+  }
   // Unofficial line: what we start is spaced 60s apart, and waits while the
   // customer is mid-conversation (line-policy.ts). One sender per line at a time.
   if (!isInstagramKey(log.customerPhone) && isUnofficialLine(business) && !REPLY_KINDS.has(log.kind)) {

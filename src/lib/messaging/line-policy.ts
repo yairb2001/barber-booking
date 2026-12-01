@@ -27,6 +27,11 @@ const HOLD_KINDS = new Set([
 /** Only to a customer who wrote to us at least once (like the rhythm nudge). */
 const WROTE_ONLY_KINDS = new Set(["post_every_visit", "referral_thankyou"]);
 
+/** A slot offer from the waitlist only 09:00 to 21:00 Israel time (one went out at 04:00, 1.12.2026). */
+export function waitlistNight(kind: string, israelMinutes: number): boolean {
+  return kind === "waitlist_notify" && (israelMinutes < 9 * 60 || israelMinutes >= 21 * 60);
+}
+
 export const GAP_MS = 60_000;
 const ACTIVE_MS = 10 * 60_000;      // "mid-conversation": he wrote within this
 const JUST_WROTE_MS = 2 * 60_000;   // then a confirmation or notice is effectively a reply
