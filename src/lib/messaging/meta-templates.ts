@@ -22,14 +22,17 @@ type Def = {
   label: string;          // Hebrew, for the admin screen
   body?: string;          // {{1}}..{{n}}; none for authentication (Meta writes it)
   example?: string[];
+  /** Quick-reply buttons: a tap opens the customer's free 24h window. payload = what our reply routers read. */
+  buttons?: { text: string; payload: string }[];
 };
 
 export const TEMPLATE_LANGUAGE = "he";
 
 export const TEMPLATES: Record<string, Def> = {
   chator_reminder: {
-    name: "chator_reminder", category: "UTILITY", label: "תזכורת לתור",
-    body: "היי {{1}}, תזכורת לתור שלך ב{{2}}: {{3}} בשעה {{4}} אצל {{5}}.\nלפרטים, הזזה או ביטול: {{6}}\nנתראה!",
+    name: "chator_reminder", category: "UTILITY", label: "בקשת אישור לתור",
+    body: "היי {{1}}, תזכורת לתור שלך ב{{2}}: {{3}} בשעה {{4}} אצל {{5}}.\nאפשר לאשר הגעה בכפתור למטה.\nלפרטים והזזה: {{6}}\nנתראה!",
+    buttons: [{ text: "מאשר הגעה", payload: "1" }, { text: "ביטול התור", payload: "2" }],
     example: ["דני", "דומיננט", "מחר", "14:30", "אבי", "https://app.dominantbarber.com/s/abc123"],
   },
   chator_booked: {
@@ -63,7 +66,30 @@ export const TEMPLATES: Record<string, Def> = {
     body: "הודעה מ{{1}}:\n{{2}}\n\nלהסרה השב הסר.",
     example: ["דומיננט", "תודה שבאת! נשמח לראות אותך שוב"],
   },
+  // Conversation openers (Yair, 1.12.2026): the owner sends one when the window is
+  // closed; the customer's tap or reply opens the free 24h window for anything else.
+  chator_open_hi: {
+    name: "chator_open_hi", category: "MARKETING", label: "פתיח: יש לי משהו בשבילך",
+    body: "היי {{1}}, כאן {{2}} מ{{3}} 👋\nיש לי משהו בשבילך, אפשר לשלוח?",
+    example: ["דני", "אוריה", "דומיננט"],
+    buttons: [{ text: "כן, שלח", payload: "כן, שלח" }, { text: "לא עכשיו", payload: "לא עכשיו" }],
+  },
+  chator_open_appt: {
+    name: "chator_open_appt", category: "UTILITY", label: "פתיח: לגבי התור שלך",
+    body: "היי {{1}}, כאן {{2}} מ{{3}}, לגבי התור שלך {{4}}.\nיש לך רגע?",
+    example: ["דני", "אוריה", "דומיננט", "ביום ג׳ 3.12 בשעה 14:30"],
+    buttons: [{ text: "כן", payload: "כן" }],
+  },
+  chator_open_back: {
+    name: "chator_open_back", category: "MARKETING", label: "פתיח: מזמן לא ראינו אותך",
+    body: "היי {{1}}, כאן {{2}} מ{{3}}.\nמזמן לא ראינו אותך, הכל טוב?",
+    example: ["דני", "אוריה", "דומיננט"],
+    buttons: [{ text: "הכל טוב", payload: "הכל טוב" }, { text: "רוצה לקבוע", payload: "רוצה לקבוע" }],
+  },
 };
+
+export const OPENERS = ["chator_open_hi", "chator_open_appt", "chator_open_back"] as const;
+export type Opener = (typeof OPENERS)[number];
 
 const APPT_TEMPLATE: Record<string, string> = {
   reminder_24h: "chator_reminder", reminder_2h: "chator_reminder",
@@ -83,15 +109,17 @@ export function templateForKind(kind: string): string {
   return MARKETING.has(kind) ? "chator_news" : "chator_update";
 }
 
-/** Did the customer write to us in the last 24 hours (minus a margin)? */
-export async function windowOpen(businessId: string, phone: string): Promise<boolean> {
-  const since = new Date(Date.now() - 23.5 * 3600_000);
+/** Until when the customer's 24h window is open (minus a margin), or null when closed. */
+export async function windowOpenUntil(businessId: string, phone: string): Promise<Date | null> {
+  const span = 23.5 * 3600_000;
   const last = await prisma.conversationMessage.findFirst({
-    where: { role: "user", createdAt: { gte: since }, conversation: { businessId, phone: { in: phoneVariants(phone) } } },
-    select: { id: true },
+    where: { role: "user", createdAt: { gte: new Date(Date.now() - span) }, conversation: { businessId, phone: { in: phoneVariants(phone) } } },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
   });
-  return !!last;
+  return last ? new Date(last.createdAt.getTime() + span) : null;
 }
+export const windowOpen = async (businessId: string, phone: string) => !!(await windowOpenUntil(businessId, phone));
 
 const firstUrl = (s: string) => s.match(/https?:\/\/\S+/)?.[0]?.replace(/[)*.,]+$/, "") ?? null;
 const dayLabel = (d: Date) =>
@@ -103,7 +131,7 @@ type Biz = { id: string; name: string; slug: string };
 /** The template and its parameters for one message. */
 export async function buildTemplate(log: Log, biz: Biz): Promise<TemplateSend> {
   const name = templateForKind(log.kind);
-  const t = (params: string[], n = name): TemplateSend => ({ name: n, language: TEMPLATE_LANGUAGE, params });
+  const t = (params: string[], n = name): TemplateSend => ({ name: n, language: TEMPLATE_LANGUAGE, params, buttons: TEMPLATES[n]?.buttons?.map(b => b.payload) });
   const fallback = () => t([biz.name, log.body], MARKETING.has(log.kind) || VISIT_DUE.has(log.kind) ? "chator_news" : "chator_update");
   const link = async () => firstUrl(log.body) ?? (await customerManageLink(biz.id, log.customerPhone, biz.slug));
 
@@ -138,6 +166,17 @@ async function approved(businessId: string, name: string): Promise<boolean> {
 }
 
 /**
+ * The message diet (msg-flow.ts): the booking notice goes out only when the shop
+ * booked it. A customer who booked on the site saw it on screen, and in the chat
+ * the agent's reply is the notice. Returns why to skip, or null to send.
+ */
+export async function dietSkip(log: Log): Promise<string | null> {
+  if ((log.kind !== "confirmation" && log.kind !== "first_booking") || !log.appointmentId) return null;
+  const a = await prisma.appointment.findUnique({ where: { id: log.appointmentId }, select: { source: true } });
+  return a && a.source !== "admin" ? `diet:booked_by_${a.source}` : null;
+}
+
+/**
  * Send one message for an official business: free text inside the customer's
  * window, otherwise its approved template. Returns what to record on the log.
  */
@@ -152,9 +191,20 @@ export async function sendOfficial(log: Log, biz: Biz, parts: string[]): Promise
     }
     return first ?? { ok: false, error: "empty" };
   }
+  // A message the owner typed has no template: outside the window he sends an opener.
+  if (log.kind === "manual") return { ok: false, error: "window_closed" };
   const t = await buildTemplate(log, biz);
   if (!(await approved(biz.id, t.name))) return { ok: false, error: `template_not_approved:${t.name}` };
   return p.sendTemplate(log.customerPhone, t);
+}
+
+/** Fill an opener's text (for the chat thread) and send it. */
+export async function sendOpener(biz: Biz, phone: string, name: Opener, v: { customer: string; sender: string; when?: string }): Promise<SendResult & { text: string }> {
+  const params = [v.customer, v.sender, biz.name, ...(name === "chator_open_appt" ? [v.when || "הקרוב"] : [])];
+  const text = TEMPLATES[name].body!.replace(/\{\{(\d+)\}\}/g, (_, i) => params[Number(i) - 1] ?? "");
+  if (!(await approved(biz.id, name))) return { ok: false, error: `template_not_approved:${name}`, text };
+  const r = await new MetaCloudProvider(biz.id).sendTemplate(phone, { name, language: TEMPLATE_LANGUAGE, params, buttons: TEMPLATES[name].buttons?.map(b => b.payload) });
+  return { ...r, text };
 }
 
 // ── Management (Graph API) ──────────────────────────────────────────────────
@@ -172,7 +222,10 @@ function submitPayload(d: Def) {
   }
   return {
     name: d.name, language: TEMPLATE_LANGUAGE, category: d.category,
-    components: [{ type: "BODY", text: d.body, example: { body_text: [d.example ?? []] } }],
+    components: [
+      { type: "BODY", text: d.body, example: { body_text: [d.example ?? []] } },
+      ...(d.buttons ? [{ type: "BUTTONS", buttons: d.buttons.map(b => ({ type: "QUICK_REPLY", text: b.text })) }] : []),
+    ],
   };
 }
 

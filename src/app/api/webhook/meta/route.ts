@@ -121,6 +121,7 @@ async function forward(req: NextRequest, phoneNumberId: string, token: string, m
   if (!/^\d{8,15}$/.test(phone)) return;
   const text =
     m.text?.body ??
+    m.button?.payload ??
     m.button?.text ??
     m.interactive?.button_reply?.title ??
     m.interactive?.list_reply?.title ??

@@ -58,7 +58,20 @@ type ChatDetail = {
   staffBlocks?: string[];
   escalatedAt: string | null;
   lastMessageAt: string | null;
+  /** Official WhatsApp only: until when the customer's free 24h window is open (null = closed). */
+  window?: { openUntil: string | null } | null;
   messages: ChatMessage[];
+};
+
+/** Official WhatsApp openers (templates in src/lib/messaging/meta-templates.ts). */
+const OPENERS = [
+  { name: "chator_open_hi", label: "יש לי משהו בשבילך" },
+  { name: "chator_open_appt", label: "לגבי התור שלך" },
+  { name: "chator_open_back", label: "מזמן לא ראינו אותך" },
+] as const;
+const OPENER_ERROR: Record<string, string> = {
+  no_upcoming_appointment: "אין ללקוח תור קרוב",
+  window_closed: "החלון סגור. שלחו פתיח",
 };
 
 // Chat-list timestamp, WhatsApp-style: the time today, "אתמול" yesterday, the
@@ -242,6 +255,17 @@ export default function ChatsPage() {
     finally { setVoiceBusy(false); }
   }
   const [voiceOpen, setVoiceOpen] = useState(false);   // recording / preview takes over the composer row
+
+  async function sendOpener(name: string) {
+    if (!selId || sending) return;
+    setSending(true); setError("");
+    try {
+      const res = await fetch(`/api/admin/chats/${selId}/opener`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) setError(String(data.error || "").startsWith("template_not_approved") ? "הפתיח עוד לא אושר במטא" : OPENER_ERROR[data.error] || "שגיאה בשליחה");
+      else { fetchDetail(selId); fetchList(); }
+    } finally { setSending(false); }
+  }
 
   async function send() {
     if ((!selId && !virtualThread) || !draft.trim() || sending) return;
@@ -636,7 +660,22 @@ export default function ChatsPage() {
             {/* Composer */}
             <div className="border-t border-slate-200 p-3 shrink-0 bg-white safe-bottom">
               {error && <p className="text-xs text-red-500 mb-2">{error}</p>}
-              <div className="flex gap-2 items-end">
+              {detail?.window && (detail.window.openUntil ? (
+                <p className="text-[11px] text-emerald-700 mb-1.5">החלון פתוח עוד {Math.max(1, Math.round((new Date(detail.window.openUntil).getTime() - Date.now()) / 3_600_000))} שעות: אפשר לכתוב חופשי</p>
+              ) : (
+                <div className="mb-2 space-y-2">
+                  <p className="text-xs text-slate-600">הלקוח לא כתב ב־24 השעות האחרונות. שלחו פתיח, וכשהוא עונה אפשר לכתוב חופשי.</p>
+                  <div className="flex flex-wrap gap-2">
+                    {OPENERS.map(o => (
+                      <button key={o.name} onClick={() => sendOpener(o.name)} disabled={sending}
+                        className="border border-teal-600 text-teal-700 hover:bg-teal-50 disabled:opacity-40 rounded-full px-3 py-1.5 text-xs font-semibold transition">
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {!(detail?.window && !detail.window.openUntil) && <div className="flex gap-2 items-end">
                 {!voiceOpen && (
                   <textarea
                     value={draft}
@@ -657,7 +696,7 @@ export default function ChatsPage() {
                 ) : (
                   <VoiceComposer onSend={sendVoice} onOpenChange={setVoiceOpen} busy={voiceBusy} />
                 )}
-              </div>
+              </div>}
               <p className="text-[10px] text-slate-400 mt-1.5 text-center">
                 {detail?.agentOff
                   ? "🤖 הסוכן כבוי ללקוח הזה לתמיד, עד שתפעיל אותו בפס למעלה"

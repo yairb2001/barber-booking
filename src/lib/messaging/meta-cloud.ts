@@ -63,7 +63,7 @@ export async function graph<T = Record<string, unknown>>(
 }
 
 /** A template component parameter list, in {{1}}..{{n}} order. */
-export type TemplateSend = { name: string; language: string; params: string[]; otpCode?: string };
+export type TemplateSend = { name: string; language: string; params: string[]; otpCode?: string; buttons?: string[] };
 
 /** Meta refuses parameters with newlines, tabs or 5+ spaces in a row. */
 export const flattenParam = (s: string) => s.replace(/\s*\n+\s*/g, " · ").replace(/\t/g, " ").replace(/ {4,}/g, "   ").trim().slice(0, 900);
@@ -77,6 +77,7 @@ export function templateMessage(t: TemplateSend) {
   } else if (t.params.length) {
     components.push({ type: "body", parameters: t.params.map(text => ({ type: "text", text: flattenParam(text) || "-" })) });
   }
+  t.buttons?.forEach((payload, i) => components.push({ type: "button", sub_type: "quick_reply", index: String(i), parameters: [{ type: "payload", payload }] }));
   return { type: "template", template: { name: t.name, language: { code: t.language }, components } };
 }
 

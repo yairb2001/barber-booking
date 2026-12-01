@@ -51,7 +51,11 @@ export async function businessWhatsappNumber(biz: { id: string; messagingProvide
   if (hit && Date.now() - hit.at < 5 * 60_000) return hit.n;
   // A temporary line swap (DOMINANT, 1.12) changes the linked number without
   // touching whatsappNumber, so the live device wins.
-  const live = biz.messagingProvider === "evolution" && biz.evolutionInstance ? await deviceNumber(biz.evolutionInstance).catch(() => null) : null;
+  // Official WhatsApp: the number Meta reports for the connected line.
+  const official = biz.messagingProvider === "meta_cloud"
+    ? (await prisma.business.findUnique({ where: { id: biz.id }, select: { metaDisplayPhone: true } }))?.metaDisplayPhone?.replace(/\D/g, "") || null
+    : null;
+  const live = official || (biz.messagingProvider === "evolution" && biz.evolutionInstance ? await deviceNumber(biz.evolutionInstance).catch(() => null) : null);
   const n = live || (biz.whatsappNumber ? normalizeIsraeliPhone(biz.whatsappNumber) : null) || null;
   numberCache.set(biz.id, { n, at: Date.now() });
   return n;

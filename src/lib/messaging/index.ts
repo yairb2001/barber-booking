@@ -12,7 +12,7 @@ import { vocabOf, type Vocab } from "@/lib/vocab";
 import { GreenApiProvider } from "./green-api";
 import { EvolutionProvider } from "./evolution";
 import { MetaCloudProvider } from "./meta-cloud";
-import { sendOfficial } from "./meta-templates";
+import { dietSkip, sendOfficial } from "./meta-templates";
 import { isOfficial } from "@/lib/msg-flow";
 import { normalizeIsraeliPhone } from "./phone";
 import { deliverInstagramLog, isInstagramKey } from "./instagram";
@@ -398,6 +398,11 @@ async function deliverNow(log: DeliverableLog, business: ProviderBusiness): Prom
   let result: SendResult;
   if (isOfficial(business)) {
     // Official WhatsApp: free text inside the customer's 24h window, else its template.
+    const skip = await dietSkip(log);
+    if (skip) {
+      await prisma.messageLog.update({ where: { id: log.id }, data: { status: "skipped", error: skip } });
+      return { ok: true };
+    }
     const biz = await prisma.business.findUnique({ where: { id: business.id }, select: { id: true, name: true, slug: true } });
     result = biz ? await sendOfficial({ ...log, body: parts.join("\n\n") }, biz, parts) : { ok: false, error: "Business not found" };
   } else {

@@ -21,6 +21,7 @@ import {
 import { appointmentInstant } from "@/lib/utils";
 import { withReminderAsk } from "@/lib/confirmations";
 import { customerManageLink } from "@/lib/customer-link";
+import { getMsgFlow } from "@/lib/msg-flow";
 
 const CANCELLED = ["cancelled_by_customer", "cancelled_by_staff", "no_show"];
 /** The same phone however it was written (972…, 05…). */
@@ -79,6 +80,22 @@ export async function sweepReminders(now = new Date(), opts: { appointmentIds?: 
       customerName: appt.customer.name, businessName: appt.business.name, staffName: appt.staff.name,
       startTime: appt.startTime, dateLabel, address: appt.business.address, cancelLink: await customerManageLink(appt.businessId, appt.customer.phone, appt.business.slug),
     });
+
+    // Official WhatsApp: one confirmation request at the owner's hour (msg-flow), nothing else.
+    // Its template carries "מאשר / צריך לשנות" buttons, and the tap opens the free 24h window.
+    // Stored under the reminder kinds so de-dup, refresh and the confirm router work unchanged.
+    const flow = getMsgFlow(appt.business);
+    if (flow) {
+      const kind = flow.confirm.hoursBefore >= 12 ? "reminder_24h" : "reminder_2h";
+      const sendAt = start - flow.confirm.hoursBefore * H;
+      if (!has.has(`${appt.id}:${kind}`) && sendAt > now.getTime() - grace && sendAt >= appt.createdAt.getTime() + 30 * 60_000) {
+        const body = applyTemplate(appt.business.reminder24hTemplate || DEFAULT_24H_TEMPLATE, vars);
+        await enqueueMessage({ businessId: appt.businessId, appointmentId: appt.id, customerPhone: appt.customer.phone, kind, body, scheduledFor: new Date(Math.max(sendAt, now.getTime())) });
+        has.add(`${appt.id}:${kind}`);
+        if (kind === "reminder_24h") enqueued24++; else enqueued2++;
+      }
+      continue;
+    }
 
     // 24h
     if (hasFeature(appt.business.features, "reminder_24h") && !has.has(`${appt.id}:reminder_24h`)) {

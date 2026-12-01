@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { windowOpenUntil } from "@/lib/messaging/meta-templates";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession, getEffectivePermissions, getSessionBusiness } from "@/lib/session";
 import { canAccessConversation } from "@/lib/chat-access";
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const session = getRequestSession(req);
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
-  const business = await getSessionBusiness(req, { id: true, chatsEnabled: true });
+  const business = await getSessionBusiness(req, { id: true, chatsEnabled: true, messagingProvider: true });
   if (!business?.chatsEnabled) return NextResponse.json({ error: "feature_disabled" }, { status: 403 });
 
   // Permission enforcement: a barber may only open a conversation when granted
@@ -66,6 +67,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
   if (!customerName) customerName = conv.whatsappName ?? null;
 
+  // Official WhatsApp: free text only inside the customer's 24h window.
+  const waWindow = business.messagingProvider === "meta_cloud" ? { openUntil: await windowOpenUntil(business.id, conv.phone) } : null;
+
   return NextResponse.json({
     id: conv.id,
     phone: conv.phone,
@@ -78,6 +82,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     staffBlocks,
     escalatedAt: conv.escalatedAt,
     lastMessageAt: conv.lastMessageAt,
+    window: waWindow,
     messages: conv.messages.map(m => ({
       id: m.id,
       role: m.role,

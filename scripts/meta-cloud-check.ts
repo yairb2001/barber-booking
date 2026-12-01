@@ -50,6 +50,9 @@ const ok = (name: string, fn: () => unknown | Promise<unknown>) =>
     assert.deepEqual(t.template.components, [{ type: "body", parameters: [{ type: "text", text: "דני" }, { type: "text", text: "א · ב" }] }]);
     const otp = templateMessage({ name: "chator_code", language: "he", params: [], otpCode: "4821" });
     assert.equal((otp.template.components[1] as { sub_type: string }).sub_type, "url");
+    // The confirmation's buttons answer "1" / "2", which the confirm router already reads.
+    const conf = templateMessage({ name: "chator_reminder", language: "he", params: ["דני"], buttons: TEMPLATES.chator_reminder.buttons!.map(b => b.payload) });
+    assert.deepEqual(conf.template.components.slice(1).map(c => (c as { parameters: { payload: string }[] }).parameters[0].payload), ["1", "2"]);
   });
 
   await ok("webhook: handshake and signature", async () => {

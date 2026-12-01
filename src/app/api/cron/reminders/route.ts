@@ -13,6 +13,7 @@ import {
 import { getBusinessNow, addDaysISO, appointmentInstant } from "@/lib/utils";
 import { withReminderAsk } from "@/lib/confirmations";
 import { customerManageLink } from "@/lib/customer-link";
+import { isOfficial } from "@/lib/msg-flow";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,7 @@ export async function GET(req: NextRequest) {
     for (const appt of appts) {
       if (!hasFeature(appt.business.features, "reminders"))     { skipped++; continue; }
       if (!hasFeature(appt.business.features, "reminder_24h")) { skipped++; continue; }
+      if (isOfficial(appt.business)) { skipped++; continue; } // the rolling sweep sends its one confirmation
 
       // De-dup: skip if a 24h reminder already exists for this appointment
       // (any non-failed status — scheduled / sending / sent / delivered / read).
@@ -138,6 +140,7 @@ export async function GET(req: NextRequest) {
     for (const appt of appts) {
       if (!hasFeature(appt.business.features, "reminders"))    { skipped++; continue; }
       if (!hasFeature(appt.business.features, "reminder_2h")) { skipped++; continue; }
+      if (isOfficial(appt.business)) { skipped++; continue; }
 
       const existing = await prisma.messageLog.findFirst({
         where: { appointmentId: appt.id, kind: "reminder_2h", status: { not: "failed" } },

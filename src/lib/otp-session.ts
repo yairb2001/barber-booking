@@ -7,12 +7,12 @@ import { NextResponse } from "next/server";
 import { SignJWT } from "jose";
 import { authSecret } from "@/lib/jwt-secret";
 import { prisma } from "@/lib/prisma";
-import { isUnofficialLine } from "@/lib/messaging/line";
 
-/** The old flow: we WhatsApp a code to the typed phone. On an unofficial line only
- *  with Business.settings.outboundOtp (1.12.2026); the official API keeps it. */
+/** The old flow: we WhatsApp a code to the typed phone. Only with
+ *  Business.settings.outboundOtp (1.12.2026). On official WhatsApp too the
+ *  customer sends the code: no paid authentication message, and his message
+ *  opens the free 24h window for the confirmation that follows (Yair, 1.12). */
 export function outboundOtpEnabled(b: { settings: string | null; messagingProvider: string | null }): boolean {
-  if (!isUnofficialLine(b)) return true;
   try { return JSON.parse(b.settings || "{}").outboundOtp === true; } catch { return false; }
 }
 

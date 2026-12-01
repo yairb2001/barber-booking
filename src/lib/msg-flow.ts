@@ -30,14 +30,14 @@ export type MsgFlow = {
 };
 
 export const MSG_FLOW_DEFAULTS: MsgFlow = {
-  confirm: { hoursBefore: 24, required: false, waitHours: 4, ifNoReply: "owner" },
+  confirm: { hoursBefore: 3, required: true, waitHours: 1, ifNoReply: "owner" },
   reminder: { on: false, hoursBefore: 2 },
   channel: "auto",
   bookingNotice: "staff_only",
   mergeBubbles: true,
 };
 
-export const CONFIRM_HOURS = [48, 24, 12, 6, 3] as const;
+export const CONFIRM_HOURS = [24, 12, 6, 4, 3, 2] as const; // the rolling sweep looks two days ahead
 export const WAIT_HOURS = [1, 2, 3, 4, 6, 12] as const;
 export const REMINDER_HOURS = [1, 2, 3] as const;
 export const NO_REPLY_LABEL: Record<NoReply, string> = {

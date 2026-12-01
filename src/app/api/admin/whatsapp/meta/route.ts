@@ -4,6 +4,7 @@ import { getSessionBusiness, requireOwner } from "@/lib/session";
 import { isPlatformStaff } from "@/lib/super-admin";
 import { TEMPLATES, TEMPLATE_LANGUAGE, submitMissingTemplates, syncTemplates } from "@/lib/messaging/meta-templates";
 import { USD_ILS } from "@/lib/fx";
+import { EvolutionProvider } from "@/lib/messaging/evolution";
 import { connectFromSignup, costLastDays, refreshHealth } from "@/lib/messaging/meta-account";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
  * Yair (super admin) submits templates or switches the business's sending to
  * official and back, since both cost money or change what customers get.
  */
-const SELECT = { id: true, messagingProvider: true, metaPhoneNumberId: true, metaWabaId: true, metaDisplayPhone: true, metaOnBizApp: true, metaQualityRating: true, metaMessagingLimit: true, metaConnectedAt: true } as const;
+const SELECT = { id: true, messagingProvider: true, evolutionInstance: true, whatsappNumber: true, metaPhoneNumberId: true, metaWabaId: true, metaDisplayPhone: true, metaOnBizApp: true, metaQualityRating: true, metaMessagingLimit: true, metaConnectedAt: true } as const;
 
 export async function GET(req: NextRequest) {
   const guard = requireOwner(req);
@@ -74,6 +75,12 @@ export async function POST(req: NextRequest) {
     if (b.to === "meta_cloud" && !biz.metaPhoneNumberId) return NextResponse.json({ error: "not connected" }, { status: 400 });
     if (b.to !== "meta_cloud" && b.to !== "evolution") return NextResponse.json({ error: "bad target" }, { status: 400 });
     await prisma.business.update({ where: { id: biz.id }, data: { messagingProvider: b.to } });
+    // A device left linked to our server must not keep answering (rule since 10.10.2026).
+    // Coming back later means scanning the QR again.
+    if (b.to === "meta_cloud" && biz.evolutionInstance) {
+      const out = await new EvolutionProvider({ evolutionInstance: biz.evolutionInstance, whatsappNumber: biz.whatsappNumber }).logout();
+      if (!out.ok) console.error("[meta switch] GOWA logout", out.error);
+    }
     return NextResponse.json({ ok: true, official: b.to === "meta_cloud" });
   }
 
