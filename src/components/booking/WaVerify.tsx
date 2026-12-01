@@ -137,7 +137,7 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
         {ready && !started && !error ? "מכין הודעה…" : label}
       </a>
       <p className="text-[12px] text-center" style={{ color: "var(--text-muted, #6b7280)" }}>
-        {waiting ? "מחכים להודעה שלך בוואטסאפ… המסך יתעדכן לבד." : "ייפתח וואטסאפ עם הודעה מוכנה. רק לוחצים שליחה."}
+        {waiting ? "מחכים להודעה שלך בוואטסאפ… המסך יתעדכן לבד." : purpose === "book" ? "לוחצים לשליחה והתור מאושר" : "ייפתח וואטסאפ עם הודעה מוכנה. רק לוחצים שליחה."}
       </p>
       {desktop && started && (
         <div className="flex flex-col items-center gap-1 pt-2">
