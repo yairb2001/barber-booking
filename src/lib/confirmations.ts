@@ -10,9 +10,17 @@
  *     no agent involved — and stamps Appointment.confirmedAt / cancels;
  *   • the calendar draws unconfirmed upcoming appointments with a dashed
  *     border so tomorrow's "sure / not sure" is visible at a glance.
+ *
+ * When off (1.12.2026, more replies and fewer cold messages after WhatsApp
+ * restricted DOMINANT): the 24h reminder still asks for a reply, "השב 2 לביטול".
+ * Everyone is already confirmed, so only "2" / "ביטול" does anything, and only
+ * while that reminder is the last thing we sent this phone (≤24h): a "2" in any
+ * other conversation stays the agent's.
  */
 
 export const CONFIRM_ASK_LINE = "לאישור התור השב 1 · לביטול השב 2";
+
+export const REMINDER_CANCEL_LINE = "השב 2 לביטול";
 
 export function confirmationsEnabled(settingsRaw: string | null | undefined): boolean {
   try {
@@ -27,11 +35,19 @@ export function withConfirmAsk(body: string): string {
   return body.trimEnd() + "\n\n" + CONFIRM_ASK_LINE;
 }
 
+/** The ask at the end of a 24h reminder: confirm-or-cancel when confirmations are on, else cancel only. */
+export function withReminderAsk(body: string, biz: { settings: string | null; messagingProvider: string | null }, confirmedAt: Date | null): string {
+  if (confirmationsEnabled(biz.settings)) return confirmedAt ? body : withConfirmAsk(body);
+  // The reply-ask is there to turn reminders into conversations: unofficial lines only.
+  if (!isUnofficialLine(biz) || body.includes(REMINDER_CANCEL_LINE)) return body;
+  return body.trimEnd() + "\n\n" + REMINDER_CANCEL_LINE;
+}
+
 /** Parse a customer reply. Returns "confirm" | "cancel" | null. */
 export function parseConfirmReply(text: string): "confirm" | "cancel" | null {
   const t = text.trim().replace(/[.\s!]+$/g, "");
   if (t === "1" || t === "מאשר" || t === "מאשרת" || t === "אישור") return "confirm";
-  if (t === "2") return "cancel";
+  if (t === "2" || t === "ביטול") return "cancel";
   return null;
 }
 
@@ -40,48 +56,97 @@ import { prisma } from "@/lib/prisma";
 import { sendMessage } from "@/lib/messaging";
 import { cancelByCustomer } from "@/lib/appointments/cancel-by-customer";
 import { phoneVariants } from "@/lib/messaging/phone";
+import { isUnofficialLine } from "@/lib/messaging/line";
+
+type ApptForReply = { id: string; date: Date; startTime: string; confirmedAt: Date | null; staff: { name: string }; customer: { phone: string } };
+const APPT_INCLUDE = { staff: { select: { name: true } }, customer: { select: { phone: true } } } as const;
+const dateLabelOf = (d: Date) => d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jerusalem" });
 
 /**
- * If confirmations are on for this business and the message is a bare "1"/"2",
- * act on the customer's next appointment in the coming 48h and reply. Returns
- * true when the message was consumed (the agent must not run).
+ * A bare "1" / "2" (or "ביטול") answering the 24h reminder: act on that
+ * appointment and reply. Returns true when the message was consumed (the agent
+ * must not run).
  */
 export async function handleConfirmReply(biz: { id: string; settings: string | null }, phone: string, text: string): Promise<boolean> {
-  if (!confirmationsEnabled(biz.settings)) return false;
   const action = parseConfirmReply(text);
   if (!action) return false;
-
-  const now = new Date();
-  const dayStart = new Date(now.toISOString().slice(0, 10) + "T00:00:00.000Z");
-  const dayEnd = new Date(dayStart.getTime() + 2 * 86_400_000 - 1);
-  const appt = await prisma.appointment.findFirst({
-    where: {
-      businessId: biz.id,
-      status: { in: ["pending", "confirmed"] },
-      date: { gte: dayStart, lte: dayEnd },
-      customer: { phone: { in: phoneVariants(phone) } },
-    },
-    orderBy: [{ date: "asc" }, { startTime: "asc" }],
-    include: { staff: { select: { name: true } }, customer: { select: { name: true, phone: true } } },
-  });
-  if (!appt) return false; // nothing to confirm → let the agent answer normally
-
-  const dateLabel = appt.date.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jerusalem" });
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://barber-booking-indol.vercel.app";
+  // "ביטול" is the reminder-ask word only; with confirmations on, "2" stays the one cancel answer.
+  if (confirmationsEnabled(biz.settings) && text.trim().startsWith("ביטול")) return false;
+  const appt = confirmationsEnabled(biz.settings)
+    ? await nextAppointment(biz.id, phone)
+    : await reminderJustAnswered(biz.id, phone);
+  if (!appt) return false; // nothing this answers → the agent answers normally
 
   if (action === "confirm") {
-    if (!appt.confirmedAt) await prisma.appointment.update({ where: { id: appt.id }, data: { confirmedAt: now } });
+    if (confirmationsEnabled(biz.settings) && !appt.confirmedAt) await prisma.appointment.update({ where: { id: appt.id }, data: { confirmedAt: new Date() } });
     await sendMessage({
       businessId: biz.id, appointmentId: appt.id, customerPhone: appt.customer.phone, kind: "manual",
-      body: `תודה! התור שלך ב${dateLabel} בשעה ${appt.startTime} אצל ${appt.staff.name} מאושר ✔\nנתראה!`,
+      body: `תודה! התור שלך ב${dateLabelOf(appt.date)} בשעה ${appt.startTime} אצל ${appt.staff.name} מאושר ✔\nנתראה!`,
     });
     return true;
   }
 
   const res = await cancelByCustomer(appt.id);
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://barber-booking-indol.vercel.app";
   const body = res.ok
-    ? `התור שלך ב${dateLabel} בשעה ${appt.startTime} בוטל.\nלקביעת תור חדש: ${baseUrl}/book`
+    ? `התור שלך ב${dateLabelOf(appt.date)} בשעה ${appt.startTime} בוטל.\nלקביעת תור חדש: ${baseUrl}/book`
     : `${res.error}.\nאפשר לדבר איתנו כאן ונסדר את זה.`;
   await sendMessage({ businessId: biz.id, appointmentId: appt.id, customerPhone: appt.customer.phone, kind: res.ok ? "appointment_cancelled" : "manual", body });
   return true;
+}
+
+/** Confirmations on: the customer's next appointment in the coming 48h. */
+async function nextAppointment(businessId: string, phone: string): Promise<ApptForReply | null> {
+  const dayStart = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z");
+  const dayEnd = new Date(dayStart.getTime() + 2 * 86_400_000 - 1);
+  return prisma.appointment.findFirst({
+    where: { businessId, status: { in: ["pending", "confirmed"] }, date: { gte: dayStart, lte: dayEnd }, customer: { phone: { in: phoneVariants(phone) } } },
+    orderBy: [{ date: "asc" }, { startTime: "asc" }],
+    include: APPT_INCLUDE,
+  });
+}
+
+/** Confirmations off: only when the last thing we sent this phone is a 24h reminder with the ask, sent in the last 24h. */
+async function reminderJustAnswered(businessId: string, phone: string): Promise<ApptForReply | null> {
+  const last = await prisma.messageLog.findFirst({
+    where: { businessId, customerPhone: { in: phoneVariants(phone) }, status: { in: ["sent", "delivered", "read"] } },
+    orderBy: [{ sentAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+    select: { kind: true, body: true, appointmentId: true, sentAt: true, createdAt: true },
+  });
+  if (!last || last.kind !== "reminder_24h" || !last.appointmentId) return null;
+  if (!(last.body || "").includes(REMINDER_CANCEL_LINE)) return null; // an older reminder never asked
+  const sentAt = last.sentAt ?? last.createdAt;
+  if (Date.now() - sentAt.getTime() > 24 * 3_600_000) return null;
+  // Nothing else in the chat since the reminder but this reply: a list the owner
+  // typed on his phone ("1) שלישי 2) רביעי") is never logged as ours, but it is in the chat.
+  const since = await prisma.conversationMessage.findMany({
+    where: { createdAt: { gt: sentAt }, conversation: { businessId, phone: { in: phoneVariants(phone) } } },
+    select: { role: true }, take: 3,
+  });
+  if (since.length > 1 || since.some(m => m.role !== "user")) return null;
+  return prisma.appointment.findFirst({
+    where: { id: last.appointmentId, status: { in: ["pending", "confirmed"] } },
+    include: APPT_INCLUDE,
+  });
+}
+
+// ── 2h reminder only when the 24h one got no answer (opt-in, default off) ────
+
+/** Business.settings.reminder2hOnlyNoReply: skip the 2h reminder for whoever answered the 24h one. */
+export function twoHourOnlyIfNoReply(settingsRaw: string | null | undefined): boolean {
+  try { return JSON.parse(settingsRaw || "{}").reminder2hOnlyNoReply === true; } catch { return false; }
+}
+
+/** Did the customer write to us after this appointment's 24h reminder went out? */
+export async function answered24hReminder(businessId: string, appointmentId: string, phone: string): Promise<boolean> {
+  const r = await prisma.messageLog.findFirst({
+    where: { appointmentId, kind: "reminder_24h", sentAt: { not: null } },
+    orderBy: { sentAt: "desc" }, select: { sentAt: true },
+  });
+  if (!r?.sentAt) return false; // no 24h reminder went out: nothing to have answered
+  const msg = await prisma.conversationMessage.findFirst({
+    where: { role: "user", createdAt: { gt: r.sentAt }, conversation: { businessId, phone: { in: phoneVariants(phone) } } },
+    select: { id: true },
+  });
+  return !!msg;
 }

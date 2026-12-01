@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSlug, apiWithSlug, publicHref, useSmartBack } from "@/lib/public-nav";
 import { useG } from "@/components/VocabProvider";
 import { localISODate } from "@/lib/utils";
+import { WaVerify, type WaVerified } from "@/components/booking/WaVerify";
 
 type Appt = {
   id: string;
@@ -87,6 +88,8 @@ export default function MyAppointmentsPage() {
   const [loginCode, setLoginCode]     = useState("");
   const [loginBusy, setLoginBusy]     = useState(false);
   const [loginError, setLoginError]   = useState("");
+  // Off → the customer sends us the code from WhatsApp instead (WaVerify, 1.12.2026).
+  const [outboundOtp, setOutboundOtp] = useState(false);
 
   // Fetch a customer's appointments with phone + OTP token. Returns true on success.
   async function loadAppointments(phone: string, token: string): Promise<boolean> {
@@ -105,6 +108,7 @@ export default function MyAppointmentsPage() {
   useEffect(() => {
     fetch(apiWithSlug("/api/business", slug)).then(r => r.json()).then(biz => {
       if (biz?.cancellationPolicyMessage) setPolicyMessage(biz.cancellationPolicyMessage);
+      if (biz?.outboundOtp) setOutboundOtp(true);
     }).catch(() => {});
   }, [slug]);
 
@@ -194,6 +198,16 @@ export default function MyAppointmentsPage() {
       setLoginError(g("האימות נכשל, נסה שוב", "האימות נכשל, נסי שוב"));
       setLoginBusy(false);
     }
+  }
+
+  /** The customer's WhatsApp message arrived: signed in (the cookie is set too). */
+  async function onWaLogin(v: WaVerified) {
+    if (v.customerName) setName(String(v.customerName).split(" ")[0]);
+    setAuth({ phone: v.phone, token: v.token });
+    setLoading(true);
+    const ok = await loadAppointments(v.phone, v.token);
+    setError(ok ? "" : "load-failed");
+    setLoading(false);
   }
 
   // ── Move (reschedule) one appointment — same barber & service ─────────────
@@ -357,14 +371,17 @@ export default function MyAppointmentsPage() {
               {loginStep === "phone" ? "כניסה לתורים שלך" : g("הזן את קוד האימות", "הזיני את קוד האימות")}
             </p>
             <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
-              {loginStep === "phone"
+              {!outboundOtp ? "שולחים לנו הודעה מוכנה בוואטסאפ, ואנחנו מזהים אותך לפי המספר."
+                : loginStep === "phone"
                 ? g("הזן את מספר הטלפון שאיתו קבעת — נשלח לך קוד אימות", "הזיני את מספר הטלפון שאיתו קבעת — נשלח לך קוד אימות")
                 : `שלחנו קוד בן 4 ספרות ל-${loginPhone}`}
             </p>
           </div>
 
           <div className="max-w-sm mx-auto">
-            {loginStep === "phone" ? (
+            {!outboundOtp ? (
+              <WaVerify slug={slug} purpose="login" ready label="כניסה בוואטסאפ" onDone={onWaLogin} />
+            ) : loginStep === "phone" ? (
               <>
                 <input
                   type="tel"

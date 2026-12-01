@@ -203,3 +203,10 @@ export async function evolutionServerOk(): Promise<{ ok: boolean; version?: stri
     return res.ok ? { ok: true } : { ok: false, error: `HTTP ${res.status}` };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : "network" }; }
 }
+
+/** The number actually linked to this device right now ("972…"), or null when none is. */
+export async function deviceNumber(name: string): Promise<string | null> {
+  const r = await api<{ jid?: string; state?: string }>("GET", `/devices/${encodeURIComponent(name)}`, { timeoutMs: 8_000 });
+  const digits = (r.data?.jid || "").replace(/@.*$/, "").replace(/:\d+$/, "");
+  return r.ok && /^\d{8,15}$/.test(digits) ? digits : null;
+}

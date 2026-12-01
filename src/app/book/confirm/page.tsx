@@ -8,6 +8,7 @@ import { useSlug, apiWithSlug, publicHref, useSmartBack } from "@/lib/public-nav
 import { useVocab, useG } from "@/components/VocabProvider";
 import { getStoredAttribution, getVisitAttribution } from "@/lib/attribution";
 import { ConfirmNotices } from "@/components/BookingNotice";
+import { WaVerify, type WaVerified } from "@/components/booking/WaVerify";
 
 type StaffInfo = { id: string; name: string; avatarUrl?: string | null };
 type ServiceInfo = {
@@ -386,6 +387,10 @@ function ConfirmPageContent() {
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [otpError,     setOtpError]     = useState("");
   const [autoVerified, setAutoVerified] = useState(false); // true = session cookie did the work
+  // The old code we send to a typed phone (Business.settings.outboundOtp). Off →
+  // the customer types only a name and sends us the code (WaVerify, 1.12.2026).
+  const [outboundOtp, setOutboundOtp] = useState(false);
+  const waMode = !outboundOtp && !otpVerified && !testMode;
   // Phone that the session/link verified. The "phone changed → reset OTP"
   // effect below must NOT fire for this value — on a fresh device the session
   // fills the phone field itself, which used to wipe the verification it had
@@ -451,6 +456,7 @@ function ConfirmPageContent() {
     fetch(apiWithSlug("/api/business", slug)).then(r => r.json()).then(biz => {
       if (biz?.id) setBusinessId(biz.id);
       if (biz?.testMode) setTestMode(true);
+      if (biz?.outboundOtp) setOutboundOtp(true);
       if (biz?.name) setBusinessName(biz.name);
       if (biz?.address) setBusinessAddress(biz.address);
       if (biz?.cancellationPolicyMessage) setPolicyMessage(biz.cancellationPolicyMessage);
@@ -615,6 +621,26 @@ function ConfirmPageContent() {
     if (!nameValid) { setError("נא להזין שם פרטי ושם משפחה"); return; }
     if (!otpVerified && !testMode) { setError(g("נדרש אימות טלפון — שלח קוד אימות", "נדרש אימות טלפון — שלחי קוד אימות")); return; }
     setSubmitting(true); setError(""); setExistingAppts(null);
+    try {
+      const res = await fetch(apiWithSlug("/api/appointments", slug), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...bookingDraft(),
+          customerPhone: phone, customerName: name,
+          otpToken,
+          existingDecision,
+          replaceAppointmentIds: existingDecision === "cancel" ? (replaceIds.length ? replaceIds : (existingAppts?.length === 1 ? [existingAppts[0].id] : [])) : undefined,
+        }),
+      });
+      await afterBooking(res.ok, await res.json(), phone, name);
+    } catch {
+      setError("שגיאה בחיבור לשרת");
+      setSubmitting(false);
+    }
+  }
+
+  /** The booking request without phone and token (also what WaVerify books from). */
+  function bookingDraft() {
     // Fold any selected products into the appointment note so the barber sees
     // the customer wants to buy them at the visit (paid in-shop).
     const productLines = products
@@ -624,65 +650,67 @@ function ConfirmPageContent() {
       ? `🛍️ מוצרים להוספה: ${productLines.join(", ")} — סה"כ ₪${productsTotal}`
       : "";
     const combinedNote = [note.trim(), productsNote].filter(Boolean).join("\n");
-    try {
-      const res = await fetch(apiWithSlug("/api/appointments", slug), {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          staffId, serviceId, date, startTime: time,
-          customerPhone: phone, customerName: name,
-          referralSource: referralSource || undefined,
-          referrerId:    (!!friendSource && referralSource === friendSource && referrerId)    ? referrerId    : undefined,
-          referrerPhone: (!!friendSource && referralSource === friendSource && !referrerId && referrerPhone) ? referrerPhone : undefined,
-          note: combinedNote || undefined,
-          holdToken: holdToken.current || undefined,
-          otpToken,
-          existingDecision,
-          replaceAppointmentIds: existingDecision === "cancel" ? (replaceIds.length ? replaceIds : (existingAppts?.length === 1 ? [existingAppts[0].id] : [])) : undefined,
-          // Marketing attribution captured from the booking-link URL (?ref/?utm_*).
-          attribution: getStoredAttribution() || undefined,
-          // המקור של הביקור הזה, נשמר על התור עצמו (28.10.2026).
-          visitAttribution: getVisitAttribution() || undefined,
-        }),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        // The customer already has an upcoming appointment — ask what to do
-        // instead of showing an error. They re-submit with their choice.
-        if (data.existingAppointment && Array.isArray(data.appointments)) {
-          setExistingAppts(data.appointments);
-          setSubmitting(false);
-          return;
-        }
-        setError(data.error || "שגיאה בקביעת התור");
+    return {
+      staffId, serviceId, date, startTime: time,
+      referralSource: referralSource || undefined,
+      referrerId:    (!!friendSource && referralSource === friendSource && referrerId)    ? referrerId    : undefined,
+      referrerPhone: (!!friendSource && referralSource === friendSource && !referrerId && referrerPhone) ? referrerPhone : undefined,
+      note: combinedNote || undefined,
+      holdToken: holdToken.current || undefined,
+      // Marketing attribution captured from the booking-link URL (?ref/?utm_*).
+      attribution: getStoredAttribution() || undefined,
+      // המקור של הביקור הזה, נשמר על התור עצמו (28.10.2026).
+      visitAttribution: getVisitAttribution() || undefined,
+    };
+  }
+
+  /** The customer's WhatsApp message arrived: the booking is made, or the page finishes it. */
+  async function onWaVerified(v: WaVerified) {
+    const n = v.customerName || name;
+    sessionPhoneRef.current = v.phone; // keep the phone-change reset away
+    setPhone(v.phone); setName(n); setOtpVerified(true); setOtpToken(v.token);
+    if (v.status === "booked" && v.result) return afterBooking(true, v.result, v.phone, n);
+    // Verified but not booked (already holds an appointment, slot taken…): same
+    // handling as a page submit; a re-submit now carries the token.
+    await afterBooking(false, v.result ?? {}, v.phone, n);
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function afterBooking(ok: boolean, data: any, p: string, n: string) {
+    if (!ok) {
+      // The customer already has an upcoming appointment — ask what to do
+      // instead of showing an error. They re-submit with their choice.
+      if (data.existingAppointment && Array.isArray(data.appointments)) {
+        setExistingAppts(data.appointments);
         setSubmitting(false);
         return;
       }
-      const appointment = await res.json();
-      if (appointment.test) { setTestDone(true); setSubmitting(false); return; }
-      // Persist customer details for future bookings
-      try { localStorage.setItem("bk_customer", JSON.stringify({ name, phone })); } catch { /* ignore */ }
-      // On the waitlist for this same day? Ask whether to remove before moving on.
-      if (Array.isArray(appointment.waitlistEntries) && appointment.waitlistEntries.length > 0) {
-        setWaitlistPrompt({ appointment, entries: appointment.waitlistEntries });
-        setSubmitting(false);
-        return;
-      }
-      goToSuccess(appointment);
-    } catch {
-      setError("שגיאה בחיבור לשרת");
+      setError(data.error || "שגיאה בקביעת התור");
       setSubmitting(false);
+      return;
     }
+    const appointment = data;
+    if (appointment.test) { setTestDone(true); setSubmitting(false); return; }
+    // Persist customer details for future bookings
+    try { localStorage.setItem("bk_customer", JSON.stringify({ name: n, phone: p })); } catch { /* ignore */ }
+    // On the waitlist for this same day? Ask whether to remove before moving on.
+    if (Array.isArray(appointment.waitlistEntries) && appointment.waitlistEntries.length > 0) {
+      setWaitlistPrompt({ appointment, entries: appointment.waitlistEntries });
+      setSubmitting(false);
+      return;
+    }
+    goToSuccess(appointment, p, n);
   }
 
   // Navigate to the success screen for a freshly-booked appointment.
-  function goToSuccess(appointment: BookedAppt) {
+  function goToSuccess(appointment: BookedAppt, p = phone, n = name) {
     router.push(
       publicHref(slug, `/book/confirm?success=true&appointmentId=${appointment.id}&nc=${appointment.newCustomer ? 1 : 0}` +
       `&staffId=${staffId}&serviceId=${serviceId}` +
       `&staffName=${encodeURIComponent(appointment.staff.name)}` +
       `&serviceName=${encodeURIComponent(appointment.service.name)}` +
       `&date=${date}&time=${time}&price=${price}&duration=${duration}` +
-      `&phone=${encodeURIComponent(phone)}&customerName=${encodeURIComponent(name)}`)
+      `&phone=${encodeURIComponent(p)}&customerName=${encodeURIComponent(n)}`)
     );
   }
 
@@ -920,13 +948,13 @@ function ConfirmPageContent() {
             <p className="text-[15px] font-bold text-slate-900">פרטים אישיים</p>
           </div>
           <div className="space-y-2.5">
-            <div>
+            {!waMode && <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">טלפון</label>
               <input type="tel" value={phone} onChange={e => setPhone(e.target.value)}
                 disabled={otpVerified} placeholder="050-0000000" dir="ltr"
                 className={inputClass + (otpVerified ? " bg-green-50 border-green-300 text-green-700" : "")}
                 style={{ "--tw-ring-color": "var(--brand)" } as React.CSSProperties} />
-            </div>
+            </div>}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">שם פרטי ושם משפחה</label>
               <input type="text" value={name} onChange={e => setName(e.target.value)}
@@ -947,8 +975,8 @@ function ConfirmPageContent() {
             </div>
           </div>
 
-          {/* OTP section (none in test mode) */}
-          {!testMode && <div className="mt-4 pt-4 border-t border-slate-100">
+          {/* OTP section (none in test mode; with WhatsApp verification only the "verified" line) */}
+          {!testMode && (outboundOtp || otpVerified) && <div className="mt-4 pt-4 border-t border-slate-100">
             {!otpVerified ? (
               <>
                 {!otpSent ? (
@@ -1181,15 +1209,18 @@ function ConfirmPageContent() {
           </div>
         )}
 
-        {/* Submit */}
-        <button onClick={() => handleSubmit()}
+        {/* Submit: with WhatsApp verification the customer's message books it */}
+        {waMode ? (
+          <WaVerify slug={slug} businessId={businessId || undefined} purpose="book" name={name.trim()} draft={bookingDraft()}
+            ready={nameValid && !!staffId && !!serviceId && !!date && !!time} onDone={onWaVerified} />
+        ) : <button onClick={() => handleSubmit()}
           disabled={submitting || !phone || !nameValid || !(otpVerified || testMode)}
           className="w-full text-[14px] font-bold tracking-[0.15em] uppercase py-4 rounded-full text-white shadow-md transition-all active:scale-[0.99] disabled:opacity-40"
           style={{ background: "var(--brand)" }}>
           {submitting ? "קובע תור..." : "קביעת תור! ✓"}
-        </button>
+        </button>}
 
-        {!otpVerified && !testMode && phone && name && (
+        {!waMode && !otpVerified && !testMode && phone && name && (
           <p className="text-center text-[11px] text-slate-400">נדרש אימות טלפון לפני קביעת התור</p>
         )}
       </div>

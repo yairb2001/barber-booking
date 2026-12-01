@@ -22,6 +22,7 @@ import { normalizeIsraeliPhone, phoneVariants } from "@/lib/messaging/phone";
 import { recordNudgeOffer } from "@/lib/agent/booking-proposals";
 import { forType } from "@/lib/type-wording";
 import { vocabOf } from "@/lib/vocab";
+import { isUnofficialLine } from "@/lib/messaging/line";
 
 // ── Settings (Business.settings.rhythmNudge) ─────────────────────────────────
 export type RhythmSettings = {
@@ -213,7 +214,7 @@ function freeInWindow(index: AvailabilityIndex, date: string, staffId: string | 
 export async function runRhythmNudge(now = new Date(), opts: { dryRun?: boolean; onlyCustomerIds?: string[]; businessId?: string; force?: boolean; /** tests: ignore due-date timing for the listed customers */ ignoreTiming?: boolean } = {}): Promise<RunResult[]> {
   const biz = await prisma.business.findMany({
     where: opts.businessId ? { id: opts.businessId } : {},
-    select: { id: true, name: true, slug: true, settings: true, businessType: true, rhythmNudgeTemplate: true, rhythmNudgeSecondTemplate: true, rhythmNudgeSecondTakenTemplate: true, rhythmNudgeNewTemplate: true },
+    select: { id: true, name: true, slug: true, settings: true, messagingProvider: true, businessType: true, rhythmNudgeTemplate: true, rhythmNudgeSecondTemplate: true, rhythmNudgeSecondTakenTemplate: true, rhythmNudgeNewTemplate: true },
   });
   const results: RunResult[] = [];
   const { date: todayISO } = getBusinessNow();
@@ -250,6 +251,13 @@ export async function runRhythmNudge(now = new Date(), opts: { dryRun?: boolean;
       where: { businessId: b.id, agentType: { not: "owner" }, messages: { some: { role: "user", createdAt: { gte: quietSince } } } }, select: { phone: true },
     }) : [];
     const recentInboundPhones = new Set(recentInbound.map(c => normalizeIsraeliPhone(c.phone)));
+    // Only customers who ever wrote to us on WhatsApp (Yair, 1.12.2026): a nudge
+    // to a number that never wrote is a cold message, and those got DOMINANT's
+    // number restricted. Chats idle 90 days are cleaned up, so "ever" reaches back ~3 months.
+    const everWrote = await prisma.conversation.findMany({
+      where: { businessId: b.id, agentType: { not: "owner" }, messages: { some: { role: "user" } } }, select: { phone: true },
+    });
+    const everWrotePhones = new Set(everWrote.map(c => normalizeIsraeliPhone(c.phone)));
     const quietSinceUTC = new Date(todayISO + "T00:00:00.000Z"); quietSinceUTC.setUTCDate(quietSinceUTC.getUTCDate() - cfg.quietAfterActivityDays);
     const recentAutoPhones = new Set(recentAuto.map(r => normalizeIsraeliPhone(r.customerPhone)));
     const nudgeLogs = await prisma.messageLog.findMany({ where: { businessId: b.id, kind: { in: NUDGE_KINDS }, createdAt: { gte: new Date(now.getTime() - 120 * DAY) }, status: { not: "failed" } }, select: { customerPhone: true, kind: true, createdAt: true, body: true } });
@@ -284,6 +292,7 @@ export async function runRhythmNudge(now = new Date(), opts: { dryRun?: boolean;
     for (const { c, ins } of candidates) {
       const phone = normalizeIsraeliPhone(c.phone);
       if (!phone) { skip("no_phone"); continue; }
+      if (isUnofficialLine(b) && !everWrotePhones.has(phone)) { skip("never_wrote"); continue; }
       if (c.appointments.some(a => a.date >= todayUTC && ["pending", "confirmed"].includes(a.status))) { skip("has_upcoming"); continue; }
       if (c.waitlist.some(w => w.date >= todayUTC)) { skip("on_waitlist"); continue; }
       if (ins.visits === 0) { skip("no_visits"); continue; }

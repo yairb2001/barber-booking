@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSlug, apiWithSlug, publicHref, useSmartBack } from "@/lib/public-nav";
 import { useG } from "@/components/VocabProvider";
+import { WaVerify, type WaVerified } from "@/components/booking/WaVerify";
 
 /**
  * Group classes (16.10.2026, Yair: "אם זה חדרי כושר זה קבוצות"). The coming
@@ -38,6 +39,9 @@ export default function ClassesPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState("");
+  // Off → she sends us the code from WhatsApp, no phone field (WaVerify, 1.12.2026).
+  const [outboundOtp, setOutboundOtp] = useState(false);
+  useEffect(() => { fetch(apiWithSlug("/api/business", slug)).then(r => r.json()).then(b => setOutboundOtp(!!b?.outboundOtp)).catch(() => {}); }, [slug]);
 
   const load = () => fetch(apiWithSlug("/api/classes", slug)).then(r => (r.ok ? r.json() : { sessions: [] })).then(d => setSessions(d.sessions ?? [])).catch(() => setSessions([]));
   useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [slug]);
@@ -85,6 +89,12 @@ export default function ClassesPage() {
     const vd = await v?.json().catch(() => ({}));
     if (!v?.ok || !vd?.token) { setBusy(false); setError(vd?.error || "קוד שגוי"); return; }
     await book(vd.token, phone, name);
+    setBusy(false);
+  }
+
+  async function onWaVerified(v: WaVerified) {
+    setBusy(true); setError("");
+    await book(v.token, v.phone, v.customerName || name);
     setBusy(false);
   }
 
@@ -139,8 +149,10 @@ export default function ClassesPage() {
           {step === "form" && (
             <div className="space-y-2.5">
               <input value={name} onChange={e => setName(e.target.value)} placeholder="שם מלא" className="w-full rounded-xl px-3 py-2.5 text-[15px] outline-none" style={{ background: "var(--bg-alt)", border: "1px solid var(--divider)", color: "var(--text-pri)" }} />
-              <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="טלפון" inputMode="tel" dir="ltr" className="w-full rounded-xl px-3 py-2.5 text-[15px] outline-none" style={{ background: "var(--bg-alt)", border: "1px solid var(--divider)", color: "var(--text-pri)" }} />
-              <button type="button" onClick={() => void sendCode()} disabled={busy} className="w-full rounded-xl py-3 font-bold text-white disabled:opacity-60" style={{ background: "var(--brand)" }}>{busy ? "…" : g("שלח לי קוד בוואטסאפ", "שלחי לי קוד בוואטסאפ")}</button>
+              {outboundOtp ? <>
+                <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="טלפון" inputMode="tel" dir="ltr" className="w-full rounded-xl px-3 py-2.5 text-[15px] outline-none" style={{ background: "var(--bg-alt)", border: "1px solid var(--divider)", color: "var(--text-pri)" }} />
+                <button type="button" onClick={() => void sendCode()} disabled={busy} className="w-full rounded-xl py-3 font-bold text-white disabled:opacity-60" style={{ background: "var(--brand)" }}>{busy ? "…" : g("שלח לי קוד בוואטסאפ", "שלחי לי קוד בוואטסאפ")}</button>
+              </> : <WaVerify slug={slug} purpose="login" ready={name.trim().length >= 2} onDone={v => void onWaVerified(v)} />}
             </div>
           )}
           {step === "quick" && me && (

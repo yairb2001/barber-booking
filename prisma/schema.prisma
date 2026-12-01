@@ -1003,6 +1003,28 @@ model OtpCode {
   @@map("otp_codes")
 }
 
+/// Verification the customer sends (1.12.2026): the web page shows a code, the
+/// customer WhatsApps it to the business, and the phone comes from the message.
+/// No outbound message to a number that never wrote to us (src/lib/wa-verify.ts).
+model WaVerification {
+  id         String    @id @default(uuid())
+  businessId String    @map("business_id")
+  code       String
+  nonce      String // the browser that started it proves itself with this when polling
+  purpose    String // "book" (the booking is made from the message) | "login"
+  name       String?
+  draft      Json? // the booking request without phone and token
+  phone      String? // from the inbound message
+  status     String    @default("pending") // pending | booking (message in, booking running) | verified | booked
+  result     Json? // booking response, or the booking error to show on the page
+  expiresAt  DateTime  @map("expires_at")
+  verifiedAt DateTime? @map("verified_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([businessId, code])
+  @@map("wa_verifications")
+}
+
 // ── SaaS sales pipeline ──────────────────────────────────────────────────────
 // Prospects captured from the /for-business landing page (and manual adds).
 // System-level (NOT tenant-scoped) — these are leads for the platform owner.

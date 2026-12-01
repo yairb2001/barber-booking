@@ -3,6 +3,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { sendMessage } from "@/lib/messaging";
 import { resolveBusiness } from "@/lib/tenant";
+import { outboundOtpEnabled } from "@/lib/otp-session";
 
 const OTP_TTL_MINUTES = 10;
 
@@ -12,7 +13,8 @@ function generateCode(): string {
 
 // POST /api/otp/send
 // Body: { phone: string, businessId?: string }
-// Creates a 4-digit OTP, stores it in DB, sends via WhatsApp, returns { ok: true }
+// Creates a 4-digit OTP, stores it in DB, sends via WhatsApp, returns { ok: true }.
+// Only for a business with settings.outboundOtp (the web pages use /api/otp/wa/*).
 export async function POST(req: NextRequest) {
   // Per-IP: 6 codes / 10 min (per-phone limit below still applies).
   const limited = rateLimit(req, "otp-send", { max: 6, windowMs: 10 * 60_000 });
@@ -29,6 +31,11 @@ export async function POST(req: NextRequest) {
     ? await prisma.business.findUnique({ where: { id: reqBusinessId } })
     : await resolveBusiness(req);
   if (!business) return NextResponse.json({ error: "business not found" }, { status: 400 });
+  // Codes to numbers that never wrote to us got DOMINANT restricted (1.12.2026):
+  // the customer sends the code instead (/api/otp/wa/start). Kept as a fallback flag.
+  if (!outboundOtpEnabled(business)) {
+    return NextResponse.json({ error: "האימות עובר עכשיו דרך הודעה שלך אלינו בוואטסאפ. רענן את הדף ונסה שוב.", reason: "outbound_otp_off" }, { status: 410 });
+  }
 
   // Rate-limit: no more than 3 OTPs per phone per 10 minutes
   const recentCount = await prisma.otpCode.count({

@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authSecret } from "@/lib/jwt-secret";
 import { prisma } from "@/lib/prisma";
-import { SignJWT } from "jose";
+import { mintOtpToken, setCustomerSession, registeredName } from "@/lib/otp-session";
 import { resolveBusiness } from "@/lib/tenant";
-
-// OTP token is short-lived: valid for 30 minutes (enough to complete the booking)
-const OTP_TOKEN_TTL = 60 * 30;
 
 // POST /api/otp/verify
 // Body: { phone: string, code: string, businessId?: string }
@@ -76,46 +72,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "קוד שגוי או שפג תוקפו" }, { status: 401 });
   }
 
-  // ── Canonical name lookup ─────────────────────────────────────────────────
-  // The phone number is the customer's identity. If they already exist, we
-  // ALWAYS return the name they first registered with — even if they type a
-  // different name now. (Customer.phone may be stored as 0... or 972...)
-  const phoneVariants = Array.from(new Set([
-    phone,
-    normalized,
-    normalized.startsWith("972") ? "0" + normalized.slice(3) : normalized,
-  ]));
-  const existingCustomer = await prisma.customer.findFirst({
-    where: { businessId: business.id, phone: { in: phoneVariants } },
-    select: { name: true },
-  });
-
-  // Issue a short-lived JWT token that the booking flow will attach to the request
-  const token = await new SignJWT({ phone: normalized, businessId: business.id, type: "otp" })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime(`${OTP_TOKEN_TTL}s`)
-    .sign(authSecret());
-
-  // Issue a long-lived session cookie so the customer doesn't need to re-verify on future bookings
-  const sessionToken = await new SignJWT({ phone: normalized, businessId: business.id, type: "customer_session" })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("180d")
-    .sign(authSecret());
-
-  const response = NextResponse.json({ ok: true, token, customerName: existingCustomer?.name || null });
-  response.cookies.set("bk_session", sessionToken, {
-    httpOnly: true,
-    // "lax" (not "strict") so the cookie is sent on top-level navigations from
-    // external contexts — e.g. the customer opening the shop link from
-    // WhatsApp's in-app browser. With "strict" that first load looked
-    // cross-site, the session wasn't sent, and the booking flow forced a
-    // redundant WhatsApp re-verification. "lax" still blocks cross-site POST.
-    sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 180, // 180 days — a 6-week rhythm must not force re-verification
-    path: "/",
-    secure: process.env.NODE_ENV === "production",
-  });
+  // Phone is the identity: an existing customer keeps the name they registered.
+  const customerName = await registeredName(business.id, normalized);
+  const token = await mintOtpToken(normalized, business.id);
+  const response = NextResponse.json({ ok: true, token, customerName });
+  await setCustomerSession(response, normalized, business.id);
   return response;
 }

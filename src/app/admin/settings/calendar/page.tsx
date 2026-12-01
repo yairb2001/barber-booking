@@ -36,6 +36,7 @@ export default function CalendarBookingPage() {
   const [policySaved, setPolicySaved] = useState(false);
   // Feature toggles stored in Business.settings — saved immediately on tap.
   const [apptConfirmations, setApptConfirmations] = useState(false);
+  const [twoHourNoReply, setTwoHourNoReply] = useState(false);
   const [waitlistMode, setWaitlistMode] = useState<"notify" | "auto">("notify");
   const [waitlistCascade, setWaitlistCascade] = useState(false);
   const [waitlistCascadeMinutes, setWaitlistCascadeMinutes] = useState(5);
@@ -73,6 +74,7 @@ export default function CalendarBookingPage() {
         if (typeof s.calendarStartHour === "number") setCalStartHour(s.calendarStartHour);
         if (typeof s.calendarEndHour === "number") setCalEndHour(s.calendarEndHour);
         setApptConfirmations(s.apptConfirmations === true);
+        setTwoHourNoReply(s.reminder2hOnlyNoReply === true);
         setWaitlistMode(s.waitlistMode === "auto" ? "auto" : "notify");
         setWaitlistCascade(s.waitlistCascade === true);
         if (typeof s.waitlistCascadeMinutes === "number") setWaitlistCascadeMinutes(s.waitlistCascadeMinutes);
@@ -246,6 +248,25 @@ export default function CalendarBookingPage() {
                 {apptConfirmations && (
                   <p className="text-xs text-teal-700 mt-2">פעיל — תורים שנקבעים פחות מיום מראש מקבלים את השאלה כבר בהודעת האישור.</p>
                 )}
+              </div>
+            </div>
+          </div>
+
+          {/* 2h reminder only for whoever didn't answer the 24h one (1.12.2026, off by default) */}
+          <div className="bg-white rounded-2xl border border-neutral-200 p-6">
+            <div className="flex items-start gap-3">
+              <button
+                onClick={() => { const v = !twoHourNoReply; setTwoHourNoReply(v); patchSettings({ reminder2hOnlyNoReply: v }, "2h"); }}
+                disabled={toggleSaving === "2h"}
+                className={`relative w-10 h-5 rounded-full transition-colors shrink-0 mt-0.5 ${twoHourNoReply ? "bg-teal-500" : "bg-neutral-200"}`}>
+                <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${twoHourNoReply ? "right-0.5" : "left-0.5"}`} />
+              </button>
+              <div className="min-w-0">
+                <h2 className="font-semibold text-neutral-800">תזכורת שעתיים רק למי שלא ענה</h2>
+                <p className="text-xs text-neutral-500 mt-0.5 leading-relaxed">
+                  לקוח שענה לתזכורת של יום לפני לא מקבל עוד תזכורת שעתיים לפני התור. פחות הודעות יוצאות, ומי שלא ענה עדיין מקבל אותה.
+                  עובד רק כשתזכורת השעתיים דולקת.
+                </p>
               </div>
             </div>
           </div>

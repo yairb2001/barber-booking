@@ -73,6 +73,7 @@ import { getBusinessNow, addDaysISO, timeToMinutes, minutesToTime } from "@/lib/
 import { checkCancellationWindow, CANCELLATION_WINDOW_MESSAGE, getShopPhone } from "@/lib/cancellation-policy";
 import { DEMO_BUSINESS_ID } from "@/lib/demo-widget";
 import { unansweredRun, runConfirmsSlot } from "@/lib/agent/pending-confirmation";
+import { isUnofficialLine } from "@/lib/messaging/line";
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 /** The agent's last turn in full, before his own newest messages (already in history): a reply goes out as several
@@ -3421,6 +3422,10 @@ async function runCustomerAgentCore(opts: {
   const asksToConfirm = /(^|\n)(מאשר|מאשרת|לאשר)\?|מה השם המלא שלך\?|Confirm\?/.test(assistantText);
   const works = asksToConfirm ? null : await worksLinkBubble({ biz, conversationId: conversation.id, since: turnStart, named: namedServiceIds }).catch(() => null);
   if (works) bubbles.push(works);
+  // Unofficial line: one WhatsApp message per turn, the bubbles joined by a blank
+  // line. Two or three back-to-back sends per answer tripled our outbound count
+  // (DOMINANT restricted, 1.12.2026).
+  if (isUnofficialLine(biz) && bubbles.length > 1) bubbles.splice(0, bubbles.length, bubbles.join("\n\n"));
 
   for (let i = 0; i < bubbles.length; i++) {
     await prisma.conversationMessage.create({

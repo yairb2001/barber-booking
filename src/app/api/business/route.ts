@@ -4,6 +4,7 @@ import { resolveTheme, previewTheme, THEME_PREVIEW_COOKIE } from "@/lib/themes";
 import { fallbackBusiness } from "@/lib/tenant";
 import { getReferralConfig, getReferralFriendSource, getReferralSources } from "@/lib/referral";
 import { formatCancellationPolicyMessage } from "@/lib/cancellation-policy";
+import { outboundOtpEnabled } from "@/lib/otp-session";
 
 export const dynamic = "force-dynamic";
 
@@ -17,13 +18,13 @@ export async function GET(req: NextRequest) {
         id: true, name: true, slug: true, logoUrl: true, coverImageUrl: true,
         phone: true, address: true, about: true, socialLinks: true,
         settings: true, bookingHorizonDays: true, facebookPixel: true,
-        minCancellationHours: true, cancellationPolicyText: true, activatedAt: true,
+        minCancellationHours: true, cancellationPolicyText: true, activatedAt: true, messagingProvider: true,
       } })
     : businessId
       ? await prisma.business.findUnique({ where: { id: businessId }, select: {
           id: true, name: true, slug: true, logoUrl: true, coverImageUrl: true,
           phone: true, address: true, about: true, socialLinks: true,
-          settings: true, bookingHorizonDays: true, facebookPixel: true, activatedAt: true,
+          settings: true, bookingHorizonDays: true, facebookPixel: true, activatedAt: true, messagingProvider: true,
         } })
       : await fallbackBusiness({
     select: {
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest) {
       facebookPixel: true,
       minCancellationHours: true,
       cancellationPolicyText: true,
-      activatedAt: true,
+      activatedAt: true, messagingProvider: true,
     },
   });
 
@@ -87,6 +88,8 @@ export async function GET(req: NextRequest) {
     activatedAt: undefined,
     // Not activated yet: the booking flow runs in test mode, nothing is saved (14.10.2026).
     testMode: !business.activatedAt,
+    // The old code we WhatsApp to the typed phone; off → the customer sends us the code (1.12.2026).
+    outboundOtp: outboundOtpEnabled(business),
     cancellationPolicyText: undefined, // raw override — resolved message exposed instead
     cancellationPolicyMessage: formatCancellationPolicyMessage(business.minCancellationHours, business.cancellationPolicyText),
     referral,      // resolved referral config (enabled/goal/giftLabel/friendSource)

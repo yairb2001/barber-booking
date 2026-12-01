@@ -11,7 +11,7 @@ import {
   reminderVars,
 } from "@/lib/messaging";
 import { getBusinessNow, addDaysISO, appointmentInstant } from "@/lib/utils";
-import { confirmationsEnabled, withConfirmAsk } from "@/lib/confirmations";
+import { withReminderAsk } from "@/lib/confirmations";
 import { customerManageLink } from "@/lib/customer-link";
 
 export const dynamic = "force-dynamic";
@@ -110,7 +110,7 @@ export async function GET(req: NextRequest) {
         address:      appt.business.address,
         cancelLink:   await customerManageLink(appt.businessId, appt.customer.phone, appt.business.slug),
       }));
-      if (confirmationsEnabled(appt.business.settings) && !appt.confirmedAt) body = withConfirmAsk(body);
+      body = withReminderAsk(body, appt.business, appt.confirmedAt);
 
       // Fire exactly 24h before the appointment instant.
       const scheduledFor = new Date(appointmentInstant(appt.date, appt.startTime).getTime() - 24 * 60 * 60 * 1000);

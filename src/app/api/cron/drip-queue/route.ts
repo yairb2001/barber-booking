@@ -41,12 +41,13 @@ import { runClosureSweep } from "@/lib/closures/status";
 import { keepAgentCachesWarm } from "@/lib/agent/cache-warm";
 import { phoneKey, sweepReminders } from "@/lib/reminders-sweep";
 import { parseCascadeMeta, startCascadeTurn } from "@/lib/waitlist-cascade";
-import { logToConversationHistory } from "@/lib/waitlist-notify";
+import { logToConversationHistory, waitlistEntryLive } from "@/lib/waitlist-notify";
 import { runPostVisitAutomations } from "@/lib/automations/post-visit";
 import { runRhythmNudge } from "@/lib/automations/rhythm-nudge";
 import { tickAutomations, scanTimeTriggers } from "@/lib/crm/automations";
 import { remindUpcomingCalls } from "@/lib/crm/notify";
 import { getDayOfWeekISO } from "@/lib/utils";
+import { twoHourOnlyIfNoReply, answered24hReminder } from "@/lib/confirmations";
 
 // "הגיע הזמן לתור" — once a day inside the 10:00–10:59 window (Israel), never
 // on Saturday. Keyed by date so a warm instance runs it once; a second
@@ -317,6 +318,11 @@ export async function GET(req: NextRequest) {
     for (const a of appts) apptById.set(a.id, a);
   }
 
+  const settingsCache = new Map<string, string | null>();
+  const settingsOf = async (businessId: string) => {
+    if (!settingsCache.has(businessId)) settingsCache.set(businessId, (await prisma.business.findUnique({ where: { id: businessId }, select: { settings: true } }))?.settings ?? null);
+    return settingsCache.get(businessId) ?? null;
+  };
   let skipped = 0;
   const staleApptIds: string[] = [];
   const toDeliver: typeof claimed = [];
@@ -341,10 +347,24 @@ export async function GET(req: NextRequest) {
         skipped++;
         continue;
       }
+      // Opt-in: the 2h reminder only for whoever didn't answer the 24h one
+      // (an answer means he is in the conversation already).
+      if (row.kind === "reminder_2h" && twoHourOnlyIfNoReply(await settingsOf(row.businessId))
+          && await answered24hReminder(row.businessId, row.appointmentId, appt.customer.phone)) {
+        await prisma.messageLog.update({ where: { id: row.id }, data: { status: "skipped", error: "answered_24h_reminder" } });
+        skipped++;
+        continue;
+      }
     }
     // Waitlist in turns: this person's turn only starts if the slot is still
     // free — then the hold moves to him; otherwise nobody else is messaged.
     const step = row.kind === "waitlist_notify" ? parseCascadeMeta(row.meta) : null;
+    const entry = step ? await prisma.waitlist.findUnique({ where: { id: step.entryId }, select: { id: true, businessId: true, customerId: true, createdAt: true, notifiedAt: true, status: true } }) : null;
+    if (step && (!entry || entry.status !== "waiting" || !(await waitlistEntryLive(entry)))) {
+      await prisma.messageLog.update({ where: { id: row.id }, data: { status: "skipped", error: "waitlist_not_waiting" } });
+      skipped++;
+      continue;
+    }
     if (step) {
       const ok = await startCascadeTurn(step).catch(() => false);
       if (!ok) {

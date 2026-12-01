@@ -42,6 +42,7 @@ import { getBusinessNow } from "@/lib/utils";
 import { pushToOwner } from "@/lib/native/push";
 import { pushChatEvent, customerStaffFor } from "@/lib/native/chat-push";
 import { takeAgentTurn } from "@/lib/agent/agent-turn";
+import { handleVerificationMessage } from "@/lib/wa-verify";
 import { isTester, runTesterTurn } from "@/lib/agent/test-mode";
 import { sendMessage } from "@/lib/messaging";
 import { bookConfirmWhileHandedOver } from "@/lib/agent/confirm-while-handed-over";
@@ -520,6 +521,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // so it never reaches the booking agent. (The message itself is already in the
   // inbox; only the agent run is skipped.)
   try {
+    // A code the customer sends from the website (src/lib/wa-verify.ts): it
+    // verifies the phone and books, and answers. Never also an agent turn.
+    if (!isNonText && await handleVerificationMessage(biz.id, phone, text)) {
+      return NextResponse.json({ ok: true, handled: "wa_verify" });
+    }
     // Exact "הסר" opt-out — deterministic, ahead of everything else (including
     // the escalation check below) so it works even mid-handoff to a human.
     if (await handleOptOutKeywordReply(biz, phone, text, conv.id)) {

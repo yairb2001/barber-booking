@@ -8,7 +8,8 @@ import { parseYesNo } from "@/lib/agent/appointment-swap";
 import { computeDayAvailability } from "@/lib/agent/availability";
 import { pushToStaff, pushToOwner } from "@/lib/native/push";
 import { notifyOwnerWeb, notifyStaffWeb } from "@/lib/native/web-push";
-import { timeToMinutes, minutesToTime } from "@/lib/utils";
+import { timeToMinutes, minutesToTime, getBusinessNow } from "@/lib/utils";
+import { phoneVariants } from "@/lib/messaging/phone";
 import { cascadeSettings, newHoldToken, cascadeSlotLink, startCascadeTurn, type CascadeStep } from "@/lib/waitlist-cascade";
 
 // How long after pinging an implicit-waitlist customer ("a slot opened up,
@@ -52,6 +53,44 @@ export async function logToConversationHistory(businessId: string, phone: string
   } catch (err) {
     console.error("[waitlist-notify] failed to log to conversation history", err);
   }
+}
+
+// ── Is he still waiting? (DOMINANT complaint, 1.12.2026) ─────────────────────
+// A customer booked another day, answered "already have one" twice, and still
+// got four "a slot opened" messages that day. Before any waitlist message:
+//   • booked any appointment since joining the list → the entry is done (expired);
+//   • wrote to us after our last waitlist message without booking → done too
+//     (taking the slot is a booking, so anything else means "no thanks");
+//   • already had a waitlist message today → not again today.
+
+/** Expire the entry when he no longer waits; false also when he already heard from the list today. */
+export async function waitlistEntryLive(entry: { id: string; businessId: string; customerId: string; createdAt: Date; notifiedAt: Date | null }): Promise<boolean> {
+  const customer = await prisma.customer.findUnique({ where: { id: entry.customerId }, select: { phone: true } });
+  const phones = customer ? phoneVariants(customer.phone) : [];
+  const [bookedSince, wroteAfter] = await Promise.all([
+    prisma.appointment.findFirst({ where: { businessId: entry.businessId, customerId: entry.customerId, createdAt: { gt: entry.createdAt }, status: { in: ["pending", "confirmed"] } }, select: { id: true } }),
+    entry.notifiedAt && phones.length
+      ? prisma.conversationMessage.findFirst({ where: { role: "user", createdAt: { gt: entry.notifiedAt }, conversation: { businessId: entry.businessId, phone: { in: phones } } }, select: { id: true } })
+      : null,
+  ]);
+  if (bookedSince || wroteAfter) {
+    await prisma.waitlist.updateMany({ where: { id: entry.id, status: "waiting" }, data: { status: "expired" } });
+    return false;
+  }
+  if (!phones.length) return true;
+  const dayStart = new Date(`${getBusinessNow().date}T00:00:00+02:00`); // Israel midnight (winter; a summer hour early is harmless)
+  const today = await prisma.messageLog.findFirst({
+    where: { businessId: entry.businessId, customerPhone: { in: phones }, kind: "waitlist_notify", createdAt: { gte: dayStart }, status: { notIn: ["failed", "skipped"] } },
+    select: { id: true },
+  });
+  return !today;
+}
+
+/** Waiting rows for a day that has passed (every business). */
+export async function expirePastWaitlist(): Promise<number> {
+  const today = new Date(getBusinessNow().date + "T00:00:00.000Z");
+  const r = await prisma.waitlist.updateMany({ where: { status: "waiting", date: { lt: today } }, data: { status: "expired" } });
+  return r.count;
 }
 
 // ── Time preference helpers ───────────────────────────────────────────────────
@@ -245,6 +284,7 @@ async function triggerWaitlist(opts: {
 
   for (const entry of entries) {
     const pref = entry.preferredTimeOfDay || "any";
+    if (!(await waitlistEntryLive(entry))) continue;
 
     // For cancellations: only notify if the cancelled slot matches their preference
     if (triggerType === "cancellation" && startTime) {

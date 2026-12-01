@@ -19,7 +19,7 @@ import {
   DEFAULT_24H_TEMPLATE, DEFAULT_24H_NEW_TEMPLATE, DEFAULT_24H_RETURNING_TEMPLATE, DEFAULT_2H_TEMPLATE,
 } from "@/lib/messaging";
 import { appointmentInstant } from "@/lib/utils";
-import { confirmationsEnabled, withConfirmAsk } from "@/lib/confirmations";
+import { withReminderAsk } from "@/lib/confirmations";
 import { customerManageLink } from "@/lib/customer-link";
 
 const CANCELLED = ["cancelled_by_customer", "cancelled_by_staff", "no_show"];
@@ -74,7 +74,6 @@ export async function sweepReminders(now = new Date(), opts: { appointmentIds?: 
     if (!hasFeature(appt.business.features, "reminders")) continue;
     const start = appointmentInstant(appt.date, appt.startTime).getTime();
     if (start <= now.getTime()) continue;
-    const askConfirm = confirmationsEnabled(appt.business.settings) && !appt.confirmedAt;
     const dateLabel = appt.date.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
     const vars = reminderVars({
       customerName: appt.customer.name, businessName: appt.business.name, staffName: appt.staff.name,
@@ -92,8 +91,7 @@ export async function sweepReminders(now = new Date(), opts: { appointmentIds?: 
         const template = priorVisits === 0 ? (appt.business.reminder24hNewTemplate || DEFAULT_24H_NEW_TEMPLATE)
           : priorVisits === 1 ? (appt.business.reminder24hReturningTemplate || DEFAULT_24H_RETURNING_TEMPLATE)
           : (appt.business.reminder24hTemplate || DEFAULT_24H_TEMPLATE);
-        let body = applyTemplate(template, vars);
-        if (askConfirm) body = withConfirmAsk(body);
+        const body = withReminderAsk(applyTemplate(template, vars), appt.business, appt.confirmedAt);
         await enqueueMessage({ businessId: appt.businessId, appointmentId: appt.id, customerPhone: appt.customer.phone, kind: "reminder_24h", body, scheduledFor: new Date(Math.max(sendAt, now.getTime())) });
         has.add(`${appt.id}:reminder_24h`);
         enqueued24++;
