@@ -56,11 +56,10 @@ const ok = (name: string, fn: () => unknown | Promise<unknown>) =>
   });
 
   await ok("webhook: handshake and signature", async () => {
-    process.env.META_VERIFY_TOKEN = "vt";
     process.env.META_APP_SECRET = "secret";
     const { GET, POST } = await import("../src/app/api/webhook/meta/route");
     const { NextRequest } = await import("next/server");
-    const hs = await GET(new NextRequest("http://x/api/webhook/meta?hub.mode=subscribe&hub.verify_token=vt&hub.challenge=42"));
+    const hs = await GET(new NextRequest("http://x/api/webhook/meta?hub.mode=subscribe&hub.verify_token=chator-official-wa&hub.challenge=42"));
     assert.equal(await hs.text(), "42");
     assert.equal((await GET(new NextRequest("http://x/api/webhook/meta?hub.mode=subscribe&hub.verify_token=no&hub.challenge=42"))).status, 403);
     const body = JSON.stringify({ entry: [] });

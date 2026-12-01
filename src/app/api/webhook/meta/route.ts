@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { POST as sharedWebhook } from "@/app/api/webhook/whatsapp/route";
-import { metaMediaDataUrl } from "@/lib/messaging/meta-cloud";
+import { META_VERIFY_TOKEN, metaMediaDataUrl } from "@/lib/messaging/meta-cloud";
 import { upsertStatus } from "@/lib/messaging/meta-templates";
 
 export const dynamic = "force-dynamic";
@@ -22,15 +22,14 @@ export const maxDuration = 60;
  *   business for the admin screen.
  *
  * Auth: X-Hub-Signature-256 = HMAC-SHA256(raw body, META_APP_SECRET).
- * Subscribe handshake: GET with hub.verify_token = META_VERIFY_TOKEN.
+ * Subscribe handshake: GET with hub.verify_token = META_VERIFY_TOKEN (meta-cloud.ts).
  */
 
 type Obj = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
-  const want = process.env.META_VERIFY_TOKEN;
-  if (want && q.get("hub.mode") === "subscribe" && q.get("hub.verify_token") === want) {
+  if (q.get("hub.mode") === "subscribe" && q.get("hub.verify_token") === META_VERIFY_TOKEN) {
     return new NextResponse(q.get("hub.challenge") ?? "", { status: 200 });
   }
   return NextResponse.json({ error: "forbidden" }, { status: 403 });

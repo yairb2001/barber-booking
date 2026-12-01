@@ -21,6 +21,12 @@ import { normalizeIsraeliPhone } from "./phone";
 const VERSION = process.env.META_GRAPH_VERSION || "v27.0";
 export const GRAPH = `https://graph.facebook.com/${VERSION}`;
 
+/** Chator's Meta app and its Embedded Signup configuration (public ids, set up 1.12.2026).
+ *  The webhook verify token only answers Meta's handshake; POSTs are checked with META_APP_SECRET. */
+export const META_APP_ID = process.env.META_APP_ID || "1516706983599739";
+export const META_CONFIG_ID = process.env.META_CONFIG_ID || "1835843837713684";
+export const META_VERIFY_TOKEN = process.env.META_VERIFY_TOKEN || "chator-official-wa";
+
 export type MetaCreds = { phoneNumberId: string; wabaId: string | null; token: string };
 
 /** The business's Meta credentials, or null when it is not connected. */

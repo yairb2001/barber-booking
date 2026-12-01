@@ -5,6 +5,7 @@ import { isPlatformStaff } from "@/lib/super-admin";
 import { TEMPLATES, TEMPLATE_LANGUAGE, submitMissingTemplates, syncTemplates } from "@/lib/messaging/meta-templates";
 import { USD_ILS } from "@/lib/fx";
 import { EvolutionProvider } from "@/lib/messaging/evolution";
+import { META_APP_ID, META_CONFIG_ID } from "@/lib/messaging/meta-cloud";
 import { connectFromSignup, costLastDays, refreshHealth } from "@/lib/messaging/meta-account";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
   const byName = new Map(rows.map(r => [r.name, r]));
 
   return NextResponse.json({
-    signup: { appId: process.env.META_APP_ID ?? null, configId: process.env.META_CONFIG_ID ?? null },
+    signup: { appId: META_APP_ID, configId: process.env.META_APP_SECRET ? META_CONFIG_ID : null },
     canManage: await isPlatformStaff(req),
     official: biz.messagingProvider === "meta_cloud",
     connected,

@@ -5,7 +5,7 @@
  */
 import { createHmac } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { GRAPH, graph, metaCreds } from "./meta-cloud";
+import { GRAPH, META_APP_ID, graph, metaCreds } from "./meta-cloud";
 
 /** The 6-digit two-step PIN for a number: derived, so it never has to be stored. */
 const pinFor = (phoneNumberId: string) =>
@@ -18,7 +18,7 @@ const pinFor = (phoneNumberId: string) =>
  * Fills the meta* fields only; messagingProvider stays as it was.
  */
 export async function connectFromSignup(businessId: string, p: { code: string; wabaId: string; phoneNumberId: string; onBizApp: boolean }): Promise<{ ok: boolean; error?: string }> {
-  const appId = process.env.META_APP_ID, secret = process.env.META_APP_SECRET;
+  const appId = META_APP_ID, secret = process.env.META_APP_SECRET;
   if (!appId || !secret) return { ok: false, error: "meta_app_not_configured" };
   const ex = await fetch(`${GRAPH}/oauth/access_token?${new URLSearchParams({ client_id: appId, client_secret: secret, code: p.code })}`, { cache: "no-store" })
     .then(r => r.json() as Promise<{ access_token?: string; error?: { message?: string } }>)

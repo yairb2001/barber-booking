@@ -173,7 +173,7 @@ export default function OfficialWhatsAppPage() {
                   {busy === "connect" ? "מחבר..." : "חיבור עם מטא"}
                 </button>
                 {(!data.signup.appId || !data.signup.configId) && (
-                  <p className="text-xs text-neutral-400">הכפתור יפעל אחרי שאפליקציית המטא של צ&apos;אטור תיפתח.</p>
+                  <p className="text-xs text-neutral-400">הכפתור יפעל אחרי שהסוד של אפליקציית המטא יודבק בשרת.</p>
                 )}
               </div>
             )}
