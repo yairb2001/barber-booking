@@ -12,7 +12,7 @@ import NotificationsBell from "./NotificationsBell";
 import ClosureWizard from "./ClosureWizard";
 import ClosureCard from "./ClosureCard";
 import { useVocab } from "@/components/VocabProvider";
-import { History, Phone, MessageCircle, Pencil, X, Lock, Coffee, ChevronRight, ChevronLeft, Plus, Zap, Search, Clock, Eye, RefreshCw, Settings2, Star, TriangleAlert, Check, Scissors, Smartphone, MoreHorizontal, UsersRound, Repeat, Pin, Camera, ShoppingBag, HandCoins, ArrowLeftRight, Timer } from "lucide-react";
+import { History, Phone, MessageCircle, Pencil, X, Lock, Coffee, ChevronRight, ChevronLeft, Plus, Zap, Search, Clock, Eye, EyeOff, RefreshCw, Settings2, Star, TriangleAlert, Check, Scissors, Smartphone, MoreHorizontal, UsersRound, Repeat, Pin, Camera, ShoppingBag, HandCoins, ArrowLeftRight, Timer } from "lucide-react";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const DEFAULT_HOUR_HEIGHT = 64;
@@ -128,24 +128,6 @@ function shortStaffName(name: string, all: { name: string }[]): string {
   const [first, ...rest] = name.trim().split(/\s+/);
   const clash = all.filter(s => s.name.trim().split(/\s+/)[0] === first).length > 1;
   return clash && rest.length ? `${first} ${rest[rest.length - 1][0]}׳` : first;
-}
-
-// "See-no-evil" monkey in the Lucide line style (Yair, 1.12.2026: "תעשה אייקון קוף"):
-// two ears, a round head, a muzzle, and two hands with fingers over the eyes.
-function MonkeyHideIcon({ size = 16, className = "" }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}
-      strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-      <circle cx="3.9" cy="10.6" r="2" />
-      <circle cx="20.1" cy="10.6" r="2" />
-      <circle cx="12" cy="11.8" r="7.6" fill="#fff" />
-      <ellipse cx="12" cy="16" rx="3.4" ry="2.3" />
-      <path d="M10.9 15.6h.01M13.1 15.6h.01" />
-      <path d="M5.2 13V10.6a2.9 2.9 0 0 1 5.8 0V13z" fill="#fff" />
-      <path d="M13 13V10.6a2.9 2.9 0 0 1 5.8 0V13z" fill="#fff" />
-      <path d="M7.2 8.4v4.4M9.1 8.4v4.4M14.9 8.4v4.4M16.8 8.4v4.4" strokeWidth={1.2} />
-    </svg>
-  );
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -3405,12 +3387,11 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         {hideApptsOn && (apptStarted || isHidden) && (
           <div className="px-4 py-2 border-b border-neutral-100">
             {/* Hide from the calendar (owner, 15.10.2026), at the bottom of "עוד פעולות" (Yair, 1.12.2026):
-                the see-no-evil monkey hides, the eye (amber) brings it back. */}
+                a small eye button: crossed eye hides, the eye (amber) brings it back. */}
             <button onClick={toggleHidden} disabled={hiding}
               title={isHidden ? "בטל הסתרה" : "הסתר מהיומן"} aria-label={isHidden ? "בטל הסתרה" : "הסתר מהיומן"}
-              className={`w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border text-[13px] font-medium text-neutral-700 transition disabled:opacity-50 ${isHidden ? "border-amber-300 bg-amber-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
-              {isHidden ? <Eye size={16} strokeWidth={1.75} className="text-amber-700 shrink-0" aria-hidden /> : <MonkeyHideIcon size={18} className="text-teal-700 shrink-0" />}
-              {hiding ? "…" : isHidden ? "בטל הסתרה" : "הסתר מהיומן"}
+              className={`w-10 h-10 flex items-center justify-center rounded-lg border transition disabled:opacity-50 ${isHidden ? "border-amber-300 bg-amber-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
+              {hiding ? "…" : isHidden ? <Eye size={18} className="text-amber-700" aria-hidden /> : <EyeOff size={18} className="text-neutral-700" aria-hidden />}
             </button>
           </div>
         )}
