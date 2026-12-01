@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -92,7 +93,7 @@ export default function BarberStoriesPage() {
       <Link href="/admin/barber-settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות שלי</Link>
       <div className="flex items-start justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900">📸 סטוריז</h1>
+          <h1 className="text-2xl font-bold text-neutral-900">סטוריז</h1>
           <p className="text-neutral-500 text-sm mt-1">תמונות זמניות שמוצגות ללקוחות בדף הבית</p>
         </div>
         <button onClick={() => setShowAdd(true)}
@@ -117,7 +118,7 @@ export default function BarberStoriesPage() {
                     {story.isActive ? "הסתר" : "הפעל"}
                   </button>
                   <button onClick={() => deleteStory(story.id)}
-                    className="text-[10px] px-2 py-1 bg-red-500 text-white rounded">🗑</button>
+                    className="text-[10px] px-2 py-1 bg-red-500 text-white rounded"><Trash2 size={18} strokeWidth={1.75} aria-hidden /></button>
                 </div>
                 {story.caption && (
                   <div className="absolute top-0 inset-x-0 bg-black/40 text-white text-[10px] px-2 py-1 truncate">{story.caption}</div>
@@ -135,7 +136,7 @@ export default function BarberStoriesPage() {
             <label className="flex items-center gap-2 cursor-pointer">
               <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed text-sm font-medium w-full
                 ${storyUploading ? "border-slate-300 text-slate-400" : "border-slate-700 text-slate-700 hover:bg-slate-50"}`}>
-                {storyUploading ? "⏳ מעלה..." : newStoryUrl ? "✓ תמונה הועלתה — ניתן להחליף" : "📷 בחר תמונה"}
+                {storyUploading ? "מעלה..." : newStoryUrl ? "תמונה הועלתה — ניתן להחליף" : "בחר תמונה"}
               </div>
               <input type="file" accept="image/*" className="hidden" disabled={storyUploading}
                 onChange={e => { const f = e.target.files?.[0]; if (f) uploadStoryFile(f); }} />

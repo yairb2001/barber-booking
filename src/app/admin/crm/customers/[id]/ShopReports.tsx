@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useState } from "react";
 import { C, Card, ago, useCrm } from "../../ui";
 import { Detail, parseReport, type Data as ImpData } from "../../reports/ReportDetail";
@@ -40,7 +41,7 @@ function ProblemSheet({ improvementId, onClose, onChanged }: { improvementId: st
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center" style={{ background: "rgba(11,31,33,0.45)" }} onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="הבעיה שדווחה" onClick={e => e.stopPropagation()} dir="rtl"
         className="w-full md:max-w-2xl bg-white rounded-t-3xl md:rounded-3xl p-4 md:p-6 max-h-[92vh] overflow-y-auto flex flex-col gap-3">
-        <div className="flex justify-end"><button type="button" onClick={onClose} aria-label="סגור" className="w-10 h-10 rounded-full" style={{ color: C.muted }}>✕</button></div>
+        <div className="flex justify-end"><button type="button" onClick={onClose} aria-label="סגור" className="w-10 h-10 rounded-full" style={{ color: C.muted }}><X size={18} aria-hidden /></button></div>
         {flash && <p className="m-0 text-sm rounded-xl px-3 py-2" style={{ background: C.mist, color: C.petrol }}>{flash}</p>}
         {!data && <p className="m-0 text-sm" style={{ color: C.muted }}>טוען…</p>}
         {data && !item && <p className="m-0 text-sm" style={{ color: C.muted }}>הבעיה כבר לא פתוחה במסך הדיווחים.</p>}

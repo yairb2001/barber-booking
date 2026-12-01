@@ -2,69 +2,82 @@
 import { BUILD_LABEL } from "@/lib/build-id";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import PlanSummary from "./PlanSummary";
 import { useVocab } from "@/components/VocabProvider";
 import type { Vocab } from "@/lib/vocab";
+import { BarChart3, Bell, Bot, Building2, CalendarDays, ChevronLeft, Clock, DoorOpen, FileText, Gift, LayoutTemplate, Lightbulb, Link2, UserPlus, Megaphone, MessageCircle, Scissors, ShieldCheck, Tag, UserCog, Users, Workflow, type LucideIcon } from "lucide-react";
 
-type Card = { href: string; icon: string; title: string; desc: string };
-type Group = { label: string; icon: string; tint: string; cards: Card[] };
+type Card = { href: string; icon: LucideIcon; title: string; desc: string };
+type Group = { label: string; cards: Card[] };
 
 // Four groups, rendered as four open panels — the categories are visible as
 // containers, but every setting is still one click away (no drill-down level).
 // A function of the vocabulary so a nail studio reads "מניקוריסטיות", not "ספרים".
-const groupsFor = (v: Vocab): Group[] => [
+const groupsFor = (v: Vocab, referralOn: boolean): Group[] => [
+  // The AI agent moved here from the side menu (Yair, 1.12.2026), first because it is the most used.
+  {
+    label: "סוכן AI",
+    cards: [
+      { href: "/admin/agent", icon: Bot, title: "הסוכן בוואטסאפ", desc: "איך הוא עונה, מה הוא יודע, כללים ובדיקה" },
+      { href: "/admin/settings/automations", icon: Workflow, title: "אוטומציות", desc: "החזרת לקוחות וקידום אחרי ביקור" },
+    ],
+  },
   {
     label: "זהות העסק",
-    icon: "🏢",
-    tint: "bg-teal-50 text-teal-700 border-teal-100",
     cards: [
-      { href: "/admin/settings/storefront", icon: "🖼️", title: "עיצוב דף הבית", desc: "סטוריז, מוצרים, עדכונים, גלריה ובועת וואטסאפ" },
-      { href: "/admin/settings/business", icon: "🏢", title: "פרטי עסק", desc: "שם, פרטי קשר, תמונות וערכת עיצוב" },
-      { href: "/admin/settings/social", icon: "🔗", title: "רשתות חברתיות", desc: "וואטסאפ, אינסטגרם, פייסבוק, ווייז" },
-      { href: "/admin/settings/access", icon: "🔐", title: "גישה ואבטחה", desc: "טלפון כניסה למנהל, החלפת סיסמה" },
-      { href: "/admin/settings/notifications", icon: "🔔", title: "התראות", desc: "מי מקבל התראה, ועל אילו אירועים" },
-      { href: "/admin/settings/reports", icon: "📊", title: "דוחות", desc: "סיכום יומי, שבועי וחודשי — אליך ולצוות" },
+      { href: "/admin/settings/storefront", icon: LayoutTemplate, title: "עיצוב דף הבית", desc: "סטוריז, מוצרים, עדכונים, גלריה ובועת וואטסאפ" },
+      { href: "/admin/settings/business", icon: Building2, title: "פרטי עסק", desc: "שם, פרטי קשר, תמונות וערכת עיצוב" },
+      { href: "/admin/settings/social", icon: Link2, title: "רשתות חברתיות", desc: "וואטסאפ, אינסטגרם, פייסבוק, ווייז" },
+      { href: "/admin/settings/access", icon: ShieldCheck, title: "גישה ואבטחה", desc: "טלפון כניסה למנהל, החלפת סיסמה" },
+      { href: "/admin/settings/notifications", icon: Bell, title: "התראות", desc: "מי מקבל התראה, ועל אילו אירועים" },
+      { href: "/admin/settings/reports", icon: BarChart3, title: "דוחות", desc: "סיכום יומי, שבועי וחודשי — אליך ולצוות" },
     ],
   },
   {
     label: "יומן וצוות",
-    icon: "📅",
-    tint: "bg-indigo-50 text-indigo-700 border-indigo-100",
     cards: [
-      { href: "/admin/settings/calendar", icon: "📅", title: "יומן ותורים", desc: "טווח הזמנה, זמן מראש, שעות תצוגה ומדיניות ביטולים" },
-      { href: "/admin/settings/notices", icon: "📢", title: "הודעה חשובה ללקוחות", desc: `פופ-אפ בקביעת תור: הודעה כללית והודעה לכל ${v.staff}` },
-      { href: "/admin/settings/hours", icon: "🗓️", title: "שעות עבודה", desc: `לוח שעות והפסקות לכל ${v.staff}` },
-      { href: "/admin/settings/permissions", icon: "👥", title: `הרשאות ${v.staffPlural}`, desc: `מה ${v.staffPlural} ${v.staffFem ? "יכולות" : "יכולים"} לראות ולעשות` },
-      { href: "/admin/staff", icon: "✂️", title: v.staffPlural, desc: "ניהול צוות, גישה ופרופילים" },
-      { href: "/admin/services", icon: v.emoji, title: "שירותים", desc: "קטלוג השירותים — שם, מחיר, משך" },
-      ...(v.type !== "barber_men" ? [{ href: "/admin/settings/rooms", icon: "🚪", title: "חדרים", desc: "באיזה חדר נעשה כל טיפול (פנימי)" }] : []),
-      ...(v.type !== "barber_men" ? [{ href: "/admin/settings/classes", icon: "🧘", title: "שיעורים קבוצתיים", desc: "שיעורים עם מקומות ומערכת שעות" }] : []),
+      { href: "/admin/settings/calendar", icon: CalendarDays, title: "יומן ותורים", desc: "טווח הזמנה, זמן מראש, שעות תצוגה ומדיניות ביטולים" },
+      { href: "/admin/settings/notices", icon: Megaphone, title: "הודעה חשובה ללקוחות", desc: `פופ-אפ בקביעת תור: הודעה כללית והודעה לכל ${v.staff}` },
+      { href: "/admin/settings/hours", icon: Clock, title: "שעות עבודה", desc: `לוח שעות והפסקות לכל ${v.staff}` },
+      { href: "/admin/settings/permissions", icon: UserCog, title: `הרשאות ${v.staffPlural}`, desc: `מה ${v.staffPlural} ${v.staffFem ? "יכולות" : "יכולים"} לראות ולעשות` },
+      { href: "/admin/staff", icon: Scissors, title: v.staffPlural, desc: "ניהול צוות, גישה ופרופילים" },
+      { href: "/admin/services", icon: Tag, title: "שירותים", desc: "קטלוג השירותים — שם, מחיר, משך" },
+      ...(v.type !== "barber_men" ? [{ href: "/admin/settings/rooms", icon: DoorOpen, title: "חדרים", desc: "באיזה חדר נעשה כל טיפול (פנימי)" }] : []),
+      ...(v.type !== "barber_men" ? [{ href: "/admin/settings/classes", icon: Users, title: "שיעורים קבוצתיים", desc: "שיעורים עם מקומות ומערכת שעות" }] : []),
     ],
   },
   {
     label: "תקשורת עם לקוחות",
-    icon: "💬",
-    tint: "bg-emerald-50 text-emerald-700 border-emerald-100",
     cards: [
-      { href: "/admin/settings/whatsapp", icon: "💬", title: "וואטסאפ", desc: "חיבור, הודעת פתיחה, שיחות ובדיקה" },
-      { href: "/admin/templates", icon: "💌", title: "תבניות הודעות", desc: "כל נוסחי ההודעות ללקוחות" },
-      { href: "/admin/agent", icon: "🧠", title: "סוכן AI", desc: "התנהגות הבוט שעונה בוואטסאפ" },
-      { href: "/admin/settings/automations", icon: "🤖", title: "אוטומציות", desc: "החזרת לקוחות וקידום אחרי ביקור" },
+      { href: "/admin/settings/whatsapp", icon: MessageCircle, title: "וואטסאפ", desc: "חיבור, הודעת פתיחה, שיחות ובדיקה" },
+      { href: "/admin/templates", icon: FileText, title: "תבניות הודעות", desc: "כל נוסחי ההודעות ללקוחות" },
     ],
   },
   {
     label: "שיווק",
-    icon: "🎁",
-    tint: "bg-amber-50 text-amber-700 border-amber-100",
     cards: [
-      { href: "/admin/settings/marketing", icon: "🎁", title: "שיווק והפניות", desc: "חבר מביא חבר, מקורות הגעה, פיקסל פייסבוק" },
+      ...(referralOn ? [{ href: "/admin/referrals", icon: UserPlus, title: "חבר מביא חבר", desc: "מי הביא את מי, ומי זכה במתנה" }] : []),
+      { href: "/admin/settings/marketing", icon: Gift, title: "שיווק והפניות", desc: "הגדרות חבר מביא חבר, מקורות הגעה, פיקסל פייסבוק" },
+    ],
+  },
+  // Out of the side menu (Yair, 1.12.2026), still here so every business can write to Chator.
+  {
+    label: "צ'אטור",
+    cards: [
+      { href: "/admin/requests", icon: Lightbulb, title: "בקשות ושיפורים", desc: "מה חסר לך או מה היית רוצה לשנות" },
     ],
   },
 ];
 
 export default function SettingsHubPage() {
   const v = useVocab();
-  const GROUPS = groupsFor(v);
+  // The referral card shows only while the program is on (as the side-menu item did).
+  const [referralOn, setReferralOn] = useState(false);
+  useEffect(() => {
+    fetch("/api/admin/me").then(r => (r.ok ? r.json() : null)).then(me => setReferralOn(!!me?.referralProgramEnabled)).catch(() => {});
+  }, []);
+  const GROUPS = groupsFor(v, referralOn);
   return (
     <div className="p-6 sm:p-8 overflow-auto h-full">
       <div className="mb-6">
@@ -74,39 +87,21 @@ export default function SettingsHubPage() {
 
       <PlanSummary />
 
-      {/* Requests to Chator (15.10.2026): what is missing or should change. */}
-      <Link href="/admin/requests" className="max-w-4xl mb-4 flex items-center gap-3 rounded-2xl border border-teal-100 bg-teal-50 px-4 py-3 hover:bg-teal-100/60 transition">
-        <span className="text-xl">💡</span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-sm font-semibold text-teal-900">בקשות ושיפורים</span>
-          <span className="block text-xs text-teal-800">מה חסר לך או מה היית רוצה לשנות? כתוב או הקלט, אנחנו עוברים על הכל כל יום.</span>
-        </span>
-        <span className="text-teal-700 text-sm">←</span>
-      </Link>
-
-      <div className="max-w-4xl space-y-4">
+      {/* Each group is a labeled white list of rows (the Kito line, 1.12.2026): icon, title, one line, chevron. */}
+      <div className="max-w-3xl space-y-6">
         {GROUPS.map(group => (
-          <section key={group.label} className="bg-white border border-neutral-200 rounded-2xl overflow-hidden">
-            {/* Group header */}
-            <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-neutral-100">
-              <span className={`w-8 h-8 rounded-xl border flex items-center justify-center text-base shrink-0 ${group.tint}`}>
-                {group.icon}
-              </span>
-              <h2 className="font-semibold text-neutral-800">{group.label}</h2>
-              <span className="text-xs text-neutral-300 mr-auto">{group.cards.length}</span>
-            </div>
-
-            {/* Cards inside the group */}
-            <div className="grid sm:grid-cols-2 gap-2 p-3">
+          <section key={group.label}>
+            <h2 className="text-[13px] font-semibold text-neutral-500 px-1 mb-2">{group.label}</h2>
+            <div className="grid sm:grid-cols-2 gap-px bg-neutral-100 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(10,22,51,.06),0_6px_20px_rgba(10,22,51,.06)]">
               {group.cards.map(c => (
                 <Link key={c.href} href={c.href}
-                  className="flex items-start gap-3 rounded-xl px-3.5 py-3 bg-neutral-50/70 border border-transparent hover:bg-white hover:border-teal-200 hover:shadow-sm transition group">
-                  <span className="text-xl shrink-0 mt-0.5">{c.icon}</span>
+                  className="flex items-center gap-3 bg-white px-4 py-3.5 min-h-[64px] hover:bg-neutral-50 transition group">
+                  <span className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0"><c.icon size={18} strokeWidth={1.75} aria-hidden /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-neutral-800">{c.title}</p>
-                    <p className="text-xs text-neutral-400 mt-0.5 leading-relaxed">{c.desc}</p>
+                    <p className="text-[15px] font-semibold text-neutral-900">{c.title}</p>
+                    <p className="text-[13px] text-neutral-500 mt-0.5 leading-snug">{c.desc}</p>
                   </div>
-                  <span className="text-neutral-300 group-hover:text-teal-500 transition text-sm mt-0.5">‹</span>
+                  <ChevronLeft size={18} className="text-neutral-300 group-hover:text-neutral-500 transition shrink-0" aria-hidden />
                 </Link>
               ))}
             </div>

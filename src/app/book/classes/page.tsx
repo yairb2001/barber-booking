@@ -59,7 +59,7 @@ export default function ClassesPage() {
     const r = await fetch(apiWithSlug("/api/classes/book", slug), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: open.id, customerName: n, customerPhone: p, otpToken: token }) }).catch(() => null);
     const d = await r?.json().catch(() => ({}));
     if (!r?.ok) { setError(d?.error || "ההרשמה נכשלה"); return r?.status !== 401 && r?.status !== 400; }
-    setResult(d.status === "waitlist" ? `השיעור מלא, נכנסת לרשימת ההמתנה (מקום ${d.position ?? 1}). אם יתפנה מקום, נרשום אותך ונשלח הודעה בוואטסאפ.` : d.test ? "מצב בדיקה: ההרשמה לא נשמרה." : "נרשמת ✓ אישור נשלח בוואטסאפ.");
+    setResult(d.status === "waitlist" ? `השיעור מלא, נכנסת לרשימת ההמתנה (מקום ${d.position ?? 1}). אם יתפנה מקום, נרשום אותך ונשלח הודעה בוואטסאפ.` : d.test ? "מצב בדיקה: ההרשמה לא נשמרה." : "נרשמת אישור נשלח בוואטסאפ.");
     setStep("done");
     void load();
     return true;

@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, CircleHelp, Lock, TriangleAlert, X } from "lucide-react";
 import { dayDistance } from "@/lib/day-distance";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -334,7 +335,7 @@ export default function MyAppointmentsPage() {
       {!loading && !error && name && (
         <div className="px-4 pt-4 pb-1">
           <p className="text-[17px] font-bold leading-tight" style={{ color: "var(--text-pri)" }}>
-            היי {name} 👋
+            היי {name}
           </p>
           <p className="text-[12px] leading-tight mt-0.5" style={{ color: "var(--text-muted)" }}>
             {upcoming.length > 0
@@ -348,7 +349,7 @@ export default function MyAppointmentsPage() {
       {/* ── Cancellation policy note ── */}
       {!loading && !error && policyMessage && upcoming.length > 0 && (
         <div className="mx-4 mt-2 px-3.5 py-3 rounded-xl border border-amber-200 bg-amber-50 flex items-start gap-2">
-          <span className="text-base leading-none">⚠️</span>
+          <span className="text-base leading-none"><TriangleAlert size={18} strokeWidth={1.75} aria-hidden /></span>
           <p className="text-[12px] font-semibold leading-relaxed text-amber-900">{policyMessage}</p>
         </div>
       )}
@@ -366,7 +367,7 @@ export default function MyAppointmentsPage() {
       {!loading && error === "not-signed-in" && (
         <div className="px-6 pt-16">
           <div className="text-center mb-6">
-            <div className="text-5xl mb-4">🔒</div>
+            <div className="text-5xl mb-4"><Lock size={18} strokeWidth={1.75} aria-hidden /></div>
             <p className="text-[16px] font-bold mb-1" style={{ color: "var(--text-pri)" }}>
               {loginStep === "phone" ? "כניסה לתורים שלך" : g("הזן את קוד האימות", "הזיני את קוד האימות")}
             </p>
@@ -429,7 +430,7 @@ export default function MyAppointmentsPage() {
                   onClick={() => { setLoginStep("phone"); setLoginCode(""); setLoginError(""); }}
                   className="w-full mt-3 text-[12px] font-semibold"
                   style={{ color: "var(--text-muted)" }}>
-                  ← שינוי מספר טלפון
+                  שינוי מספר טלפון
                 </button>
               </>
             )}
@@ -447,7 +448,7 @@ export default function MyAppointmentsPage() {
       {/* ── Load failed ── */}
       {!loading && error === "load-failed" && (
         <div className="px-6 pt-20 text-center">
-          <div className="text-5xl mb-4">😕</div>
+          <div className="text-5xl mb-4"><CircleHelp size={18} strokeWidth={1.75} aria-hidden /></div>
           <p className="text-[15px] font-semibold mb-4" style={{ color: "var(--text-pri)" }}>
             לא הצלחנו לטעון את התורים
           </p>
@@ -525,7 +526,7 @@ export default function MyAppointmentsPage() {
                       <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--divider)" }}>
                         <div className="flex items-center justify-between mb-2">
                           <p className="text-[12px] font-semibold" style={{ color: "var(--text-pri)" }}>לאיזה יום להזיז?</p>
-                          <button onClick={() => setMoveId(null)} className="text-[12px]" style={{ color: "var(--text-muted)" }}>✕</button>
+                          <button onClick={() => setMoveId(null)} className="text-[12px]" style={{ color: "var(--text-muted)" }} aria-label="סגירה"><X size={16} aria-hidden /></button>
                         </div>
                         {/* Next 3 weeks — only days with an open slot are tappable */}
                         <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
@@ -565,7 +566,7 @@ export default function MyAppointmentsPage() {
                     ) : (
                       <div className="mt-3 pt-3 flex items-center justify-between" style={{ borderTop: "1px solid var(--divider)" }}>
                         {moveDone === a.id ? (
-                          <span className="text-[12px] font-semibold" style={{ color: "#059669" }}>✓ התור הוזז</span>
+                          <span className="text-[12px] font-semibold" style={{ color: "#059669" }}>התור הוזז</span>
                         ) : <span />}
                         <div className="flex gap-1">
                           <button
@@ -589,7 +590,7 @@ export default function MyAppointmentsPage() {
             </div>
           ) : classes.length ? null : (
             <div className="text-center pt-12 pb-6">
-              <div className="text-5xl mb-4">📅</div>
+              <div className="text-5xl mb-4"><CalendarDays size={18} strokeWidth={1.75} aria-hidden /></div>
               <p className="text-[15px] font-semibold mb-1" style={{ color: "var(--text-pri)" }}>
                 אין תורים עתידיים
               </p>

@@ -139,7 +139,7 @@ export default function AgentBehaviorSettings() {
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <label className="text-sm text-neutral-800 font-semibold block">🔗 מצב &quot;קישור קודם&quot; (חיסכון בטוקנים)</label>
+            <label className="text-sm text-neutral-800 font-semibold block">מצב &quot;קישור קודם&quot; (חיסכון בטוקנים)</label>
             <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
               בפנייה ראשונה של לקוח, במקום שהסוכן יענה — נשלחת אליו ברכה קבועה עם קישור לקביעת תור (בלי עלות).
               הסוכן נכנס לפעולה רק אם הלקוח מגיב. אחרי 30 דק&apos; בלי תגובה ובלי תור — נשלחת תזכורת קבועה אחת.
@@ -221,7 +221,7 @@ export default function AgentBehaviorSettings() {
               >
                 שחזר ברירת מחדל
               </button>
-              {lfTextsSaved && <span className="text-[11px] text-green-700 font-semibold">✓ נשמר</span>}
+              {lfTextsSaved && <span className="text-[11px] text-green-700 font-semibold">נשמר</span>}
             </div>
           </div>
         )}
@@ -234,7 +234,7 @@ export default function AgentBehaviorSettings() {
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <label className="text-sm text-neutral-800 font-semibold block">🔑 חיבור לסוכן חיצוני (המנכ&quot;ל)</label>
+            <label className="text-sm text-neutral-800 font-semibold block">חיבור לסוכן חיצוני (המנכ&quot;ל)</label>
             <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
               מפתח שמאפשר לסוכן ה-AI שלך בשרת אחר (למשל בוט טלגרם) לשלוט בעסק דרך API — לראות לוח, לקבוע,
               להזיז ולהחליף תורים, לבטל, לחפש לקוח, ולשלוח דיוור. אותם כלים כמו הסוכן האישי, סמכות מלאה על כל העסק.
@@ -249,7 +249,7 @@ export default function AgentBehaviorSettings() {
         {gatewayToken && (
           <div className="mt-3 pt-3 border-t border-slate-200">
             <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2 leading-relaxed">
-              ⚠️ העתק את המפתח עכשיו ושמור אותו במקום בטוח — לא נוכל להציג אותו שוב. מי שמחזיק בו שולט בעסק.
+              העתק את המפתח עכשיו ושמור אותו במקום בטוח — לא נוכל להציג אותו שוב. מי שמחזיק בו שולט בעסק.
             </p>
             <div className="mt-2 flex items-center gap-2">
               <code dir="ltr" className="flex-1 text-[11px] bg-neutral-900 text-emerald-300 rounded-lg px-2.5 py-2 overflow-x-auto whitespace-nowrap select-all">
@@ -260,7 +260,7 @@ export default function AgentBehaviorSettings() {
                 onClick={copyGatewayToken}
                 className="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[12px] font-semibold transition shrink-0"
               >
-                {gatewayCopied ? "✓ הועתק" : "העתק"}
+                {gatewayCopied ? "הועתק" : "העתק"}
               </button>
             </div>
           </div>

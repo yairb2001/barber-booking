@@ -196,7 +196,7 @@ export default function AdminStoriesPage() {
                 </div>
               ) : (
                 <label className="flex items-center justify-center h-28 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-[15px] font-medium text-slate-700 cursor-pointer hover:bg-slate-100 transition">
-                  {uploading ? "מעלה תמונה..." : "📷 בחירת תמונה מהמכשיר"}
+                  {uploading ? "מעלה תמונה..." : "בחירת תמונה מהמכשיר"}
                   <input type="file" accept="image/*" className="hidden" disabled={uploading}
                     onChange={e => { const f = e.target.files?.[0]; if (f) uploadFile(f); }} />
                 </label>

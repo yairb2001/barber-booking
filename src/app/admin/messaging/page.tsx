@@ -1,4 +1,5 @@
 "use client";
+import { CalendarDays, CircleAlert, CircleCheck, CircleDot, Sparkles, type LucideIcon, Inbox } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 
 import { useState, useEffect } from "react";
@@ -183,7 +184,7 @@ export default function MessagingPage() {
 
       {/* Tabs */}
       <div className="flex gap-1 bg-neutral-100 rounded-xl p-1 mb-5 w-fit">
-        {[{ key: "send", label: "📤 שלח הודעה" }, { key: "history", label: "📋 היסטוריה" }].map(({ key, label }) => (
+        {[{ key: "send", label: "שלח הודעה" }, { key: "history", label: "היסטוריה" }].map(({ key, label }) => (
           <button key={key} onClick={() => setTab(key as "send" | "history")}
             className={`px-4 py-1.5 rounded-lg text-sm font-medium transition ${tab === key ? "bg-white shadow text-neutral-900" : "text-neutral-500"}`}>
             {label}
@@ -198,7 +199,7 @@ export default function MessagingPage() {
           {/* ── 1. Audience ── */}
           {isOwner ? (
             <div className="bg-white rounded-2xl border border-neutral-200 p-5">
-              <h2 className="font-semibold text-neutral-800 mb-3 text-sm">👥 קהל יעד</h2>
+              <h2 className="font-semibold text-neutral-800 mb-3 text-sm">קהל יעד</h2>
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => setStaffId("")}
@@ -209,14 +210,14 @@ export default function MessagingPage() {
                   <button key={s.id}
                     onClick={() => setStaffId(s.id)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${staffId === s.id ? "bg-teal-600 text-white border-teal-700" : "bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300"}`}>
-                    ✂️ {s.name}
+                    {s.name}
                   </button>
                 ))}
               </div>
             </div>
           ) : (
             <div className="bg-teal-50 border border-teal-200 rounded-2xl p-4 text-sm text-teal-700">
-              📢 ההודעות יישלחו ללקוחות שלך בלבד
+              ההודעות יישלחו ללקוחות שלך בלבד
             </div>
           )}
 
@@ -231,7 +232,7 @@ export default function MessagingPage() {
             </div>
           ) : (
           <div className="bg-white rounded-2xl border border-neutral-200 p-5">
-            <h2 className="font-semibold text-neutral-800 mb-4 text-sm">🎯 סינון לקוחות</h2>
+            <h2 className="font-semibold text-neutral-800 mb-4 text-sm">סינון לקוחות</h2>
 
             <div className="space-y-3">
 
@@ -239,7 +240,7 @@ export default function MessagingPage() {
               <FilterRow
                 active={category === "all"}
                 label="כל הלקוחות"
-                emoji="✅"
+                emoji={CircleCheck}
                 onClick={() => { setCategory("all"); setResult(null); }}
               />
 
@@ -247,7 +248,7 @@ export default function MessagingPage() {
               <FilterRow
                 active={category === "upcoming"}
                 label="ממתינים לתור"
-                emoji="📅"
+                emoji={CalendarDays}
                 onClick={() => { setCategory("upcoming"); setResult(null); }}>
                 {category === "upcoming" && (
                   <div className="flex flex-wrap gap-1.5 mt-2 mr-6">
@@ -266,7 +267,7 @@ export default function MessagingPage() {
               <FilterRow
                 active={category === "active"}
                 label="לקוחות פעילים"
-                emoji="🟢"
+                emoji={CircleDot}
                 onClick={() => { setCategory("active"); setResult(null); }}>
                 {category === "active" && (
                   <div className="flex flex-wrap gap-1.5 mt-2 mr-6">
@@ -285,7 +286,7 @@ export default function MessagingPage() {
               <FilterRow
                 active={category === "inactive"}
                 label="לקוחות לא פעילים"
-                emoji="🔴"
+                emoji={CircleAlert}
                 onClick={() => { setCategory("inactive"); setResult(null); }}>
                 {category === "inactive" && (
                   <div className="flex flex-wrap gap-1.5 mt-2 mr-6">
@@ -304,7 +305,7 @@ export default function MessagingPage() {
               <FilterRow
                 active={category === "new"}
                 label="לקוחות חדשים"
-                emoji="✨"
+                emoji={Sparkles}
                 onClick={() => { setCategory("new"); setResult(null); }}>
                 {category === "new" && (
                   <div className="flex flex-wrap gap-1.5 mt-2 mr-6">
@@ -336,7 +337,7 @@ export default function MessagingPage() {
           {/* ── 3. Message ── */}
           <div className="bg-white rounded-2xl border border-neutral-200 p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-neutral-800 text-sm">✍️ כתוב את ההודעה</h2>
+              <h2 className="font-semibold text-neutral-800 text-sm">כתוב את ההודעה</h2>
               <span className="text-xs text-neutral-400">{message.length} תווים</span>
             </div>
             <textarea
@@ -364,18 +365,18 @@ export default function MessagingPage() {
 
             {/* Helper notes under the composer */}
             <div className="mt-3 space-y-1.5 text-[11px] leading-relaxed text-neutral-500">
-              <p>📌 הערכים בסוגריים מוחלפים אוטומטית לכל נמען.</p>
+              <p>הערכים בסוגריים מוחלפים אוטומטית לכל נמען.</p>
               <p>
-                ✏️ <span className="font-medium text-neutral-700">הדגשה:</span> עטוף טקסט בכוכביות —{" "}
+ <span className="font-medium text-neutral-700">הדגשה:</span> עטוף טקסט בכוכביות —{" "}
                 <span dir="ltr" className="font-mono">*טקסט*</span> יוצג <strong>מודגש</strong> בוואטסאפ.
               </p>
               {category === "upcoming" ? (
                 <p className="text-teal-600">
-                  💡 פרטי התור (תאריך, שעה, שירות, {v.staff}) זמינים כי בחרת בקהל “ממתינים לתור”.
+                  פרטי התור (תאריך, שעה, שירות, {v.staff}) זמינים כי בחרת בקהל “ממתינים לתור”.
                 </p>
               ) : (
                 <p className="text-amber-600">
-                  ⚠️ פרטי תור (תאריך/שעה/שירות) זמינים רק בקהל “ממתינים לתור”, שם לכל לקוח יש תור פעיל.
+                  פרטי תור (תאריך/שעה/שירות) זמינים רק בקהל “ממתינים לתור”, שם לכל לקוח יש תור פעיל.
                 </p>
               )}
             </div>
@@ -386,7 +387,7 @@ export default function MessagingPage() {
             <div className={`rounded-xl px-4 py-3 text-sm font-medium ${result.ok ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
               {result.ok
                 ? `✓ ${result.queued} הודעות נקבעו לשליחה — יישלחו בהדרגה (~1 לדקה, כ-${result.etaMinutes} דק׳) כדי לא לסכן את המספר בחסימה`
-                : "❌ שגיאה בשליחה"}
+                : "שגיאה בשליחה"}
             </div>
           )}
 
@@ -396,7 +397,7 @@ export default function MessagingPage() {
               onClick={() => setConfirm(true)}
               disabled={!message.trim() || totalCount === 0}
               className="w-full py-3 rounded-xl text-sm font-semibold bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
-              📤 שלח הודעה
+              שלח הודעה
             </button>
           ) : (
             <div className="bg-white border-2 border-slate-700 rounded-2xl p-5 space-y-3">
@@ -432,7 +433,7 @@ export default function MessagingPage() {
             <div className="text-center py-16 text-neutral-400">טוען...</div>
           ) : history.length === 0 ? (
             <div className="text-center py-16 text-neutral-400">
-              <p className="text-2xl mb-2">📭</p>
+              <p className="text-2xl mb-2"><Inbox size={18} strokeWidth={1.75} aria-hidden /></p>
               <p>טרם נשלחו הודעות תפוצה</p>
             </div>
           ) : (
@@ -452,9 +453,9 @@ export default function MessagingPage() {
                         log.status === "failed"    ? "bg-red-100 text-red-500" :
                         "bg-neutral-100 text-neutral-500"
                       }`}>
-                        {log.status === "sent"      ? "✓ נשלח" :
-                         log.status === "delivered" ? "✓✓ נמסר" :
-                         log.status === "failed"    ? "✗ נכשל" :
+                        {log.status === "sent"      ? "נשלח" :
+                         log.status === "delivered" ? "נמסר" :
+                         log.status === "failed"    ? "נכשל" :
                          log.status}
                       </span>
                       <span className="text-[10px] text-neutral-400">
@@ -494,7 +495,7 @@ function FilterRow({
 }: {
   active: boolean;
   label: string;
-  emoji: string;
+  emoji: LucideIcon;
   onClick: () => void;
   children?: React.ReactNode;
 }) {
@@ -503,7 +504,7 @@ function FilterRow({
       className={`rounded-xl border cursor-pointer transition ${active ? "border-slate-300 bg-slate-50" : "border-neutral-100 bg-neutral-50 hover:border-neutral-200"}`}
       onClick={onClick}>
       <div className="flex items-center gap-2.5 px-3 py-2.5">
-        <span className="text-base">{emoji}</span>
+        {(() => { const I = emoji; return <I size={17} strokeWidth={1.75} aria-hidden />; })()}
         <span className={`text-sm font-medium ${active ? "text-slate-900" : "text-neutral-700"}`}>{label}</span>
         <div className={`mr-auto w-4 h-4 rounded-full border-2 flex items-center justify-center transition ${active ? "border-teal-600 bg-teal-600" : "border-neutral-300"}`}>
           {active && <div className="w-1.5 h-1.5 rounded-full bg-white" />}

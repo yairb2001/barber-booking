@@ -104,7 +104,7 @@ function ThreadView({ id, onBack, onChange }: { id: string; onBack: () => void; 
               <div className="flex items-center gap-2 mt-1 text-[10px]" style={{ color: C.muted }}>
                 <span>{when(m.at)}</span>
                 {!m.fromChator && (
-                  <button type="button" onClick={() => void done(m.id)} className="font-semibold underline" style={{ color: m.done ? "#0F6B4F" : C.petrol }}>{m.done ? "✓ טופל" : "סמן טופל"}</button>
+                  <button type="button" onClick={() => void done(m.id)} className="font-semibold underline" style={{ color: m.done ? "#0F6B4F" : C.petrol }}>{m.done ? "טופל" : "סמן טופל"}</button>
                 )}
               </div>
             </div>
@@ -119,7 +119,7 @@ function ThreadView({ id, onBack, onChange }: { id: string; onBack: () => void; 
           <button type="button" onClick={() => void reply()} disabled={busy || !text.trim()} className="shrink-0 h-10 px-4 rounded-full text-sm font-semibold text-white disabled:opacity-40" style={{ background: C.petrol }}>{busy ? "…" : "שלח"}</button>
         </div>
         <div className="flex items-center justify-between gap-2 mt-1.5">
-          <button type="button" onClick={() => void draft()} disabled={drafting} className="text-[13px] font-semibold rounded-full px-3 py-1.5 disabled:opacity-50" style={{ background: C.mist, color: C.petrol }}>{drafting ? "מנסח…" : "✨ הצע תשובה"}</button>
+          <button type="button" onClick={() => void draft()} disabled={drafting} className="text-[13px] font-semibold rounded-full px-3 py-1.5 disabled:opacity-50" style={{ background: C.mist, color: C.petrol }}>{drafting ? "מנסח…" : "הצע תשובה"}</button>
           <span className="text-[11px]" style={{ color: C.muted }}>התשובה מגיעה לעסק כהתראה.</span>
         </div>
       </div>

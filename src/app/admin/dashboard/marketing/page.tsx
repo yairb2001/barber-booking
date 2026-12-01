@@ -1,4 +1,5 @@
 "use client";
+import { Inbox } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 
 import { Fragment, useEffect, useState } from "react";
@@ -208,7 +209,7 @@ export default function MarketingDeepPage() {
         <Link href="/admin/dashboard" className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-800 mb-4 transition-colors">
           ← דשבורד
         </Link>
-        <h1 className="text-2xl font-bold text-neutral-900">📊 שיווק מעמיק</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">שיווק מעמיק</h1>
         <p className="text-neutral-500 text-sm mt-1">לקוחות לפי מקור הגעה ואחוז הפיכה ללקוח קבוע (3+ ביקורים)</p>
       </div>
 
@@ -216,7 +217,7 @@ export default function MarketingDeepPage() {
       {isOwner && (
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 space-y-4">
           <div>
-            <h2 className="font-semibold text-neutral-800 text-sm flex items-center gap-2">🔗 צור קישור מעקב</h2>
+            <h2 className="font-semibold text-neutral-800 text-sm flex items-center gap-2">צור קישור מעקב</h2>
             <p className="text-xs text-neutral-500 mt-1">
               תן שם למקור (למשל: שלט בחנות, סטורי אינסטגרם) וקבל קישור ייעודי. מי שיזמין דרכו — נזהה שהגיע ממנו.
             </p>
@@ -235,7 +236,7 @@ export default function MarketingDeepPage() {
               onClick={() => copy(refLink, "ref")}
               disabled={!refLink}
               className="px-4 py-2 rounded-lg text-sm font-medium bg-teal-600 text-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-teal-700 transition">
-              {copied === "ref" ? "✓ הועתק" : "העתק קישור"}
+              {copied === "ref" ? "הועתק" : "העתק קישור"}
             </button>
           </div>
 
@@ -279,7 +280,7 @@ export default function MarketingDeepPage() {
           <button onClick={() => setAliasOpen(v => !v)}
             className="w-full flex items-center justify-between text-right">
             <span className="font-semibold text-neutral-800 text-sm flex items-center gap-2">
-              🔀 מיזוג מקורות
+              מיזוג מקורות
             </span>
             <span className="text-teal-600 text-xs">{aliasOpen ? "▲ סגור" : "▼ פתח"}</span>
           </button>
@@ -318,7 +319,7 @@ export default function MarketingDeepPage() {
               <div className="flex items-center gap-2 pt-1">
                 <button onClick={saveAliases} disabled={aliasSaving}
                   className="px-4 py-2 rounded-lg text-sm font-medium bg-teal-600 text-white disabled:opacity-40 hover:bg-teal-700 transition">
-                  {aliasSaving ? "שומר…" : aliasSaved ? "✓ נשמר" : "שמור מיזוג"}
+                  {aliasSaving ? "שומר…" : aliasSaved ? "נשמר" : "שמור מיזוג"}
                 </button>
                 <span className="text-[11px] text-neutral-400">המיזוג לא מוחק דבר — אפשר לשנות בכל רגע.</span>
               </div>
@@ -374,7 +375,7 @@ export default function MarketingDeepPage() {
               {allStaff.map(s => (
                 <button key={s.id} onClick={() => setSelStaff(s.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${selStaff === s.id ? "bg-teal-600 text-white border-teal-600" : "bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300"}`}>
-                  ✂️ {s.name}
+                  {s.name}
                 </button>
               ))}
             </div>
@@ -441,7 +442,7 @@ export default function MarketingDeepPage() {
           <div className="py-16 text-center text-neutral-400 text-sm animate-pulse">טוען נתונים...</div>
         ) : rows.length === 0 ? (
           <div className="py-16 text-center text-neutral-400">
-            <p className="text-2xl mb-2">📭</p>
+            <p className="text-2xl mb-2"><Inbox size={18} strokeWidth={1.75} aria-hidden /></p>
             <p className="text-sm">אין נתונים לתקופה זו</p>
           </div>
         ) : (
@@ -508,7 +509,7 @@ export default function MarketingDeepPage() {
                       <td className="pr-8 pl-4 py-2 text-neutral-600 max-w-[140px] truncate">
                         <span className="flex items-center gap-1.5 text-xs">
                           <span className="text-neutral-300">↳</span>
-                          <span className="truncate">🎯 {ad.ad}</span>
+                          <span className="truncate">{ad.ad}</span>
                         </span>
                       </td>
                       <td className="px-3 py-2 text-center text-neutral-500 text-xs">{ad.total.toLocaleString("he-IL")}</td>

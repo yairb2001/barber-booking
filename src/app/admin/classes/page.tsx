@@ -41,7 +41,7 @@ export default function ClassesBoard() {
     <div className="p-4 sm:p-8 overflow-auto h-full" dir="rtl">
       <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900">🧘 לוח השיעורים</h1>
+          <h1 className="text-2xl font-bold text-neutral-900">לוח השיעורים</h1>
           <p className="text-sm text-neutral-500 mt-0.5">{dayTitle(from)} – {dayTitle(addDays(from, 6))}</p>
         </div>
         <div className="flex items-center gap-2">

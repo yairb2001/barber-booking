@@ -1,5 +1,6 @@
 "use client";
 
+import { Bell, CalendarDays, Check, Sparkle, Zap } from "lucide-react";
 import { useEffect, useState, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -69,7 +70,7 @@ function StepBar({ step }: { step: number }) {
                   background: active ? "var(--brand)" : done ? "var(--brand)" : "var(--divider)",
                   color: active || done ? "#000" : "var(--text-muted)",
                 }}>
-                {done ? "✓" : idx}
+                {done ? <Check size={14} strokeWidth={2.5} aria-hidden /> : idx}
               </div>
               <span className="text-[9px] tracking-wide mt-0.5 font-medium"
                 style={{ color: active ? "var(--brand)" : "var(--text-muted)" }}>
@@ -169,7 +170,7 @@ function WaitlistSheet({
 
         <div>
           <h2 className="text-base font-bold" style={{ color: "var(--text-pri)" }}>
-            🔔 רשימת המתנה
+            רשימת המתנה
           </h2>
           <p className="text-xs mt-1.5 leading-relaxed" style={{ color: "var(--text-muted)" }}>
             {dateLabel} — נודיע לך ב-WhatsApp כשיתפנה מקום
@@ -231,7 +232,7 @@ function WaitlistSuccess({ dateLabel, onClose }: { dateLabel: string; onClose: (
         style={{ background: "var(--card)", borderTop: "1px solid var(--divider)" }}
         onClick={e => e.stopPropagation()}>
         <div className="w-10 h-1 rounded-full mx-auto" style={{ background: "var(--divider)" }} />
-        <div className="text-4xl">🔔</div>
+        <div className="text-4xl"><Bell size={18} strokeWidth={1.75} aria-hidden /></div>
         <div>
           <h2 className="text-base font-bold" style={{ color: "var(--text-pri)" }}>נרשמת בהצלחה</h2>
           <p className="text-xs mt-2 leading-relaxed" style={{ color: "var(--text-muted)" }}>
@@ -458,7 +459,7 @@ function ChooseTimePageContent() {
                   opacity: inRange ? 1 : 0.3,
                 }}>
                 {holiday && (
-                  <span className="absolute top-[2px] text-[8px] leading-none">🕎</span>
+                  <span className="absolute top-[2px] text-[8px] leading-none"><Sparkle size={18} strokeWidth={1.75} aria-hidden /></span>
                 )}
                 <span className="text-[15px] font-bold leading-none"
                   style={{ color: isActive ? "#fff" : "var(--text-pri)" }}>
@@ -482,7 +483,7 @@ function ChooseTimePageContent() {
             <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>יש תורים פנויים</span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-[9px]">🕎</span>
+            <span className="text-[9px]"><Sparkle size={18} strokeWidth={1.75} aria-hidden /></span>
             <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>חג / ערב חג</span>
           </div>
         </div>
@@ -494,7 +495,7 @@ function ChooseTimePageContent() {
           className="w-full flex items-center justify-between rounded-2xl px-4 py-3.5 transition-all active:scale-[0.99]"
           style={{ background: "var(--card)", border: "1.5px solid var(--divider)" }}>
           <span className="flex items-center gap-2">
-            <span className="text-base">⚡</span>
+            <span className="text-base"><Zap size={18} strokeWidth={1.75} aria-hidden /></span>
             <span className="text-[13px] font-bold" style={{ color: "var(--text-pri)" }}>
               כל התורים הקרובים
             </span>
@@ -545,7 +546,7 @@ function ChooseTimePageContent() {
           <div className="py-16 flex flex-col items-center gap-4">
             <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl"
               style={{ background: "var(--card)", border: "1px solid var(--divider)" }}>
-              📅
+              <CalendarDays size={18} strokeWidth={1.75} aria-hidden />
             </div>
             <div className="text-center">
               <p className="text-sm font-semibold" style={{ color: "var(--text-pri)" }}>
@@ -563,7 +564,7 @@ function ChooseTimePageContent() {
           <div className="mt-8 rounded-2xl p-4"
             style={{ background: "var(--card)", border: "1px solid var(--divider)" }}>
             <div className="flex items-start gap-3">
-              <span className="text-xl mt-0.5">🔔</span>
+              <span className="text-xl mt-0.5"><Bell size={18} strokeWidth={1.75} aria-hidden /></span>
               <div className="flex-1">
                 <p className="text-[13px] font-semibold" style={{ color: "var(--text-pri)" }}>
                   {slots.length > 0 ? "אין את השעה שחיפשת?" : "רוצה תור ביום זה?"}

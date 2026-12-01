@@ -107,7 +107,7 @@ function ReportsPushStrip() {
   const { state, enable } = useCrmPush();
   const [err, setErr] = useState<string | null>(null);
   const [justOn, setJustOn] = useState(false);
-  if (state === "on" && justOn) return <p className="m-0 rounded-2xl px-4 py-2.5 text-sm" style={{ background: C.mist, color: C.petrol }}>✓ ההתראות פועלות בטלפון הזה.</p>;
+  if (state === "on" && justOn) return <p className="m-0 rounded-2xl px-4 py-2.5 text-sm" style={{ background: C.mist, color: C.petrol }}>ההתראות פועלות בטלפון הזה.</p>;
   if (state !== "off" && state !== "busy" && state !== "needs-install") return null;
   return (
     <section className="rounded-2xl ps-4 pe-2 py-2 flex flex-wrap items-center justify-between gap-2 text-sm" style={{ background: C.mist, color: C.petrol }}>
@@ -126,7 +126,7 @@ export function CrmPushSettings({ devices }: { devices: number }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0 text-sm" style={{ color: C.muted }}>
-        {state === "on" ? "✓ הטלפון הזה מקבל את ההתראות של ה-CRM." : state === "denied" ? "ההתראות חסומות בטלפון: הגדרות ← התראות ← CRM." : state === "needs-install" ? "באייפון: שיתוף ← \"הוסף למסך הבית\", פתח את ה-CRM מהאייקון והפעל מכאן." : state === "unsupported" ? "הדפדפן הזה לא תומך בהתראות." : "הטלפון הזה עוד לא מקבל התראות."}
+        {state === "on" ? "הטלפון הזה מקבל את ההתראות של ה-CRM." : state === "denied" ? "ההתראות חסומות בטלפון: הגדרות ← התראות ← CRM." : state === "needs-install" ? "באייפון: שיתוף ← \"הוסף למסך הבית\", פתח את ה-CRM מהאייקון והפעל מכאן." : state === "unsupported" ? "הדפדפן הזה לא תומך בהתראות." : "הטלפון הזה עוד לא מקבל התראות."}
         {devices > 0 ? ` (${devices} מכשירים פעילים)` : ""}
       </p>
       <div>

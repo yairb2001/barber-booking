@@ -83,7 +83,7 @@ export default function RequestsPage() {
   return (
     <div className="h-full flex flex-col bg-slate-50" dir="rtl">
       <div className="shrink-0 px-4 pt-5 pb-3 sm:px-8 bg-white border-b border-slate-200">
-        <h1 className="text-xl font-bold text-slate-900">💡 בקשות ושיפורים</h1>
+        <h1 className="text-xl font-bold text-slate-900">בקשות ושיפורים</h1>
         <p className="text-sm text-slate-500 mt-1">מה חסר לך במערכת, או מה היית רוצה לשנות? כתוב או הקלט בפירוט. אנחנו עוברים על הכל כל יום.</p>
       </div>
 
@@ -101,7 +101,7 @@ export default function RequestsPage() {
                 <div className={`text-[11px] font-semibold mb-0.5 ${m.fromChator ? "text-teal-700" : "text-white/80"}`}>{m.fromChator ? "צ׳אטור" : m.author || "אתה"}</div>
                 {m.audioUrl && <div className="min-w-[210px]"><VoiceBubble src={m.audioUrl} mine={!m.fromChator} /></div>}
                 {m.body && <Body text={m.body} mine={!m.fromChator} />}
-                <div className={`text-[10px] mt-1 ${m.fromChator ? "text-slate-400" : "text-white/70"}`}>{when(m.at)}{!m.fromChator && m.done ? " · ✓ טופל" : ""}</div>
+                <div className={`text-[10px] mt-1 ${m.fromChator ? "text-slate-400" : "text-white/70"}`}>{when(m.at)}{!m.fromChator && m.done ? " · טופל" : ""}</div>
               </div>
             </div>
           ))}

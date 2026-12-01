@@ -99,8 +99,8 @@ function TodayInner() {
               {r.phone && <a href={`tel:${r.phone}`} className={btn} style={{ background: C.turquoise, color: C.ink, textDecoration: "none" }}>חייג</a>}
               {r.wa && <Link href={r.wa} className={btn} style={{ background: "#E7F8EE", color: "#1F7A4D", border: "1px solid #9ED9B6", textDecoration: "none" }}>וואטסאפ</Link>}
               {r.href && <Link href={r.href} className={btn} style={{ border: `1px solid ${C.petrol}`, color: C.petrol, textDecoration: "none" }}>פתח</Link>}
-              {r.done && <button type="button" disabled={!!busy} onClick={() => act(r.key, { action: r.done!.action, id: r.done!.id, done: true, handled: true })} className={btn} style={{ border: `1px solid ${C.line}`, color: C.ink }}>✓ בוצע</button>}
-              {!r.done && r.canHide && <button type="button" disabled={!!busy} onClick={() => act(r.key, { action: "today.hide", key: r.key })} className={btn} style={{ border: `1px solid ${C.line}`, color: C.ink }}>✓ טיפלתי</button>}
+              {r.done && <button type="button" disabled={!!busy} onClick={() => act(r.key, { action: r.done!.action, id: r.done!.id, done: true, handled: true })} className={btn} style={{ border: `1px solid ${C.line}`, color: C.ink }}>בוצע</button>}
+              {!r.done && r.canHide && <button type="button" disabled={!!busy} onClick={() => act(r.key, { action: "today.hide", key: r.key })} className={btn} style={{ border: `1px solid ${C.line}`, color: C.ink }}>טיפלתי</button>}
               {r.canHide && <button type="button" disabled={!!busy} onClick={() => act(r.key, { action: "today.hide", key: r.key, tomorrow: true })} className={btn} style={{ color: C.muted }}>מחר</button>}
             </div>
           </section>

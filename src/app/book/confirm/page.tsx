@@ -1,5 +1,6 @@
 "use client";
 
+import { Bell, CalendarDays, Check, Circle, CircleCheck, Handshake, Package, ShoppingBag, Smartphone, TriangleAlert, UserRound } from "lucide-react";
 import { dayDistance } from "@/lib/day-distance";
 import { useEffect, useState, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -153,17 +154,17 @@ function AddToCalendar({
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
       <div className="flex items-center gap-2 mb-3">
-        <span className="text-lg">📅</span>
+        <span className="text-lg"><CalendarDays size={18} strokeWidth={1.75} aria-hidden /></span>
         <p className="text-[13px] font-bold text-slate-800">{g("הוסף", "הוסיפי")} את התור ליומן</p>
       </div>
       <div className="flex gap-2">
         <a href={googleUrl} target="_blank" rel="noopener noreferrer"
           className="flex-1 flex items-center justify-center gap-1.5 bg-slate-50 border border-slate-200 text-slate-700 text-[12px] font-bold text-center py-2.5 rounded-xl active:bg-slate-100">
-          <span>🟢</span> Google
+          <span><Circle size={18} strokeWidth={1.75} aria-hidden /></span> Google
         </a>
         <a href={icsHref}
           className="flex-1 flex items-center justify-center gap-1.5 bg-slate-50 border border-slate-200 text-slate-700 text-[12px] font-bold text-center py-2.5 rounded-xl active:bg-slate-100">
-          <span>🍎</span> Apple / אחר
+          <span><Smartphone size={18} strokeWidth={1.75} aria-hidden /></span> Apple / אחר
         </a>
       </div>
     </div>
@@ -178,38 +179,38 @@ function AppTeaser({ appStoreUrl, playStoreUrl }: { appStoreUrl?: string; playSt
   return (
     <div className="rounded-2xl p-5 text-white" style={{ background: "linear-gradient(135deg, #0d4f4a 0%, #0f766e 100%)" }}>
       <div className="flex items-center gap-2 mb-3">
-        <span className="text-2xl">📱</span>
+        <span className="text-2xl"><Smartphone size={18} strokeWidth={1.75} aria-hidden /></span>
         <p className="text-[14px] font-bold text-white">
           {hasLinks ? "הורד את האפליקציה שלנו" : "האפליקציה שלנו — בקרוב"}
         </p>
       </div>
       <p className="text-[12px] text-teal-100 leading-relaxed mb-1">
-        ✓ לא תצטרך להזין קוד אימות בכל פעם
+        לא תצטרך להזין קוד אימות בכל פעם
       </p>
       <p className="text-[12px] text-teal-100 leading-relaxed mb-1">
-        ✓ {g("ראה", "ראי")} תורים עתידיים ועדכונים בזמן אמת
+        {g("ראה", "ראי")} תורים עתידיים ועדכונים בזמן אמת
       </p>
       <p className="text-[12px] text-teal-100 leading-relaxed mb-4">
-        ✓ תוכנית חבר מביא חבר — כל 3 {g("חברים", "חברות")} = {v.treatment} חינם
+        תוכנית חבר מביא חבר — כל 3 {g("חברים", "חברות")} = {v.treatment} חינם
       </p>
       {hasLinks ? (
         <div className="flex gap-2">
           {appStoreUrl && (
             <a href={appStoreUrl} target="_blank" rel="noopener noreferrer"
               className="flex-1 bg-white text-teal-800 text-[12px] font-bold tracking-wide text-center py-2.5 rounded-xl">
-              🍎 App Store
+              App Store
             </a>
           )}
           {playStoreUrl && (
             <a href={playStoreUrl} target="_blank" rel="noopener noreferrer"
               className="flex-1 bg-white text-teal-800 text-[12px] font-bold tracking-wide text-center py-2.5 rounded-xl">
-              🤖 Google Play
+              Google Play
             </a>
           )}
         </div>
       ) : (
         <div className="flex items-center gap-2 bg-white/10 rounded-xl px-4 py-2.5">
-          <span className="text-teal-200 text-[12px]">🔔</span>
+          <span className="text-teal-200 text-[12px]"><Bell size={18} strokeWidth={1.75} aria-hidden /></span>
           <span className="text-teal-100 text-[12px]">נדעיל אותך כשהאפליקציה עולה לאוויר</span>
         </div>
       )}
@@ -647,7 +648,7 @@ function ConfirmPageContent() {
       .filter(p => (productQty[p.id] || 0) > 0)
       .map(p => `${p.name} ×${productQty[p.id]} (₪${p.price * productQty[p.id]})`);
     const productsNote = productLines.length
-      ? `🛍️ מוצרים להוספה: ${productLines.join(", ")} — סה"כ ₪${productsTotal}`
+      ? `מוצרים להוספה: ${productLines.join(", ")} — סה"כ ₪${productsTotal}`
       : "";
     const combinedNote = [note.trim(), productsNote].filter(Boolean).join("\n");
     return {
@@ -754,7 +755,7 @@ function ConfirmPageContent() {
               </svg>
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg font-bold text-slate-900 leading-tight">התור נקבע! 🎉</h1>
+              <h1 className="text-lg font-bold text-slate-900 leading-tight">התור נקבע!</h1>
               <p className="text-[11px] text-slate-500 leading-tight">נשלחה הודעת אישור ב-WhatsApp</p>
             </div>
           </div>
@@ -786,14 +787,14 @@ function ConfirmPageContent() {
               <div className="referral-toast rounded-3xl border-2 px-5 py-4"
                 style={{ borderColor: "var(--brand)", background: "var(--card)" }}>
                 <div className="flex items-center gap-2.5 mb-4">
-                  <span className="text-4xl leading-none">🤝</span>
+                  <span className="text-4xl leading-none"><Handshake size={18} strokeWidth={1.75} aria-hidden /></span>
                   <p className="text-[19px] font-extrabold" style={{ color: "var(--text-pri)" }}>חבר מביא חבר!</p>
                 </div>
 
                 {/* Tier 1 */}
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[13px] font-bold" style={{ color: "var(--text-pri)" }}>
-                    {tier1Reached ? `🎉 מגיעה לך ${gift1} במתנה!` : `עוד ${tier1Remaining} ${friend(tier1Remaining)} ל${gift1} במתנה`}
+                    {tier1Reached ? `מגיעה לך ${gift1} במתנה!` : `עוד ${tier1Remaining} ${friend(tier1Remaining)} ל${gift1} במתנה`}
                   </span>
                   <span dir="ltr" className="text-[15px] font-extrabold flex-shrink-0" style={{ color: "var(--brand)" }}>
                     {Math.min(count, goal1)}/{goal1}
@@ -809,9 +810,9 @@ function ConfirmPageContent() {
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-[13px] font-bold" style={{ color: "var(--text-pri)" }}>
                         {!tier1Reached
-                          ? `🔒 שלב 2: ${gift2} במתנה`
+                          ? `שלב 2: ${gift2} במתנה`
                           : tier2Reached
-                            ? `🎉 מגיעה לך גם ${gift2} במתנה!`
+                            ? `מגיעה לך גם ${gift2} במתנה!`
                             : `עוד ${tier2Remaining} ${friend(tier2Remaining)} ל${gift2} במתנה`}
                       </span>
                       <span dir="ltr" className="text-[15px] font-extrabold flex-shrink-0"
@@ -828,7 +829,7 @@ function ConfirmPageContent() {
 
                 <p className="text-[11px] mt-3.5 pt-3 border-t leading-relaxed"
                   style={{ color: "var(--text-sec)", opacity: 0.85, borderColor: "rgba(0,0,0,0.06)" }}>
-                  💡 החבר שלך מציין באתר שהגיע דרכך — וככה נדע לזכות אותך
+                  החבר שלך מציין באתר שהגיע דרכך — וככה נדע לזכות אותך
                 </p>
               </div>
             );
@@ -847,7 +848,7 @@ function ConfirmPageContent() {
 
           {policyMessage && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 flex items-start gap-2">
-              <span className="text-base leading-none">⚠️</span>
+              <span className="text-base leading-none"><TriangleAlert size={18} strokeWidth={1.75} aria-hidden /></span>
               <p className="text-[12px] font-semibold leading-relaxed text-amber-900">{policyMessage}</p>
             </div>
           )}
@@ -910,7 +911,7 @@ function ConfirmPageContent() {
             {[1,2,3].map(i => (
               <div key={i} className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold"
                 style={{ background: i <= 3 ? "var(--brand)" : "#E2E8F0", color: i <= 3 ? "#fff" : "#94A3B8" }}>
-                {i < 3 ? "✓" : "4"}
+                {i < 3 ? <Check size={14} strokeWidth={2.5} aria-hidden /> : "4"}
               </div>
             ))}
           </div>
@@ -944,7 +945,7 @@ function ConfirmPageContent() {
         {/* Customer details */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-base">👤</span>
+            <span className="text-base"><UserRound size={18} strokeWidth={1.75} aria-hidden /></span>
             <p className="text-[15px] font-bold text-slate-900">פרטים אישיים</p>
           </div>
           <div className="space-y-2.5">
@@ -985,7 +986,7 @@ function ConfirmPageContent() {
                     <button onClick={sendOtp} disabled={otpSending || !phone || !nameValid}
                       className="w-full text-[13px] font-bold tracking-[0.1em] py-3 rounded-full border-2 transition-all disabled:opacity-40"
                       style={{ border: `2px solid var(--brand)`, color: "var(--brand)", background: "transparent" }}>
-                      {otpSending ? "שולח..." : g("📲 שלח קוד אימות ב-WhatsApp", "📲 שלחי קוד אימות ב-WhatsApp")}
+                      {otpSending ? "שולח..." : g("שלח קוד אימות ב-WhatsApp", "שלחי קוד אימות ב-WhatsApp")}
                     </button>
                   </div>
                 ) : (
@@ -1025,7 +1026,7 @@ function ConfirmPageContent() {
                     </svg>
                   </div>
                   <span className="text-[13px] font-semibold">
-                    {autoVerified ? `ברוך הבא חזרה, ${name || ""}! ✨` : "הטלפון אומת בהצלחה"}
+                    {autoVerified ? `ברוך הבא חזרה, ${name || ""}!` : "הטלפון אומת בהצלחה"}
                   </span>
                 </div>
                 {autoVerified && (
@@ -1051,7 +1052,7 @@ function ConfirmPageContent() {
         <div className="theme-card rounded-2xl border-2 border-teal-400 shadow-sm p-5"
           style={{ background: "linear-gradient(135deg, #f0fdfa 0%, #fff 100%)" }}>
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-xl">🤝</span>
+            <span className="text-xl"><Handshake size={18} strokeWidth={1.75} aria-hidden /></span>
             <div>
               <p className="text-[13px] font-bold text-teal-800">מאיפה הכרת אותנו?</p>
               <p className="text-[11px] text-teal-600">עוזר לנו להתפתח — לוקח שנייה!</p>
@@ -1073,7 +1074,7 @@ function ConfirmPageContent() {
           {!!friendSource && referralSource === friendSource && referralProgram.enabled && (
             <div className="mt-3 space-y-2">
               <label className="text-[12px] font-bold text-teal-800 block">
-                מי זה החבר? <span className="font-medium text-teal-600">(אנחנו נדאג לפרגן לו 🎁)</span>
+                מי זה החבר? <span className="font-medium text-teal-600">(אנחנו נדאג לפרגן לו)</span>
               </label>
 
               {referrerId ? (
@@ -1085,7 +1086,7 @@ function ConfirmPageContent() {
                     onClick={() => { setReferrerId(""); setReferrerName(""); setReferrerQuery(""); }}
                     className="text-teal-400 hover:text-teal-600 text-xs"
                   >
-                    ✕ שנה
+                    שנה
                   </button>
                 </div>
               ) : (
@@ -1124,7 +1125,7 @@ function ConfirmPageContent() {
               )}
 
               <p className="text-[11px] text-teal-600 leading-relaxed font-medium">
-                🎁 כל {referralProgram.goal} חברים שהוא מביא — {referralProgram.giftLabel} מאיתנו!
+                כל {referralProgram.goal} חברים שהוא מביא — {referralProgram.giftLabel} מאיתנו!
               </p>
             </div>
           )}
@@ -1135,7 +1136,7 @@ function ConfirmPageContent() {
         {products.length > 0 && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
             <div className="flex items-center gap-1.5 mb-2">
-              <span className="text-[13px]">🛍️</span>
+              <span className="text-[13px]"><ShoppingBag size={18} strokeWidth={1.75} aria-hidden /></span>
               <p className="text-[11px] font-bold text-slate-900">להוסיף מוצר?</p>
               <span className="text-[9px] text-slate-300 font-medium">תשלום במקום · אופציונלי</span>
             </div>
@@ -1151,7 +1152,7 @@ function ConfirmPageContent() {
                     <div className="h-[44px] bg-slate-50 flex items-center justify-center overflow-hidden">
                       {p.imageUrl
                         ? <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
-                        : <span className="text-lg">🧴</span>}
+                        : <span className="text-lg"><Package size={18} strokeWidth={1.75} aria-hidden /></span>}
                     </div>
                     <div className="p-1.5">
                       <p className="text-[9.5px] font-semibold text-slate-800 leading-tight line-clamp-1">{p.name}</p>
@@ -1217,7 +1218,7 @@ function ConfirmPageContent() {
           disabled={submitting || !phone || !nameValid || !(otpVerified || testMode)}
           className="w-full text-[14px] font-bold tracking-[0.15em] uppercase py-4 rounded-full text-white shadow-md transition-all active:scale-[0.99] disabled:opacity-40"
           style={{ background: "var(--brand)" }}>
-          {submitting ? "קובע תור..." : "קביעת תור! ✓"}
+          {submitting ? "קובע תור..." : "קביעת תור!"}
         </button>}
 
         {!waMode && !otpVerified && !testMode && phone && name && (
@@ -1228,7 +1229,7 @@ function ConfirmPageContent() {
       {testDone && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-5">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl text-center">
-            <div className="text-3xl mb-2">✓</div>
+            <div className="text-3xl mb-2"><Check size={18} strokeWidth={1.75} aria-hidden /></div>
             <p className="text-[16px] font-bold text-slate-900">ככה לקוח יקבע תור</p>
             <p className="text-[13px] text-slate-500 mt-2 leading-relaxed">זו בדיקה, התור לא נשמר. אחרי הפעלת המערכת זה יהיה אמיתי.</p>
             <button onClick={() => router.push(publicHref(slug, "/"))} className="mt-5 w-full py-3 rounded-full text-white text-[14px] font-bold" style={{ background: "var(--brand)" }}>חזרה לעמוד הבית</button>
@@ -1242,7 +1243,7 @@ function ConfirmPageContent() {
              onClick={() => { if (!submitting) setExistingAppts(null); }}>
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl text-center"
                onClick={(e) => e.stopPropagation()}>
-            <div className="text-3xl mb-2">📅</div>
+            <div className="text-3xl mb-2"><CalendarDays size={18} strokeWidth={1.75} aria-hidden /></div>
             <h3 className="text-[16px] font-bold text-slate-800 mb-1">כבר יש לך תור קיים</h3>
             <p className="text-[13px] text-slate-500 mb-4">
               {existingAppts.length === 1 ? "נמצא לך תור קרוב:" : "נמצאו לך תורים קרובים:"}
@@ -1277,11 +1278,11 @@ function ConfirmPageContent() {
               <button onClick={() => handleSubmit("additional")} disabled={submitting}
                 className="w-full text-[14px] font-bold py-3 rounded-full text-white shadow-md transition-all active:scale-[0.99] disabled:opacity-40"
                 style={{ background: "var(--brand)" }}>
-                {submitting ? "קובע..." : "לקבוע תור נוסף ➕"}
+                {submitting ? "קובע..." : "לקבוע תור נוסף"}
               </button>
               <button onClick={() => handleSubmit("cancel")} disabled={submitting || (existingAppts.length > 1 && replaceIds.length === 0)}
                 className="w-full text-[14px] font-semibold py-3 rounded-full text-red-600 bg-red-50 border border-red-200 transition-all active:scale-[0.99] disabled:opacity-40">
-                {submitting ? "מבטל וקובע..." : existingAppts.length > 1 ? `להחליף את ${replaceIds.length === 1 ? "התור שסימנתי" : "התורים שסימנתי"} בתור הזה 🔄` : "לבטל את הקיים ולקבוע חדש 🔄"}
+                {submitting ? "מבטל וקובע..." : existingAppts.length > 1 ? `להחליף את ${replaceIds.length === 1 ? "התור שסימנתי" : "התורים שסימנתי"} בתור הזה` : "לבטל את הקיים ולקבוע חדש"}
               </button>
               <button onClick={() => { if (!submitting) setExistingAppts(null); }} disabled={submitting}
                 className="w-full text-[13px] text-slate-400 py-2 disabled:opacity-40">
@@ -1296,7 +1297,7 @@ function ConfirmPageContent() {
       {waitlistPrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-5">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl text-center">
-            <div className="text-3xl mb-2">✅</div>
+            <div className="text-3xl mb-2"><CircleCheck size={18} strokeWidth={1.75} aria-hidden /></div>
             <h3 className="text-[16px] font-bold text-slate-800 mb-1">התור נקבע!</h3>
             <p className="text-[13px] text-slate-500 mb-5">
               {g("אתה עדיין רשום", "את עדיין רשומה")} לרשימת ההמתנה ל{waitlistPrompt.entries[0]?.dateLabel}.

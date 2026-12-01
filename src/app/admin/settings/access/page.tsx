@@ -76,7 +76,7 @@ export default function AccessSecurityPage() {
     <div className="p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🔐 גישה ואבטחה</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">גישה ואבטחה</h1>
         <p className="text-neutral-500 text-sm mt-1">טלפון כניסה למנהל הראשי והחלפת סיסמה</p>
       </div>
 
@@ -85,10 +85,10 @@ export default function AccessSecurityPage() {
           <div className="bg-white rounded-2xl border border-neutral-200 p-6">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
-                <label className="text-sm text-neutral-800 font-semibold block">🔐 כניסה למנהל ראשי</label>
+                <label className="text-sm text-neutral-800 font-semibold block">כניסה למנהל ראשי</label>
                 <p className="text-[11px] text-neutral-600 mt-0.5">הטלפון שתזין כאן יידרש בעת ההתחברות (יחד עם הסיסמה).</p>
               </div>
-              {ownerPhoneSaved && <span className="text-[11px] text-green-700 font-semibold">✓ נשמר</span>}
+              {ownerPhoneSaved && <span className="text-[11px] text-green-700 font-semibold">נשמר</span>}
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -109,7 +109,7 @@ export default function AccessSecurityPage() {
               </button>
             </div>
             <div className="mt-3 pt-3 border-t border-neutral-100 flex items-center justify-between">
-              <span className="text-[12px] text-neutral-700">👥 מנהלים משניים ({v.staffPlural} עם גישה)</span>
+              <span className="text-[12px] text-neutral-700">מנהלים משניים ({v.staffPlural} עם גישה)</span>
               <a href="/admin/staff" className="text-[12px] font-semibold text-slate-700 hover:text-slate-900 underline underline-offset-2">
                 ניהול גישות ←
               </a>
@@ -120,7 +120,7 @@ export default function AccessSecurityPage() {
           </div>
 
           <div className="bg-white rounded-2xl border border-neutral-200 p-6">
-            <p className="text-sm text-neutral-800 font-semibold mb-3">🔑 החלפת סיסמה</p>
+            <p className="text-sm text-neutral-800 font-semibold mb-3">החלפת סיסמה</p>
             <div className="space-y-2">
               <input
                 type="password"
@@ -156,7 +156,7 @@ export default function AccessSecurityPage() {
               )}
               {pwSuccess && (
                 <p className="text-[11px] text-green-700 bg-green-50 border border-green-200 rounded-lg px-2 py-1.5">
-                  ✓ הסיסמה הוחלפה בהצלחה
+                  הסיסמה הוחלפה בהצלחה
                 </p>
               )}
               <button

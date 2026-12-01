@@ -1,5 +1,6 @@
 "use client";
 
+import { BarChart3, Lock } from "lucide-react";
 import { USD_ILS } from "@/lib/fx";
 import { useEffect, useState, useCallback, type ReactNode } from "react";
 import type { AgentCostResult } from "@/lib/analytics/agent-cost";
@@ -39,7 +40,7 @@ const LEAD_STATUS: Record<string, { label: string; cls: string }> = {
   new:       { label: "חדש",     cls: "bg-blue-100 text-blue-700" },
   contacted: { label: "יצרתי קשר", cls: "bg-amber-100 text-amber-700" },
   demo:      { label: "דמו",      cls: "bg-purple-100 text-purple-700" },
-  won:       { label: "נסגר ✓",   cls: "bg-emerald-100 text-emerald-700" },
+  won:       { label: "נסגר",   cls: "bg-emerald-100 text-emerald-700" },
   lost:      { label: "לא רלוונטי", cls: "bg-slate-100 text-slate-500" },
 };
 
@@ -70,7 +71,7 @@ export default function SuperAdminPage() {
   if (forbidden) {
     return (
       <div className="p-8 text-center text-slate-500">
-        <div className="text-4xl mb-3">🔒</div>
+        <div className="text-4xl mb-3"><Lock size={18} strokeWidth={1.75} aria-hidden /></div>
         אזור זה זמין למנהל הפלטפורמה בלבד.
       </div>
     );
@@ -88,7 +89,7 @@ export default function SuperAdminPage() {
 
       {llmHealth && !llmHealth.ok && (
         <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          🔴 <b>הסוכן לא מצליח להגיע ל-Claude</b> — כל הסוכנים של כל העסקים מושבתים.
+ <b>הסוכן לא מצליח להגיע ל-Claude</b> — כל הסוכנים של כל העסקים מושבתים.
           {llmHealth.lastError ? <span className="block text-xs text-red-600 mt-0.5">{llmHealth.lastError}</span> : null}
           <span className="block text-xs mt-1">בדוק קרדיט/מפתח ב-console.anthropic.com.</span>
         </div>
@@ -163,7 +164,7 @@ function Usage() {
   if (!data || !data.rows?.length) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-        <div className="text-3xl mb-2">📊</div>
+        <div className="text-3xl mb-2"><BarChart3 size={18} strokeWidth={1.75} aria-hidden /></div>
         עדיין אין נתוני שימוש.
         <div className="text-xs text-slate-400 mt-1">הנתונים יתחילו להצטבר ברגע שהסוכן ירוץ בפרודקשן (אחרי פריסה).</div>
       </div>
@@ -468,11 +469,11 @@ function Overview({ stats, businesses }: { stats: Stats; businesses: Biz[] }) {
       </div>
 
       {/* Attention */}
-      <AttentionList title="🔴 טריאל נגמר בקרוב (עד 3 ימים)" items={trialEnding}
+      <AttentionList title="טריאל נגמר בקרוב (עד 3 ימים)" items={trialEnding}
         render={(b) => `${b.name} — נשארו ${b.trialDaysLeft} ימים`} empty="אין טריאלים שנגמרים" />
-      <AttentionList title="🟡 נרשמו ולא הפעילו" items={stuck}
-        render={(b) => `${b.name} — ${b.ownerPhone || "?"} · נרשם ${fmtDate(b.createdAt)}`} empty="כולם הפעילו 🎉" />
-      <AttentionList title="🔴 וואטסאפ מנותק אצל משלם" items={waDown}
+      <AttentionList title="נרשמו ולא הפעילו" items={stuck}
+        render={(b) => `${b.name} — ${b.ownerPhone || "?"} · נרשם ${fmtDate(b.createdAt)}`} empty="כולם הפעילו" />
+      <AttentionList title="וואטסאפ מנותק אצל משלם" items={waDown}
         render={(b) => `${b.name} — ${b.waLiveState}`} empty="כל המשלמים מחוברים" />
     </div>
   );
@@ -552,7 +553,7 @@ function Leads({ leads, reload }: { leads: Lead[]; reload: () => void }) {
                   <div className="font-semibold text-slate-800 text-sm">{l.name || "ללא שם"}{l.businessName ? <span className="font-normal text-slate-500"> · {l.businessName}</span> : null}</div>
                   <div className="text-xs text-slate-500" dir="ltr" style={{ textAlign: "right" }}>{l.phone}</div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
-                    {LEAD_SOURCE[l.source] ?? l.source} · {fmtDate(l.createdAt)}{l.businessId ? " · ✓ עסק נוצר" : ""}
+                    {LEAD_SOURCE[l.source] ?? l.source} · {fmtDate(l.createdAt)}{l.businessId ? " · עסק נוצר" : ""}
                   </div>
                   {l.summary && <div className="text-[11px] text-slate-500 mt-1 leading-snug">מה ניסה: {l.summary.slice(0, 220)}</div>}
                 </div>
@@ -562,8 +563,8 @@ function Leads({ leads, reload }: { leads: Lead[]; reload: () => void }) {
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-3">
                 <a href={waLink(l.phone, `היי ${l.name || ""}, מדבר יאיר מ-Chator 👋 ראיתי שהתעניינת במערכת`)} target="_blank" rel="noreferrer"
-                  className="bg-emerald-50 text-emerald-700 text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-emerald-100">💬 וואטסאפ</a>
-                <button onClick={() => createBusiness(l)} className="bg-teal-50 text-teal-700 text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-teal-100">{l.businessId ? "🔗 שלח קישור הקמה שוב" : "🏪 צור עסק + קישור הקמה"}</button>
+                  className="bg-emerald-50 text-emerald-700 text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-emerald-100">וואטסאפ</a>
+                <button onClick={() => createBusiness(l)} className="bg-teal-50 text-teal-700 text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-teal-100">{l.businessId ? "שלח קישור הקמה שוב" : "צור עסק + קישור הקמה"}</button>
                 <select value={l.status} onChange={(e) => setStatus(l.id, e.target.value)}
                   className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white">
                   {Object.entries(LEAD_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -632,7 +633,7 @@ function ConnectionCard({ b, reload }: { b: Biz; reload: () => void }) {
         <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">{b.provider === "evolution" ? `השרת שלנו · ${b.waLiveState === "authorized" ? "מחובר" : "ממתין לסריקה"}` : b.whatsappStatus === "requested" ? "ביקש חיבור" : "בהקמה, בלי מספר"}</span>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button disabled={busy} onClick={useOurServer} className="text-white text-xs font-medium px-3 py-1.5 rounded-lg" style={{ background: "#0B3A3C" }}>{b.provider === "evolution" ? "🔄 צור/עדכן מופע בשרת שלנו" : "🔌 חבר דרך השרת שלנו (מומלץ)"}</button>
+        <button disabled={busy} onClick={useOurServer} className="text-white text-xs font-medium px-3 py-1.5 rounded-lg" style={{ background: "#0B3A3C" }}>{b.provider === "evolution" ? "צור/עדכן מופע בשרת שלנו" : "חבר דרך השרת שלנו (מומלץ)"}</button>
       </div>
     </div>
   );
@@ -685,7 +686,7 @@ function BizCard({ b, reload }: { b: Biz; reload: () => void }) {
           <div className="flex items-center gap-2">
             <span className="font-bold text-slate-800">{b.name}</span>
             <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${badge.c}`}>{badge.t}</span>
-            {b.tier === "premium" && <span className="text-[11px] text-amber-600">★ פרימיום</span>}
+            {b.tier === "premium" && <span className="text-[11px] text-amber-600">פרימיום</span>}
             <span className="text-[11px] px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">{b.businessTypeLabel}</span>
           </div>
           <div className="text-xs text-slate-500 mt-0.5" dir="ltr" style={{ textAlign: "right" }}>{b.ownerPhone || "—"}</div>
@@ -735,16 +736,16 @@ function BizCard({ b, reload }: { b: Biz; reload: () => void }) {
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <button onClick={() => { navigator.clipboard?.writeText(window.location.origin + b.publicPath); alert("הקישור הועתק:\n" + window.location.origin + b.publicPath); }} className="text-xs bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-200">🔗 קישור לקוחות{b.isRoot ? " (ראשי)" : ""}</button>
-          <button onClick={() => setEditing(true)} className="text-xs bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-200">💰 מחיר/מסלול</button>
+          <button onClick={() => { navigator.clipboard?.writeText(window.location.origin + b.publicPath); alert("הקישור הועתק:\n" + window.location.origin + b.publicPath); }} className="text-xs bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-200">קישור לקוחות{b.isRoot ? " (ראשי)" : ""}</button>
+          <button onClick={() => setEditing(true)} className="text-xs bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-200">מחיר/מסלול</button>
           {b.paying
             ? <button onClick={() => patch({ markPaid: false })} className="text-xs bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-200">בטל תשלום</button>
-            : <button onClick={() => patch({ markPaid: true })} className="text-xs bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg hover:bg-emerald-100">✓ סמן כמשלם</button>}
+            : <button onClick={() => patch({ markPaid: true })} className="text-xs bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg hover:bg-emerald-100">סמן כמשלם</button>}
           <button onClick={() => patch({ extendTrialDays: 14 })} className="text-xs bg-amber-50 text-amber-700 px-3 py-1.5 rounded-lg hover:bg-amber-100">+14 ימי טריאל</button>
           {b.suspended
             ? <button onClick={() => patch({ suspend: false })} className="text-xs bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg hover:bg-emerald-100">בטל השהיה</button>
             : <button onClick={() => patch({ suspend: true })} className="text-xs bg-red-50 text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-100">השהה</button>}
-          <button onClick={impersonate} className="text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg hover:bg-blue-100">🔑 היכנס כמנהל</button>
+          <button onClick={impersonate} className="text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg hover:bg-blue-100">היכנס כמנהל</button>
           {!b.activated && <button onClick={del} className="text-xs text-red-400 px-2 py-1.5 hover:text-red-600">מחק</button>}
         </div>
       )}

@@ -41,7 +41,7 @@ export default function TesterCard() {
       <p className="text-xs text-teal-800 mt-0.5 mb-3">עד ההפעלה הסוכן עונה בוואטסאפ רק למספר הזה. תורים בבדיקה לא נשמרים.</p>
       <div className="flex gap-2">
         <input value={phone} onChange={e => setPhone(e.target.value)} dir="ltr" inputMode="tel" placeholder="מספר לבדיקה" className="flex-1 min-w-0 rounded-xl border border-teal-200 bg-white px-3 py-2 text-[15px]" />
-        <button type="button" onClick={() => void save()} disabled={busy || phone.trim() === (saved ?? "")} className="shrink-0 rounded-xl bg-teal-600 text-white text-sm font-semibold px-4 disabled:opacity-40">{busy ? "…" : saved === phone.trim() && saved ? "נשמר ✓" : "שמור"}</button>
+        <button type="button" onClick={() => void save()} disabled={busy || phone.trim() === (saved ?? "")} className="shrink-0 rounded-xl bg-teal-600 text-white text-sm font-semibold px-4 disabled:opacity-40">{busy ? "…" : saved === phone.trim() && saved ? "נשמר" : "שמור"}</button>
       </div>
     </div>
   );

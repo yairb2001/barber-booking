@@ -12,6 +12,7 @@ import NotificationsBell from "./NotificationsBell";
 import ClosureWizard from "./ClosureWizard";
 import ClosureCard from "./ClosureCard";
 import { useVocab } from "@/components/VocabProvider";
+import { History, Phone, MessageCircle, EyeOff, Pencil, X, Lock, Coffee, ChevronRight, ChevronLeft, Plus, Zap, Search, Clock, Eye, Users, RefreshCw, Settings2, Star, TriangleAlert, Check, Scissors, Smartphone } from "lucide-react";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const DEFAULT_HOUR_HEIGHT = 64;
@@ -93,12 +94,16 @@ function durationTier(durationMinutes: number): 0 | 1 | 2 {
   if (durationMinutes >= 30) return 1;
   return 0;
 }
-function apptColorClass(staffId: string, durationMinutes: number): string {
+// A stable color index per barber; the tint, the card header and the side bar share it.
+function staffHue(staffId: string): number {
   let h = 0;
   for (let i = 0; i < staffId.length; i++) h = (h * 31 + staffId.charCodeAt(i)) >>> 0;
-  const family = STAFF_COLOR_FAMILIES[h % STAFF_COLOR_FAMILIES.length];
-  return family[durationTier(durationMinutes)];
+  return h % STAFF_COLOR_FAMILIES.length;
 }
+function apptColorClass(staffId: string, durationMinutes: number): string {
+  return STAFF_COLOR_FAMILIES[staffHue(staffId)][durationTier(durationMinutes)];
+}
+
 // Header gradient for the appointment card — the SAME hash + family index as
 // apptColorClass, so the card visibly matches the staff's calendar block color.
 const STAFF_GRADIENTS: string[] = [
@@ -114,9 +119,7 @@ const STAFF_GRADIENTS: string[] = [
   "linear-gradient(135deg,#3730a3,#6366f1)", // indigo
 ];
 function staffGradient(staffId: string): string {
-  let h = 0;
-  for (let i = 0; i < staffId.length; i++) h = (h * 31 + staffId.charCodeAt(i)) >>> 0;
-  return STAFF_GRADIENTS[h % STAFF_GRADIENTS.length];
+  return STAFF_GRADIENTS[staffHue(staffId)];
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -357,7 +360,7 @@ function WorkingOverlay({ staff, dow, override, beyondHorizon, staffId, date, on
     // Use date-specific override
     if (!override.isWorking) {
       return <div className="absolute inset-0 bg-red-50/60 pointer-events-none flex items-center justify-center">
-        <span className="text-red-400 text-[10px] font-bold tracking-wide rotate-[-15deg] select-none opacity-80">🔒 סגור</span>
+        <span className="inline-flex items-center gap-1 text-red-700 text-[10px] font-semibold select-none opacity-80"><Lock size={11} aria-hidden />סגור</span>
       </div>;
     }
     try { working = override.slots ? JSON.parse(override.slots).map((sl: { start: string; end: string }) => ({ start: toMin(sl.start), end: toMin(sl.end) })) : []; }
@@ -436,7 +439,7 @@ function HoldBlocks({ holds, staffId, date, hourHeight, calStart }: { holds: Slo
           <div key={h.id} title={`שיעור ${h.className} · ${h.booked}/${h.capacity} נרשמו`}
             className="absolute left-0.5 right-0.5 rounded-lg border border-teal-300 bg-teal-50/95 text-teal-800 pointer-events-none z-[5] flex flex-col items-center justify-center overflow-hidden"
             style={{ top, height }}>
-            {height >= 14 && <span className="text-[10px] font-semibold leading-none px-1 truncate max-w-full">🧘 {h.className}</span>}
+            {height >= 14 && <span className="text-[10px] font-semibold leading-none px-1 truncate max-w-full">{h.className}</span>}
             {height >= 30 && <span className="text-teal-600 text-[9px] leading-none mt-0.5">{h.booked}/{h.capacity} נרשמו</span>}
           </div>
         );
@@ -450,7 +453,7 @@ function HoldBlocks({ holds, staffId, date, hourHeight, calStart }: { holds: Slo
           <div key={h.id} title={`${label} (${why}) עד ${until}`}
             className="absolute left-0.5 right-0.5 rounded-lg border border-dashed border-violet-400 bg-violet-50/90 text-violet-700 pointer-events-none z-[5] flex flex-col items-center justify-center overflow-hidden"
             style={{ top, height }}>
-            {height >= 14 && <span className="text-[9px] font-semibold leading-none px-1 truncate max-w-full">🔒 {label}</span>}
+            {height >= 14 && <span className="text-[9px] font-semibold leading-none px-1 truncate max-w-full inline-flex items-center gap-1"><Lock size={9} aria-hidden className="shrink-0" />{label}</span>}
             {height >= 30 && <span className="text-violet-500 text-[8px] leading-none mt-0.5">עד {until}</span>}
           </div>
         );
@@ -505,7 +508,7 @@ function BreakCard({ top, height, name, startMin, endMin, isMoving, onClick, onL
       }}
       onPointerCancel={() => { clearLP(); lpStart.current = null; lpFired.current = false; lpMoved.current = false; }}>
       {height >= 14 && (
-        <span className="text-[9px] font-semibold tracking-wide leading-none px-1 truncate max-w-full">☕ {name}</span>
+        <span className="text-[9px] font-semibold leading-none px-1 truncate max-w-full inline-flex items-center gap-1"><Coffee size={10} aria-hidden className="shrink-0" />{name}</span>
       )}
       {height >= 30 && (
         <span className="text-amber-500 text-[8px] leading-none mt-0.5" dir="ltr">{minToTime(startMin)}–{minToTime(endMin)}</span>
@@ -603,7 +606,7 @@ function BreakEditModal({ staffId, date, breakIdx, initial, onClose, onRefresh }
       <div className="bg-white rounded-t-2xl md:rounded-2xl p-5 w-full max-w-sm shadow-2xl space-y-4" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-neutral-900 text-base">עריכת הפסקה</h3>
-          <button onClick={onClose} className="w-7 h-7 rounded-full flex items-center justify-center text-neutral-400 hover:bg-neutral-100 text-lg">✕</button>
+          <button onClick={onClose} className="w-7 h-7 rounded-full flex items-center justify-center text-neutral-400 hover:bg-neutral-100 text-lg"><X size={16} aria-hidden /></button>
         </div>
         {error && <div className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</div>}
         <div className="space-y-3">
@@ -649,11 +652,11 @@ function BreakEditModal({ staffId, date, breakIdx, initial, onClose, onRefresh }
           <div className="flex gap-2 pt-1">
             <button onClick={() => { setRemoveNotifyWaitlist(true); setConfirmingRemove(true); }} disabled={saving}
               className="px-4 py-2.5 rounded-xl text-sm border border-red-100 text-red-500 hover:bg-red-50 disabled:opacity-50 transition">
-              🗑 מחק
+              מחק
             </button>
             <button onClick={save} disabled={saving}
               className="flex-1 bg-orange-500 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-orange-600 disabled:opacity-50 transition">
-              {saving ? "שומר..." : "💾 שמור הפסקה"}
+              {saving ? "שומר..." : "שמור הפסקה"}
             </button>
           </div>
         )}
@@ -831,7 +834,7 @@ function ApptBlock({ appt, colorClass, onClick, onLongPress, isMoving, swapState
     badge = { text: "המקור", cls: "bg-teal-600 text-white" };
   } else if (swapState.kind === "swap-mode-selected") {
     ringClass = "ring-2 ring-teal-500 ring-offset-1";
-    badge = { text: "✓ נבחר", cls: "bg-teal-500 text-white" };
+    badge = { text: "נבחר", cls: "bg-teal-500 text-white" };
   } else if (swapState.kind === "swap-mode-eligible") {
     extraStyle = { opacity: 0.85 };
     badge = { text: "+ הוסף", cls: "bg-white/90 text-neutral-700 border border-neutral-300" };
@@ -840,10 +843,10 @@ function ApptBlock({ appt, colorClass, onClick, onLongPress, isMoving, swapState
   } else if (swapState.kind === "pending-swap") {
     ringClass = "ring-2 ring-orange-400 ring-offset-1";
     extraStyle = { borderStyle: "dashed", borderColor: "#fb923c" };
-    badge = { text: "⏳", cls: "bg-orange-400 text-white" };
+    badge = { text: "ממתין", cls: "bg-orange-400 text-white" };
   } else if (swapState.kind === "swap-agreed") {
     ringClass = "ring-2 ring-emerald-500 animate-pulse";
-    badge = { text: "✅ אישר", cls: "bg-emerald-500 text-white" };
+    badge = { text: "אישר", cls: "bg-emerald-500 text-white" };
   }
 
   const content = (
@@ -858,8 +861,8 @@ function ApptBlock({ appt, colorClass, onClick, onLongPress, isMoving, swapState
       )}
       {(!!appt.customerNoShows || appt.isFirstVisit) && (
         <span className="absolute top-0.5 right-0.5 z-10 flex gap-0.5 text-[9px] leading-none">
-          {appt.isFirstVisit && <span className="text-amber-500" title="לקוח חדש — ביקור ראשון">★</span>}
-          {!!appt.customerNoShows && <span className="text-neutral-500" title={`הבריז ${appt.customerNoShows} פעם${appt.customerNoShows > 1 ? "ים" : ""} בעבר`}>⚠</span>}
+          {appt.isFirstVisit && <Star size={10} className="text-amber-500" fill="currentColor" aria-label="לקוח חדש, ביקור ראשון" />}
+          {!!appt.customerNoShows && <TriangleAlert size={10} className="text-neutral-500" aria-label={`הבריז ${appt.customerNoShows} פעם${appt.customerNoShows > 1 ? "ים" : ""} בעבר`} />}
         </span>
       )}
       {(appt.note || appt.staffNote) && (
@@ -965,8 +968,8 @@ function NearestSlotsPopover({ staffFilter, allStaff, onPick, onClose, forName }
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-neutral-100 sticky top-0 bg-white">
-          <h3 className="font-bold text-neutral-900 text-base">⚡ הכי קרוב{forName ? <span className="text-sm font-medium text-neutral-500"> · ל{forName}</span> : null}</h3>
-          <button onClick={onClose} className="w-7 h-7 rounded-full bg-neutral-100 flex items-center justify-center text-sm hover:bg-neutral-200 transition">✕</button>
+          <h3 className="font-bold text-neutral-900 text-base">הכי קרוב{forName ? <span className="text-sm font-medium text-neutral-500"> · ל{forName}</span> : null}</h3>
+          <button onClick={onClose} className="w-7 h-7 rounded-full bg-neutral-100 flex items-center justify-center text-sm hover:bg-neutral-200 transition"><X size={16} aria-hidden /></button>
         </div>
         <div className="px-5 pt-3 pb-1 flex gap-1.5 overflow-x-auto">
           <button onClick={() => setFilter("")} className={`px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 ${!filter ? "bg-teal-600 text-white border-teal-600" : "border-neutral-200 text-neutral-600"}`}>כולם</button>
@@ -1274,7 +1277,7 @@ function NewApptModal({ staff, allStaff, services, date, time, onClose, onSaved,
       <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-neutral-100">
           <h3 className="font-bold text-neutral-900 text-lg">קביעת תור</h3>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100">✕</button>
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100"><X size={16} aria-hidden /></button>
         </div>
         <div className="px-5 py-4 space-y-4">
 
@@ -1293,7 +1296,7 @@ function NewApptModal({ staff, allStaff, services, date, time, onClose, onSaved,
                   {endTime && ` – ${endTime}`}
                 </p>
               </div>
-              <div className="text-slate-700 text-lg">✂️</div>
+              <div className="text-slate-700 text-lg"><Scissors size={18} strokeWidth={1.75} aria-hidden /></div>
             </div>
           )}
 
@@ -1372,7 +1375,7 @@ function NewApptModal({ staff, allStaff, services, date, time, onClose, onSaved,
               <option value="">בחר שירות...</option>
               {availableServices
                 .map(s => <option key={s.id} value={s.id}>{s.name} – ₪{s.price} ({s.durationMinutes} דק׳)</option>)}
-              <option value="__custom__">✏️ שירות זמני (שם ומחיר משתנים)</option>
+              <option value="__custom__">שירות זמני (שם ומחיר משתנים)</option>
             </select>
 
             {/* Temporary service — free-text name / price / duration */}
@@ -1430,7 +1433,7 @@ function NewApptModal({ staff, allStaff, services, date, time, onClose, onSaved,
                   <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
                     <span className="text-sm font-medium text-emerald-800 flex-1">{selectedCustomer.name}</span>
                     <span className="text-xs text-emerald-600" dir="ltr">{selectedCustomer.phone}</span>
-                    <button onClick={() => setSelectedCustomer(null)} className="text-emerald-500 text-xs">✕</button>
+                    <button onClick={() => setSelectedCustomer(null)} className="text-emerald-500 text-xs"><X size={16} aria-hidden /></button>
                   </div>
                 ) : (
                   <>
@@ -1467,7 +1470,7 @@ function NewApptModal({ staff, allStaff, services, date, time, onClose, onSaved,
                   <label className="text-[11px] text-neutral-500 block mb-1 flex items-center gap-1">
                     מקור הגעה{" "}
                     {!referralSource ? (
-                      <span className="text-amber-700 font-semibold">⚠ לא הוזן — מומלץ למלא</span>
+                      <span className="text-amber-700 font-semibold">לא הוזן — מומלץ למלא</span>
                     ) : (
                       <span className="text-neutral-400">(לא חובה)</span>
                     )}
@@ -1497,7 +1500,7 @@ function NewApptModal({ staff, allStaff, services, date, time, onClose, onSaved,
                   />
                 )}
 
-                <p className="text-xs text-neutral-400 mt-1">✓ יתווסף אוטומטית למאגר הלקוחות</p>
+                <p className="text-xs text-neutral-400 mt-1">יתווסף אוטומטית למאגר הלקוחות</p>
               </div>
             )}
           </div>
@@ -1507,7 +1510,7 @@ function NewApptModal({ staff, allStaff, services, date, time, onClose, onSaved,
             <div className="space-y-2">
               {selectedCustomer && selectedService ? (
                 <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                  <span className="text-base">✂️</span>
+                  <span className="text-base"><Scissors size={18} strokeWidth={1.75} aria-hidden /></span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-slate-900 truncate">{selectedService.name}</p>
                     <p className="text-[11px] text-slate-600">
@@ -1543,7 +1546,7 @@ function NewApptModal({ staff, allStaff, services, date, time, onClose, onSaved,
                   : "bg-neutral-50 border-neutral-200 text-neutral-500"
               }`}
             >
-              <span className="text-xl">📲</span>
+              <span className="text-xl"><Smartphone size={18} strokeWidth={1.75} aria-hidden /></span>
               <div className="flex-1 text-right">
                 <p className="text-sm font-medium">לקוח מזדמן</p>
                 <p className="text-xs opacity-70">שלח הודעת תודה עם קישור הזמנה בסוף התור</p>
@@ -1566,7 +1569,7 @@ function NewApptModal({ staff, allStaff, services, date, time, onClose, onSaved,
                   : "bg-neutral-50 border-neutral-200 text-neutral-500"
               }`}
             >
-              <span className="text-xl">💬</span>
+              <span className="text-xl"><MessageCircle size={18} strokeWidth={1.75} aria-hidden /></span>
               <div className="flex-1 text-right">
                 <p className="text-sm font-medium">שלח אישור ללקוח</p>
                 <p className="text-xs opacity-70">הודעת וואטסאפ עם פרטי התור</p>
@@ -2486,18 +2489,18 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           <div className="flex items-center gap-2 flex-wrap min-w-0">
             <h3 className="font-bold text-base text-white truncate">{appt.customServiceName || appt.service.name}</h3>
             <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0 ${meta.badgeClass}`}>{meta.label}</span>
-            {appt.room && <span className="text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0 bg-white/20 text-white">🚪 {appt.room.name}</span>}
+            {appt.room && <span className="text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0 bg-white/20 text-white">{appt.room.name}</span>}
             {confirmationsOn && !appt.status.startsWith("cancelled") && appt.status !== "no_show" && (
               <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0 ${appt.confirmedAt ? "bg-white/25 text-white" : "bg-white/15 text-white/80 border border-dashed border-white/60"}`}
                 title={appt.confirmedAt ? "הלקוח אישר את התור בתשובה לתזכורת" : "הלקוח עדיין לא אישר את התור"}>
-                {appt.confirmedAt ? "✓ אישר" : "לא אישר"}
+                {appt.confirmedAt ? "אישר" : "לא אישר"}
               </span>
             )}
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <button onClick={toggleEdit} title={editMode ? "סגור עריכה" : "ערוך תור — לקוח, שירות, תאריך, שעה, מחיר"}
-              className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition text-sm text-white">✎</button>
-            <button onClick={onClose} className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition text-sm text-white">✕</button>
+              className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition text-white" aria-label="עריכת תור"><Pencil size={14} aria-hidden /></button>
+            <button onClick={onClose} aria-label="סגירה" className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition text-white"><X size={16} aria-hidden /></button>
           </div>
         </div>
 
@@ -2573,13 +2576,13 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
               </div>
               <div className="flex items-center gap-1.5">
                 <button onClick={() => setShowHistory(true)} title={hasNote ? "יש הערה על הלקוח" : "היסטוריית לקוח"}
-                  className="relative w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center text-white text-sm transition">🕘{hasNote && (
+                  className="relative w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center text-white text-sm transition" aria-label="היסטוריית לקוח"><History size={16} aria-hidden />{hasNote && (
                     <span className="absolute -top-1 -right-1 min-w-[0.9rem] h-[0.9rem] px-0.5 rounded-full bg-red-500 border-2 border-white flex items-center justify-center text-[8px] font-bold text-white leading-none">1</span>
                   )}</button>
                 <a href={telHref(dispPhone)}
-                  className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center text-sm hover:bg-white/30 transition">📞</a>
+                  aria-label="התקשרות" className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition"><Phone size={15} aria-hidden /></a>
                 <button onClick={() => router.push(`/admin/chats?phone=${encodeURIComponent(dispPhone)}&name=${encodeURIComponent(dispName)}`)} title="פתח שיחה במערכת"
-                  className="w-7 h-7 rounded-lg bg-white/25 flex items-center justify-center text-sm hover:bg-white/35 transition">💬</button>
+                  aria-label="פתח שיחה" className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition"><MessageCircle size={15} aria-hidden /></button>
               </div>
             </div>
           ))}
@@ -2589,7 +2592,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
 
         {appt.isFirstVisit && !firstVisitHidden && (
           <div className="mx-4 mt-2 flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5">
-            <span className="text-xs text-amber-800">★ לקוח חדש — ביקור ראשון</span>
+            <span className="text-xs text-amber-800">לקוח חדש — ביקור ראשון</span>
             <button onClick={markKnownBefore} disabled={markingKnown}
               className="text-[11px] text-amber-700 hover:text-amber-900 underline disabled:opacity-40 shrink-0" title="לקוח קבוע מלפני המערכת — לא לספור אותו כחדש">
               {markingKnown ? "שומר…" : "לא חדש"}
@@ -2598,7 +2601,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         )}
         {!!appt.customerNoShows && !noShowHidden && (
           <div className="mx-4 mt-2 flex items-center justify-between gap-2 rounded-lg bg-neutral-100 border border-neutral-200 px-3 py-1.5">
-            <span className="text-xs text-neutral-600">⚠ הלקוח הבריז בעבר{appt.customerNoShows > 1 ? ` (${appt.customerNoShows} פעמים)` : ""}</span>
+            <span className="text-xs text-neutral-600">הלקוח הבריז בעבר{appt.customerNoShows > 1 ? ` (${appt.customerNoShows} פעמים)` : ""}</span>
             <button onClick={dismissNoShow} disabled={dismissingNoShow}
               className="text-[11px] text-neutral-500 hover:text-neutral-800 underline disabled:opacity-40 shrink-0">
               {dismissingNoShow ? "מסתיר…" : "הסתר"}
@@ -2611,7 +2614,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           <div className="px-4 py-2 border-b border-neutral-100 space-y-1.5">
             {permNote && (
               <div className="flex gap-1.5 items-baseline text-[12.5px] leading-snug bg-teal-50 rounded-lg px-3 py-2 text-neutral-800">
-                <b className="text-teal-700 shrink-0">📌 הערה קבועה:</b><span>{permNote}</span>
+                <b className="text-teal-700 shrink-0">הערה קבועה:</b><span>{permNote}</span>
               </div>
             )}
             {appt.note && (
@@ -2621,7 +2624,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
             )}
             {staffNote.trim() && (
               <div className="flex gap-1.5 items-baseline text-[12.5px] leading-snug bg-neutral-100 border border-dashed border-neutral-300 rounded-lg px-3 py-2 text-neutral-800">
-                <b className="text-neutral-600 shrink-0">🔒 הערה פנימית:</b><span>{staffNote}</span>
+                <b className="text-neutral-600 shrink-0">הערה פנימית:</b><span>{staffNote}</span>
               </div>
             )}
           </div>
@@ -2665,7 +2668,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
             <p className="text-[11px] text-neutral-400">
               {toMin(editEnd) > toMin(editStart)
                 ? `אורך התור: ${toMin(editEnd) - toMin(editStart)} דקות`
-                : "⚠ שעת הסיום חייבת להיות אחרי שעת ההתחלה"}
+                : "שעת הסיום חייבת להיות אחרי שעת ההתחלה"}
             </p>
             <div>
               <label className="text-[11px] text-neutral-400 block mb-1">סוג שירות</label>
@@ -2690,7 +2693,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                 className="w-full border border-neutral-200 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400">
                 <option value="">{appt.customServiceName || appt.service.name} (ללא שינוי)</option>
                 {svcList.map(sv => (<option key={sv.id} value={sv.id}>{sv.name}</option>))}
-                <option value="__custom__">✏️ שירות זמני (שם משתנה)</option>
+                <option value="__custom__">שירות זמני (שם משתנה)</option>
               </select>
               {editServiceId === "__custom__" && (
                 <input value={editCustomServiceName} onChange={e => setEditCustomServiceName(e.target.value)}
@@ -2751,7 +2754,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                 <p className="text-[11px] text-neutral-400">
                   {toMin(editEnd) > toMin(editStart)
                     ? `אורך התור: ${toMin(editEnd) - toMin(editStart)} דקות`
-                    : "⚠ שעת הסיום חייבת להיות אחרי שעת ההתחלה"}
+                    : "שעת הסיום חייבת להיות אחרי שעת ההתחלה"}
                 </p>
               </>
             )}
@@ -2812,7 +2815,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         <div className={`px-4 py-2 border-b border-neutral-100 ${!referralSource && !editingReferral ? "bg-amber-50/60" : ""}`}>
           <div className="flex items-center justify-between mb-1">
             <p className={`text-xs ${!referralSource && !editingReferral ? "text-amber-700 font-semibold" : "text-neutral-400"}`}>
-              מקור הגעה{!referralSource && !editingReferral ? " — ⚠ חסר" : ""}
+              מקור הגעה{!referralSource && !editingReferral ? " — חסר" : ""}
             </p>
             {!editingReferral && (
               <button onClick={() => setEditingReferral(true)}
@@ -2835,7 +2838,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                 {savingReferral ? "..." : "שמור"}
               </button>
               <button onClick={() => { setEditingReferral(false); setReferralSource(appt.customer.referralSource || ""); }}
-                className="text-xs text-neutral-400 px-1">✕</button>
+                className="text-xs text-neutral-400 px-1"><X size={16} aria-hidden /></button>
             </div>
           ) : (
             <p className={`text-sm ${referralSource ? "text-neutral-800" : "text-amber-700 italic font-medium"}`}>
@@ -2908,11 +2911,11 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           ) : (
             <div className="grid grid-cols-3 gap-2">
               <button disabled={appt.status === "confirmed" || updating} onClick={() => setStatus("confirmed")}
-                className="py-1.5 rounded-lg text-xs font-medium transition disabled:opacity-40 disabled:cursor-default bg-emerald-50 text-emerald-700 border border-emerald-200">✓ מאשר</button>
+                className="py-1.5 rounded-lg text-xs font-medium transition disabled:opacity-40 disabled:cursor-default bg-emerald-50 text-emerald-700 border border-emerald-200">מאשר</button>
               <button disabled={appt.status === "cancelled_by_staff" || updating} onClick={() => { setCancelNotifyCustomer(true); setCancelNotifyWaitlist(true); setConfirmingCancel(true); }}
                 className="py-1.5 rounded-lg text-xs font-medium transition disabled:opacity-40 disabled:cursor-default bg-red-50 text-red-600 border border-red-200">בטל תור</button>
               <button disabled={appt.status === "no_show" || updating} onClick={() => { setNoShowMessage("none"); setConfirmingNoShow(true); }}
-                className="py-1.5 rounded-lg text-xs font-medium transition disabled:opacity-40 disabled:cursor-default bg-neutral-100 text-neutral-600 border border-neutral-300">🚫 הבריז</button>
+                className="py-1.5 rounded-lg text-xs font-medium transition disabled:opacity-40 disabled:cursor-default bg-neutral-100 text-neutral-600 border border-neutral-300">הבריז</button>
             </div>
           )}
         </div>
@@ -2923,19 +2926,19 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
             {!rebookOpen ? (
               <button onClick={openRebook}
                 className="w-full flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50 hover:bg-teal-100 px-3 py-2 text-xs font-semibold text-teal-800 transition">
-                <span>↻ קבע את התור הבא</span>
+                <span>קבע את התור הבא</span>
                 <span className="text-teal-600 font-normal">{rhythmDays ? `בדרך כלל כל ${rhythmDays} יום` : "בעוד 3 שבועות"}</span>
               </button>
             ) : rebookDone ? (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 flex items-center justify-between">
-                <span>✓ נקבע: {rebookDone}</span>
+                <span>נקבע: {rebookDone}</span>
                 <button onClick={() => setRebookOpen(false)} className="text-emerald-700 font-semibold">סגור</button>
               </div>
             ) : (
               <div className="rounded-lg border border-teal-200 bg-teal-50/60 p-3 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-teal-900">↻ התור הבא של {dispName.split(" ")[0]}</p>
-                  <button onClick={() => setRebookOpen(false)} className="text-xs text-neutral-500">✕</button>
+                  <p className="text-xs font-semibold text-teal-900">התור הבא של {dispName.split(" ")[0]}</p>
+                  <button onClick={() => setRebookOpen(false)} className="text-xs text-neutral-500"><X size={16} aria-hidden /></button>
                 </div>
                 {/* interval */}
                 <div className="flex gap-1.5">
@@ -3009,23 +3012,23 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
             <button onClick={toggleHidden} disabled={hiding}
               title={isHidden ? "בטל הסתרה" : "הסתר מהיומן"} aria-label={isHidden ? "בטל הסתרה" : "הסתר מהיומן"}
               className={`w-10 h-10 flex items-center justify-center rounded-lg border text-lg transition disabled:opacity-50 ${isHidden ? "border-amber-300 bg-amber-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
-              {hiding ? "…" : isHidden ? "👁" : "🙈"}
+              {hiding ? "…" : isHidden ? <Eye size={18} aria-hidden /> : <EyeOff size={18} aria-hidden />}
             </button>
           </div>
         )}
         <div className="px-4 py-2 border-b border-neutral-100">
           {appt.recurringId ? (
             <button onClick={() => setShowCancelRecurring(v => !v)}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">🔁 ניהול תור קבוע</button>
+              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">ניהול תור קבוע</button>
           ) : (
             <button onClick={() => { setShowRecurring(v => !v); setRecurError(null); }}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">🔁 הפוך לתור קבוע</button>
+              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">הפוך לתור קבוע</button>
           )}
         </div>
         <div className="px-4 py-2 border-b border-neutral-100">
           <button onClick={() => setNoteOpen(noteOpen === "perm" ? null : "perm")}
             className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            📌 {permNote ? "ערוך הערה קבועה" : "הוסף הערה קבועה"}
+            {permNote ? "ערוך הערה קבועה" : "הוסף הערה קבועה"}
           </button>
           {noteOpen === "perm" && (
             <div className="mt-2">
@@ -3046,13 +3049,13 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         {recurDone !== null && (
           <div className="px-4 py-2 border-b border-neutral-100">
             <p className="text-sm text-blue-700 font-medium text-center">
-              ✓ נוצר תור קבוע — {recurDone} תורים נקבעו קדימה
+              נוצר תור קבוע — {recurDone} תורים נקבעו קדימה
             </p>
           </div>
         )}
         {showRecurring && (
           <div className="px-4 py-2.5 border-b border-neutral-100 bg-blue-50/50 space-y-2">
-            <p className="text-xs font-semibold text-blue-800">🔁 הפוך לתור קבוע</p>
+            <p className="text-xs font-semibold text-blue-800">הפוך לתור קבוע</p>
             <p className="text-[11px] text-neutral-500 leading-snug">
               ייקבעו תורים נוספים ל{dispName} בכל {recurFreq === 1 ? "שבוע" : recurFreq === 2 ? "שבועיים" : recurFreq === 3 ? "3 שבועות" : "חודש"} באותו יום ושעה.
             </p>
@@ -3092,7 +3095,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         {/* Manage / cancel an existing recurring series */}
         {showCancelRecurring && appt.recurringId && (
           <div className="px-4 py-2.5 border-b border-neutral-100 bg-blue-50/50 space-y-2">
-            <p className="text-xs font-semibold text-blue-800">🔁 תור קבוע</p>
+            <p className="text-xs font-semibold text-blue-800">תור קבוע</p>
             <p className="text-[11px] text-neutral-500 leading-snug">
               התור הזה חלק מסדרה קבועה. ניתן לבטל את כל התורים העתידיים בלחיצה אחת.
             </p>
@@ -3113,7 +3116,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         <div className="px-4 py-2 border-b border-neutral-100">
           <button onClick={() => setNoteOpen(noteOpen === "staff" ? null : "staff")}
             className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            🔒 {staffNote.trim() ? "ערוך הערה פנימית" : "הוסף הערה פנימית"}
+            {staffNote.trim() ? "ערוך הערה פנימית" : "הוסף הערה פנימית"}
           </button>
           {noteOpen === "staff" && (
             <div className="mt-2">
@@ -3137,14 +3140,14 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
             onChange={e => { const file = e.target.files?.[0]; if (file) addStory(file); e.currentTarget.value = ""; }} />
           <button type="button" onClick={() => storyFileRef.current?.click()} disabled={storyBusy}
             className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50">
-            {storyBusy ? "מעלה…" : storyDone ? "✓ נוסף לסטורי" : "📸 הוסף לסטורי"}
+            {storyBusy ? "מעלה…" : storyDone ? "נוסף לסטורי" : "הוסף לסטורי"}
           </button>
         </div>
 
         {/* Product sales — קנה מוצר */}
         <div className="px-4 py-2 border-b border-neutral-100">
           <button type="button" onClick={() => setShowProducts(v => !v)} className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            🛍️ קנה מוצר{savedSoldItems.length > 0 ? ` (${savedSoldItems.reduce((s, i) => s + i.quantity, 0)})` : ""}
+            קנה מוצר{savedSoldItems.length > 0 ? ` (${savedSoldItems.reduce((s, i) => s + i.quantity, 0)})` : ""}
           </button>
 
           {showProducts && (
@@ -3193,7 +3196,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         {/* Tip — טיפ. Measured separately; never part of turnover or commissions. */}
         <div className="px-4 py-2 border-b border-neutral-100">
           <button type="button" onClick={() => setShowTip(v => !v)} className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            💰 טיפ{savedTip != null ? ` (₪${savedTip})` : ""}
+            טיפ{savedTip != null ? ` (₪${savedTip})` : ""}
           </button>
 
           {showTip && (
@@ -3232,7 +3235,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           {proposalAsCandidate && (
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 mb-3">
               <p className="text-xs font-semibold text-slate-900">
-                🔄 הוצעה החלפה ללקוח זה
+                הוצעה החלפה ללקוח זה
               </p>
               <p className="text-[12px] text-slate-800 leading-relaxed">
                 לקוח אחר ({proposalAsCandidate.primary.customer.name}) מבקש להחליף לתור הזה.
@@ -3243,12 +3246,12 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                   <button
                     onClick={() => onMarkSwap(proposalAsCandidate.id, "mark_accepted").then(() => { refreshProposals(); onReload?.(); })}
                     className="py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">
-                    ✓ סמן שהסכים
+                    סמן שהסכים
                   </button>
                   <button
                     onClick={() => onMarkSwap(proposalAsCandidate.id, "mark_rejected").then(onClose)}
                     className="py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">
-                    ✗ סמן שדחה
+                    סמן שדחה
                   </button>
                 </div>
               )}
@@ -3256,7 +3259,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
               {proposalAsCandidate.status === "accepted_by_customer" && (
                 <button onClick={() => onApproveSwap(proposalAsCandidate.id)}
                   className="w-full mt-1 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">
-                  🤝 אשר החלפה (יבוצע ויישלח אישור לשני הלקוחות)
+                  אשר החלפה (יבוצע ויישלח אישור לשני הלקוחות)
                 </button>
               )}
             </div>
@@ -3266,7 +3269,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           {proposalsAsPrimary.length > 0 && (
             <div className="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-2 mb-3">
               <p className="text-xs font-semibold text-teal-900">
-                🔄 ההצעה שלך לחיפוש החלפה ({proposalsAsPrimary.length} מועמדים)
+                ההצעה שלך לחיפוש החלפה ({proposalsAsPrimary.length} מועמדים)
               </p>
               <ul className="space-y-1.5 max-h-56 overflow-y-auto">
                 {proposalsAsPrimary.map(p => {
@@ -3277,7 +3280,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                     : (p.candidate ? new Date(p.candidate.date).toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" }) : "");
                   const targetTime = isMove ? (p.targetStartTime || "") : (p.candidate?.startTime || "");
                   const headerLabel = isMove
-                    ? "🕒 העברה לשעה ריקה"
+                    ? "העברה לשעה ריקה"
                     : (p.candidate?.customer.name || "—");
                   const subLabel = isMove ? "מעבר לזמן פנוי ביומן" : "החלפה עם לקוח";
                   return (
@@ -3293,21 +3296,21 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                           </p>
                         </div>
                         {p.status === "pending_response" && (
-                          <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-bold">⏳ ממתין</span>
+                          <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-bold">ממתין</span>
                         )}
                         {p.status === "accepted_by_customer" && (
-                          <span className="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold">✓ אישר</span>
+                          <span className="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold">אישר</span>
                         )}
                       </div>
                       {p.status === "pending_response" && (
                         <div className="grid grid-cols-3 gap-1 mt-1.5">
                           <button onClick={() => onMarkSwap(p.id, "mark_accepted").then(() => { refreshProposals(); onReload?.(); })}
                             className="py-1 rounded text-[10px] bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
-                            ✓ הסכים
+                            הסכים
                           </button>
                           <button onClick={() => onMarkSwap(p.id, "mark_rejected").then(() => { refreshProposals(); onReload?.(); })}
                             className="py-1 rounded text-[10px] bg-red-100 hover:bg-red-200 text-red-700 font-bold">
-                            ✗ דחה
+                            דחה
                           </button>
                           <button onClick={() => onMarkSwap(p.id, "cancel").then(() => { refreshProposals(); onReload?.(); })}
                             className="py-1 rounded text-[10px] bg-neutral-100 hover:bg-neutral-200 text-neutral-600">
@@ -3319,8 +3322,8 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                         <button onClick={() => onApproveSwap(p.id)}
                           className="w-full mt-1.5 py-1.5 rounded bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">
                           {isMove
-                            ? "🤝 אשר העברה (יבוצע ויישלח אישור ללקוח)"
-                            : "🤝 אשר החלפה (יבוצע ויישלח אישור לשני הלקוחות)"}
+                            ? "אשר העברה (יבוצע ויישלח אישור ללקוח)"
+                            : "אשר החלפה (יבוצע ויישלח אישור לשני הלקוחות)"}
                         </button>
                       )}
                     </li>
@@ -3335,7 +3338,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
             <button
               onClick={() => onEnterSwapMode(appt.id)}
               className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-              🔄 החלף / העבר תור
+              החלף / העבר תור
             </button>
           )}
         </div>
@@ -3343,7 +3346,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         {/* Delay notification */}
         <div className="px-4 py-2 border-b border-neutral-100">
           {delaySent ? (
-            <p className="text-sm text-emerald-600 font-medium text-center">✓ עדכון עיכוב נשלח ללקוח</p>
+            <p className="text-sm text-emerald-600 font-medium text-center">עדכון עיכוב נשלח ללקוח</p>
           ) : showDelayInput ? (
             <div className="space-y-2">
               <p className="text-xs text-neutral-500">כמה דקות עיכוב לעדכן את הלקוח?</p>
@@ -3367,7 +3370,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                 <button
                   onClick={() => { setShowDelayInput(false); setDelayMinutes(""); setDelayError(null); }}
                   className="text-neutral-400 hover:text-neutral-600 px-2 rounded-lg hover:bg-neutral-50 transition">
-                  ✕
+                  <X size={16} aria-hidden />
                 </button>
               </div>
               {delayError && (
@@ -3378,7 +3381,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
             <button
               onClick={() => setShowDelayInput(true)}
               className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-              ⏱️ עדכון עיכוב
+              עדכון עיכוב
             </button>
           )}
         </div>
@@ -3389,7 +3392,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         <div className="px-4 py-3 space-y-2">
           {/* Quick message — sends from system, persists in chats */}
           {quickSent ? (
-            <p className="text-sm text-emerald-600 font-medium text-center py-2">✓ ההודעה נשלחה ל-{appt.customer.name}</p>
+            <p className="text-sm text-emerald-600 font-medium text-center py-2">ההודעה נשלחה ל-{appt.customer.name}</p>
           ) : showQuickMsg ? (
             <div className="space-y-2 bg-emerald-50/50 border border-emerald-100 rounded-xl p-3">
               {/* Quick templates */}
@@ -3398,7 +3401,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                   <button key={i}
                     onClick={() => setQuickMsg(tpl)}
                     className="text-[10px] bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-2 py-1 rounded-full transition">
-                    {["📅 אישור", "⏱ עיכוב", "🔔 תזכורת"][i]}
+                    {["אישור", "עיכוב", "תזכורת"][i]}
                   </button>
                 ))}
               </div>
@@ -3417,7 +3420,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                   onClick={sendQuickMessage}
                   disabled={quickSending || !quickMsg.trim()}
                   className="flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold disabled:opacity-50 transition">
-                  {quickSending ? "שולח..." : "💬 שלח ב-WhatsApp"}
+                  {quickSending ? "שולח..." : "שלח ב-WhatsApp"}
                 </button>
                 <button
                   onClick={() => { setShowQuickMsg(false); setQuickMsg(""); setQuickError(""); }}
@@ -3430,7 +3433,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
             <button
               onClick={() => setShowQuickMsg(true)}
               className="block w-full py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-medium text-center hover:bg-emerald-600 transition">
-              💬 שלח הודעה מהירה
+              שלח הודעה מהירה
             </button>
           )}
           <a href={`https://wa.me/${cleanPhone}`} target="_blank"
@@ -3490,7 +3493,7 @@ function CustomerHistoryModal({ customerId, customerName, onClose }:
       <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-neutral-100 sticky top-0 bg-white">
           <h3 className="font-bold text-neutral-900 text-base">היסטוריה · {customerName}</h3>
-          <button onClick={onClose} className="w-7 h-7 rounded-full bg-neutral-100 flex items-center justify-center text-sm hover:bg-neutral-200 transition">✕</button>
+          <button onClick={onClose} className="w-7 h-7 rounded-full bg-neutral-100 flex items-center justify-center text-sm hover:bg-neutral-200 transition"><X size={16} aria-hidden /></button>
         </div>
 
         {loading ? (
@@ -3515,7 +3518,7 @@ function CustomerHistoryModal({ customerId, customerName, onClose }:
             )}
             {data.notes && (
               <div>
-                <p className="text-xs text-neutral-400 mb-1">📌 הערה קבועה</p>
+                <p className="text-xs text-neutral-400 mb-1">הערה קבועה</p>
                 <p className="text-sm text-neutral-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 whitespace-pre-wrap">{data.notes}</p>
               </div>
             )}
@@ -3760,7 +3763,7 @@ function ApptEditForm({ appt, onCancel, onSaved, onClose, embedded = false }: {
             <h3 className="font-bold text-lg text-neutral-900">עריכת תור</h3>
             <p className="text-xs text-neutral-500 mt-0.5">{appt.customer.name}</p>
           </div>
-          <button onClick={onCancel} className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center hover:bg-neutral-200">✕</button>
+          <button onClick={onCancel} className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center hover:bg-neutral-200"><X size={16} aria-hidden /></button>
         </div>
         {inner}
       </div>
@@ -4080,7 +4083,7 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
           <div>
             <h3 className="font-bold text-neutral-900">{dateLabel}</h3>
             {israeliHoliday(date) && (
-              <p className="text-xs font-semibold text-amber-600 mt-0.5">🕎 {israeliHoliday(date)} — שימו לב לפני פתיחת שעות</p>
+              <p className="text-xs font-semibold text-amber-600 mt-0.5">{israeliHoliday(date)} — שימו לב לפני פתיחת שעות</p>
             )}
             {dayTotal > 0 && (
               <p className="text-xs font-semibold text-teal-700 mt-0.5">
@@ -4088,7 +4091,7 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
               </p>
             )}
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center">✕</button>
+          <button onClick={onClose} className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center"><X size={16} aria-hidden /></button>
         </div>
         {openClosureId && (
           <div className="px-4 pt-3">
@@ -4144,7 +4147,7 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
                 <p className="text-xs text-red-500 bg-red-50 rounded-lg px-3 py-2 border border-red-200">{saveError}</p>
               )}
               {saved && (
-                <p className="text-xs text-emerald-600 bg-emerald-50 rounded-lg px-3 py-2 border border-emerald-200 font-semibold text-center">✓ נשמר!</p>
+                <p className="text-xs text-emerald-600 bg-emerald-50 rounded-lg px-3 py-2 border border-emerald-200 font-semibold text-center">נשמר!</p>
               )}
               <div className="flex gap-2">
                 <button onClick={saveHours} disabled={saving || saved}
@@ -4153,13 +4156,13 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
                 </button>
                 <button onClick={closeDay} disabled={saving || saved}
                   className="flex-1 bg-red-50 text-red-600 border border-red-200 py-2.5 rounded-xl text-sm font-medium disabled:opacity-50">
-                  🔒 סגור יום
+                  סגור יום
                 </button>
               </div>
               {dayApptCount > 0 && !openClosureId && !wizard && (
                 <button onClick={openWizard} disabled={saving}
                   className="w-full text-center text-[13px] font-semibold text-teal-700 py-1 disabled:opacity-50">
-                  🧙 {dayApptCount === 1 ? "לטפל בלקוח" : `לטפל ב-${dayApptCount} הלקוחות`} דרך האשף ›
+                  {dayApptCount === 1 ? "לטפל בלקוח" : `לטפל ב-${dayApptCount} הלקוחות`} דרך האשף ›
                 </button>
               )}
             </div>
@@ -4172,7 +4175,7 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
                 <div key={i} className="bg-orange-50 rounded-xl px-3 py-2 border border-orange-100 space-y-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-mono font-medium text-orange-800 flex-1" dir="ltr">{br.start} – {br.end}</span>
-                    <button onClick={() => removeBreak(i)} className="text-red-400 text-sm hover:text-red-600 shrink-0">✕</button>
+                    <button onClick={() => removeBreak(i)} className="text-red-400 text-sm hover:text-red-600 shrink-0"><X size={16} aria-hidden /></button>
                   </div>
                   <div className="flex items-center gap-2" dir="ltr">
                     <input type="time" value={br.start}
@@ -4199,7 +4202,7 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
               </button>
 
               {saveError && <p className="text-xs text-red-500 bg-red-50 rounded-lg px-3 py-2 border border-red-200">{saveError}</p>}
-              {saved && <p className="text-xs text-emerald-600 bg-emerald-50 rounded-lg px-3 py-2 border border-emerald-200 font-semibold text-center">✓ נשמר!</p>}
+              {saved && <p className="text-xs text-emerald-600 bg-emerald-50 rounded-lg px-3 py-2 border border-emerald-200 font-semibold text-center">נשמר!</p>}
               <button onClick={saveBreaks} disabled={saving || saved}
                 className="w-full bg-teal-600 text-white py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50">
                 {saving ? "שומר..." : "שמור הפסקות"}
@@ -4212,10 +4215,10 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
               {waitlist.length === 0 && <p className="text-sm text-neutral-400 text-center py-4">אין ממתינים</p>}
               {waitlist.map(w => {
                 const timeLabel =
-                  w.preferredTimeOfDay === "morning"   ? "🌅 בוקר 09:00–12:00"   :
-                  w.preferredTimeOfDay === "afternoon" ? "☀️ צהריים 12:00–17:00" :
-                  w.preferredTimeOfDay === "evening"   ? "🌙 ערב 17:00–20:00"    :
-                  w.preferredTimeOfDay === "any"       ? "🕐 כל שעה"             : null;
+                  w.preferredTimeOfDay === "morning"   ? "בוקר 09:00–12:00"   :
+                  w.preferredTimeOfDay === "afternoon" ? "צהריים 12:00–17:00" :
+                  w.preferredTimeOfDay === "evening"   ? "ערב 17:00–20:00"    :
+                  w.preferredTimeOfDay === "any"       ? "כל שעה"             : null;
                 return (
                   <div key={w.id} className="bg-neutral-50 rounded-xl px-3 py-2.5 border border-neutral-200">
                     <div className="flex items-start gap-2">
@@ -4230,14 +4233,14 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
                             <span className="text-[11px] bg-teal-100 text-teal-600 px-1.5 py-0.5 rounded-md">גמיש בתאריך</span>
                           )}
                           {msgSentId === w.id && (
-                            <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-md font-medium">✓ נשלח</span>
+                            <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-md font-medium">נשלח</span>
                           )}
                         </div>
                       </div>
                       <button onClick={() => (msgTarget?.id === w.id ? setMsgTarget(null) : openMessage(w))}
-                        title="שלח הודעה" className="text-neutral-400 hover:text-teal-600 text-sm mt-0.5">💬</button>
-                      <a href={telHref(w.customer.phone)} className="text-neutral-400 hover:text-neutral-700 text-sm mt-0.5">📞</a>
-                      <button onClick={() => removeFromWaitlist(w.id)} className="text-red-300 hover:text-red-500 text-xs mt-0.5">✕</button>
+                        title="שלח הודעה" className="text-neutral-400 hover:text-teal-600 text-sm mt-0.5"><MessageCircle size={18} strokeWidth={1.75} aria-hidden /></button>
+                      <a href={telHref(w.customer.phone)} className="text-neutral-400 hover:text-neutral-700 text-sm mt-0.5"><Phone size={18} strokeWidth={1.75} aria-hidden /></a>
+                      <button onClick={() => removeFromWaitlist(w.id)} className="text-red-300 hover:text-red-500 text-xs mt-0.5"><X size={16} aria-hidden /></button>
                     </div>
 
                     {/* Inline quick-message box */}
@@ -4280,7 +4283,7 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
                     <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
                       <span className="text-sm font-medium text-emerald-800 flex-1">{waitSelected.name}</span>
                       <span className="text-xs text-emerald-600" dir="ltr">{waitSelected.phone}</span>
-                      <button onClick={() => setWaitSelected(null)} className="text-emerald-500 text-xs">✕</button>
+                      <button onClick={() => setWaitSelected(null)} className="text-emerald-500 text-xs"><X size={16} aria-hidden /></button>
                     </div>
                   ) : (
                     <>
@@ -4456,7 +4459,7 @@ function DraftMoveSlotBlock({
         <div
           className={`absolute left-1/2 -translate-x-1/2 bg-teal-700 text-white text-[13px] font-extrabold px-3 py-0.5 rounded-full shadow-xl ring-2 ring-white pointer-events-none whitespace-nowrap z-50 ${clampedTop < 40 ? "top-[40px]" : "-top-8"}`}
           dir="ltr">
-          ↕ {startTime}
+          {startTime}
         </div>
         {/* Slim draggable bar (grip + time) — the grab area; NOT a button so it
             can be dragged anywhere along it. A compact confirm sits at the end. */}
@@ -4466,7 +4469,7 @@ function DraftMoveSlotBlock({
           {/* Dismiss */}
           <button className="shrink-0 text-white/80 hover:text-white text-[11px] leading-none p-0.5"
             onPointerDown={e => e.stopPropagation()}
-            onClick={e => { e.stopPropagation(); onDismiss(); }}>✕</button>
+            onClick={e => { e.stopPropagation(); onDismiss(); }}><X size={16} aria-hidden /></button>
           {/* grip dots — signals "drag me" */}
           <span className="flex flex-col gap-[3px] shrink-0 opacity-80">
             <span className="flex gap-[3px]"><i className="w-[3px] h-[3px] rounded-full bg-white block" /><i className="w-[3px] h-[3px] rounded-full bg-white block" /></span>
@@ -4478,7 +4481,7 @@ function DraftMoveSlotBlock({
             className="shrink-0 mr-auto text-[10px] font-bold text-teal-700 bg-white hover:bg-teal-50 rounded px-2 py-1 leading-none transition"
             onPointerDown={e => e.stopPropagation()}
             onClick={e => { e.stopPropagation(); onConfirm(startTime); }}>
-            ✓ העבר לכאן
+            העבר לכאן
           </button>
         </div>
       </div>
@@ -4619,7 +4622,7 @@ function DraftApptBlock({
             <button
               className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm leading-none transition"
               onPointerDown={e => e.stopPropagation()}
-              onClick={e => { e.stopPropagation(); onDismiss(); }}>✕</button>
+              onClick={e => { e.stopPropagation(); onDismiss(); }}><X size={16} aria-hidden /></button>
             <span className="text-sm font-extrabold text-slate-800 tabular-nums" dir="ltr">{time}</span>
             <button
               className="shrink-0 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-3 py-1.5 rounded-full transition"
@@ -4629,7 +4632,7 @@ function DraftApptBlock({
               className="shrink-0 w-7 h-7 flex items-center justify-center rounded-full bg-slate-100 hover:bg-teal-50 text-[15px] transition"
               title="הוסף הפסקה"
               onPointerDown={e => e.stopPropagation()}
-              onClick={e => { e.stopPropagation(); onAddBreak(); }}>☕</button>
+              onClick={e => { e.stopPropagation(); onAddBreak(); }}><Coffee size={18} strokeWidth={1.75} aria-hidden /></button>
           </div>
           {/* Transparent 10-minute frame — outline only, anchored at the start line */}
           <div
@@ -4647,7 +4650,7 @@ function DraftApptBlock({
           <button
             className="text-slate-400 hover:text-slate-700 text-xs leading-none shrink-0 p-1"
             onPointerDown={e => e.stopPropagation()}
-            onClick={e => { e.stopPropagation(); onDismiss(); }}>✕</button>
+            onClick={e => { e.stopPropagation(); onDismiss(); }}><X size={16} aria-hidden /></button>
           <button
             className="flex-1 text-[11px] font-semibold text-slate-700 hover:text-slate-900 truncate text-right"
             onPointerDown={e => e.stopPropagation()}
@@ -4659,7 +4662,7 @@ function DraftApptBlock({
             title="הוסף הפסקה"
             onPointerDown={e => e.stopPropagation()}
             onClick={e => { e.stopPropagation(); onAddBreak(); }}>
-            ☕
+            <Coffee size={18} strokeWidth={1.75} aria-hidden />
           </button>
         </div>
       )}
@@ -6160,8 +6163,8 @@ export default function AdminCalendar() {
                   <button
                     onClick={() => setDayMenu({ date, staffId: s.id })}
                     title="עריכת שעות יום"
-                    className="text-[10px] text-neutral-400 hover:text-teal-600 px-1.5 py-0.5 rounded hover:bg-teal-50 transition-colors">
-                    ⚙ שעות
+                    className="inline-flex items-center gap-1 text-[10px] text-neutral-500 hover:text-teal-600 px-1.5 py-0.5 rounded hover:bg-teal-50 transition-colors">
+                    <Settings2 size={11} aria-hidden />שעות
                   </button>
                 </div>
               ))
@@ -6190,8 +6193,8 @@ export default function AdminCalendar() {
                     <span className={`text-[10px] mt-0.5 font-medium leading-none ${isToday ? "text-teal-700 font-bold" : isDayClosed ? "text-red-400" : beyond ? "text-neutral-400" : "text-neutral-400"}`}>
                       {fmtDateShort(d)}
                     </span>
-                    {isDayClosed && <span className="text-[8px] text-red-400 leading-none">🔒</span>}
-                    {beyond && !isDayClosed && <span className="text-[8px] text-neutral-400 leading-none">🔒</span>}
+                    {isDayClosed && <Lock size={9} className="text-red-700" aria-label="סגור" />}
+                    {beyond && !isDayClosed && <Lock size={9} className="text-neutral-400" aria-label="מחוץ לטווח" />}
                     {waitlistCounts[d] > 0 && (
                       <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-bold">
                         {waitlistCounts[d]}
@@ -6268,7 +6271,7 @@ export default function AdminCalendar() {
                                 {breakDrag.dropTarget!.startTime}
                               </div>
                               <div className="flex items-center justify-center h-full">
-                                <p className="text-[10px] font-bold text-amber-800 leading-tight">☕ {breakDrag.name}</p>
+                                <p className="text-[10px] font-bold text-amber-800 leading-tight">{breakDrag.name}</p>
                               </div>
                             </div>
                           );
@@ -6400,7 +6403,7 @@ export default function AdminCalendar() {
                                 {breakDrag.dropTarget!.startTime}
                               </div>
                               <div className="flex items-center justify-center h-full">
-                                <p className="text-[10px] font-bold text-amber-800 leading-tight">☕ {breakDrag.name}</p>
+                                <p className="text-[10px] font-bold text-amber-800 leading-tight">{breakDrag.name}</p>
                               </div>
                             </div>
                           );
@@ -6536,14 +6539,14 @@ export default function AdminCalendar() {
             borderColor: "#0d9488",
             background: "rgba(20, 184, 166, 0.15)",
           }}>
-          <p className="text-[10px] font-bold text-teal-900 leading-tight">✓ העברה לכאן</p>
+          <p className="text-[10px] font-bold text-teal-900 leading-tight">העברה לכאן</p>
           <p className="text-[10px] text-teal-700">{slot.startTime}</p>
           {/* Deselect button — always reachable, has pointer-events-auto */}
           <button
             className="absolute top-0.5 left-0.5 w-4 h-4 flex items-center justify-center rounded-full bg-teal-500 text-white text-[9px] font-bold leading-none hover:bg-teal-600 transition"
             onClick={e => { e.stopPropagation(); toggleSwapMoveSlot(slot.staffId, slot.date, slot.startTime); }}
             title="הסר">
-            ✕
+            <X size={16} aria-hidden />
           </button>
         </div>
       );
@@ -6568,7 +6571,7 @@ export default function AdminCalendar() {
         const total = swapMode.candidates.length;
         return (
           <div className="bg-teal-50 border-b-2 border-teal-300 px-3 py-2.5 flex items-center gap-3 shrink-0">
-            <span className="text-teal-700 text-base">🔄</span>
+            <span className="text-teal-700 text-base"><RefreshCw size={18} strokeWidth={1.75} aria-hidden /></span>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-teal-900 truncate">
                 מצב החלפה: {swapPrimary ? `${swapPrimary.customer.name} (${swapPrimary.startTime})` : "..."}
@@ -6596,28 +6599,28 @@ export default function AdminCalendar() {
       })()}
 
       {/* ── Top bar — two rows on mobile ── */}
-      <div className="bg-white border-b border-neutral-200 shrink-0">
+      <div className="cal-top bg-white border-b border-neutral-200 shrink-0">
 
         {/* Row 1: navigation + date label + new appt button */}
-        <div className="flex items-center gap-1 px-2 py-1.5">
+        <div className="cal-row1 flex items-center gap-1 px-2 py-1.5">
           {/* Back — in RTL layout ▶ sits on the right = earlier dates */}
-          <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-lg hover:bg-neutral-100 text-neutral-600 flex items-center justify-center shrink-0 text-base">▶</button>
-          <button onClick={() => setDate(todayISO())} className="text-xs font-semibold text-teal-600 border border-teal-200 rounded-lg px-2 py-1 shrink-0 hover:bg-teal-50 transition">היום</button>
+          <button onClick={() => navigate(-1)} aria-label="הקודם" className="cal-arrow w-9 h-9 rounded-lg hover:bg-neutral-100 text-neutral-600 flex items-center justify-center shrink-0"><ChevronRight size={20} aria-hidden /></button>
+          <button onClick={() => setDate(todayISO())} className="cal-today text-xs font-semibold text-teal-600 border border-teal-200 rounded-lg px-2 py-1 shrink-0 hover:bg-teal-50 transition">היום</button>
           {/* Forward — ◀ sits on the left = later dates */}
-          <button onClick={() => navigate(1)} className="w-9 h-9 rounded-lg hover:bg-neutral-100 text-neutral-600 flex items-center justify-center shrink-0 text-base">◀</button>
+          <button onClick={() => navigate(1)} aria-label="הבא" className="cal-arrow w-9 h-9 rounded-lg hover:bg-neutral-100 text-neutral-600 flex items-center justify-center shrink-0"><ChevronLeft size={20} aria-hidden /></button>
 
           {/* Date label — takes remaining space */}
           {view === "day" ? (
             <button
-              className="font-semibold text-neutral-800 text-xs flex-1 min-w-0 text-right hover:text-teal-700 transition leading-tight"
+              className="cal-date font-semibold text-neutral-800 text-xs flex-1 min-w-0 text-right hover:text-teal-700 transition leading-tight"
               onClick={() => setDayMenu({ date, staffId: displayedStaff[0]?.id || allStaff[0]?.id || "" })}>
               {dateLabel}
               {israeliHoliday(date) && (
-                <span className="mr-1.5 text-[10px] font-semibold text-amber-600">🕎 {israeliHoliday(date)}</span>
+                <span className="mr-1.5 text-[10px] font-semibold text-amber-600">{israeliHoliday(date)}</span>
               )}
             </button>
           ) : (
-            <span className="font-semibold text-neutral-800 text-xs flex-1 min-w-0 leading-tight text-right">{dateLabel}</span>
+            <span className="cal-date font-semibold text-neutral-800 text-xs flex-1 min-w-0 leading-tight text-right">{dateLabel}</span>
           )}
 
           {/* New appointment button */}
@@ -6628,16 +6631,16 @@ export default function AdminCalendar() {
               (allStaff[0]?.id || "");
             setNewAppt({ staffId: defaultStaffId, date, time: "10:00", quick: false });
           }}
-            className="flex items-center gap-1 px-3 py-2 bg-teal-600 text-white rounded-lg text-xs font-semibold hover:bg-teal-700 transition shrink-0">
-            + תור
+            className="cal-add flex items-center gap-1 px-3 py-2 bg-teal-600 text-white rounded-lg text-xs font-semibold hover:bg-teal-700 transition shrink-0">
+            <Plus size={16} aria-hidden />תור
           </button>
           {/* ⚡ nearest slots / 🔍 find customer — row 1 on desktop; on mobile
               they live in row 2 so the date label keeps its width. */}
           {!isMobile && (<>
             <button onClick={() => setNearestOpen(true)} title={`התורים הפנויים הקרובים ביותר — אצל כל ${v.staffPluralDef}`}
-              className="w-9 h-9 rounded-lg border border-teal-200 text-teal-700 hover:bg-teal-50 flex items-center justify-center shrink-0 text-sm">⚡</button>
+              aria-label="התורים הפנויים הקרובים" className="cal-tool w-9 h-9 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 flex items-center justify-center shrink-0"><Zap size={17} strokeWidth={1.75} aria-hidden /></button>
             <button onClick={() => setFindOpen(true)} title="מתי יש ללקוח תור?"
-              className="w-9 h-9 rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-100 flex items-center justify-center shrink-0 text-sm">🔍</button>
+              aria-label="חיפוש תור של לקוח" className="cal-tool w-9 h-9 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 flex items-center justify-center shrink-0"><Search size={17} strokeWidth={1.75} aria-hidden /></button>
           </>)}
 
           {/* Notifications bell — own bookings/cancellations (barber) or all (owner) */}
@@ -6645,9 +6648,9 @@ export default function AdminCalendar() {
         </div>
 
         {/* Row 2: view switcher + barber picker + zoom */}
-        <div className="flex items-center gap-1.5 px-2 pb-1.5">
+        <div className="cal-row2 flex items-center gap-1.5 px-2 pb-1.5">
           {/* View switcher */}
-          <div className="flex bg-neutral-100 rounded-lg p-0.5 shrink-0">
+          <div className="cal-seg flex bg-neutral-100 rounded-lg p-0.5 shrink-0">
             {(["day","week","month"] as ViewType[]).map(v => (
               <button key={v} onClick={() => {
                 setView(v);
@@ -6660,7 +6663,7 @@ export default function AdminCalendar() {
                   ]);
                 }
               }}
-                className={`px-2.5 py-1 text-[11px] rounded-md font-medium transition ${view === v ? "bg-white shadow text-neutral-900" : "text-neutral-500"}`}>
+                aria-pressed={view === v} className={`px-2.5 py-1 text-[11px] rounded-md font-medium transition ${view === v ? "on bg-white shadow text-neutral-900" : "text-neutral-500"}`}>
                 {v === "day" ? "יום" : v === "week" ? "שבוע" : "חודש"}
               </button>
             ))}
@@ -6684,14 +6687,14 @@ export default function AdminCalendar() {
                   </optgroup>
                 )}
               </select>
-              <span className="pointer-events-none absolute inset-y-0 left-1.5 flex items-center text-[11px] text-neutral-400 select-none">‹ ›</span>
+              <span className="pointer-events-none absolute inset-y-0 left-1.5 flex items-center text-neutral-400 select-none"><ChevronLeft size={14} aria-hidden /></span>
             </div>
           )}
           {/* Day view staff selection is handled by the ✂️ filter button — no separate barber picker needed */}
 
           {/* Zoom — hidden on mobile (use pinch) / shown on desktop */}
           {view !== "month" && !isMobile && (
-            <div className="flex bg-neutral-100 rounded-lg p-0.5 shrink-0">
+            <div className="cal-tools flex bg-neutral-100 rounded-lg p-0.5 shrink-0">
               <button onClick={() => setHourHeight(h => Math.max(28, h - 20))} disabled={hourHeight <= 28}
                 className="w-7 h-7 flex items-center justify-center text-base font-bold text-neutral-700 disabled:text-neutral-300 hover:bg-white rounded-md transition">−</button>
               <button onClick={() => setHourHeight(h => Math.min(220, h + 20))} disabled={hourHeight >= 220}
@@ -6700,11 +6703,11 @@ export default function AdminCalendar() {
           )}
 
           {isMobile && (
-            <div className="flex bg-neutral-100 rounded-lg p-0.5 shrink-0">
-              <button onClick={() => setNearestOpen(true)} title="הכי קרוב"
-                className="w-7 h-7 flex items-center justify-center text-sm text-teal-700 hover:bg-white rounded-md transition">⚡</button>
-              <button onClick={() => setFindOpen(true)} title="מתי יש ללקוח תור?"
-                className="w-7 h-7 flex items-center justify-center text-sm text-neutral-600 hover:bg-white rounded-md transition">🔍</button>
+            <div className="cal-tools flex bg-neutral-100 rounded-lg p-0.5 shrink-0">
+              <button onClick={() => setNearestOpen(true)} title="הכי קרוב" aria-label="התורים הפנויים הקרובים"
+                className="w-8 h-8 flex items-center justify-center text-neutral-700 hover:bg-white rounded-md transition"><Zap size={16} strokeWidth={1.75} aria-hidden /></button>
+              <button onClick={() => setFindOpen(true)} title="מתי יש ללקוח תור?" aria-label="חיפוש תור של לקוח"
+                className="w-8 h-8 flex items-center justify-center text-neutral-700 hover:bg-white rounded-md transition"><Search size={16} strokeWidth={1.75} aria-hidden /></button>
             </div>
           )}
 
@@ -6715,8 +6718,8 @@ export default function AdminCalendar() {
             <button
               onClick={() => { setLocalCalStart(calStart); setLocalCalEnd(calEnd); setShowHoursPicker(true); }}
               title={showHidden ? "מוצגים גם תורים מוסתרים — לחץ לשינוי" : "שעות תצוגת יומן"}
-              className={`shrink-0 px-2 py-1 rounded-lg text-xs font-medium border transition ${showHidden ? "bg-amber-100 border-amber-300 text-amber-800" : "bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50"}`}>
-              {showHidden ? "👁 " : "🕐 "}{String(calStart).padStart(2,"0")}-{String(calEnd).padStart(2,"0")}
+              className={`cal-chip shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition ${showHidden ? "bg-amber-100 border-amber-300 text-amber-800" : "bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50"}`}>
+              {showHidden ? <Eye size={14} aria-hidden /> : <Clock size={14} aria-hidden />}<span dir="ltr">{String(calStart).padStart(2,"0")}-{String(calEnd).padStart(2,"0")}</span>
             </button>
           )}
 
@@ -6724,8 +6727,8 @@ export default function AdminCalendar() {
           {view === "day" && (
             <div className="relative shrink-0">
               <button onClick={() => setShowFilter(!showFilter)}
-                className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition ${showFilter ? "bg-teal-600 text-white border-teal-700" : "bg-white border-neutral-200 text-neutral-600"}`}>
-                ✂️ {visibleStaff.length === allStaff.length ? "הכל" : visibleStaff.length}
+                aria-label="בחירת אנשי צוות" className={`cal-chip flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition ${showFilter ? "bg-teal-600 text-white border-teal-700" : "bg-white border-neutral-200 text-neutral-600"}`}>
+                <Users size={14} aria-hidden /> {visibleStaff.length === allStaff.length ? "הכל" : visibleStaff.length}
               </button>
               {showFilter && (
                 <div className="absolute left-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-neutral-200 p-2 w-44 z-30">
@@ -6771,7 +6774,7 @@ export default function AdminCalendar() {
           )}
 
           {/* Refresh — desktop only */}
-          <button onClick={loadAppointments} className="hidden sm:flex w-8 h-8 rounded-lg hover:bg-neutral-100 text-neutral-500 items-center justify-center shrink-0 mr-auto" title="רענן">🔄</button>
+          <button onClick={loadAppointments} className="cal-tool hidden sm:flex w-8 h-8 rounded-lg hover:bg-neutral-100 text-neutral-500 items-center justify-center shrink-0 mr-auto" title="רענן" aria-label="רענון"><RefreshCw size={16} aria-hidden /></button>
         </div>
       </div>
 
@@ -6842,7 +6845,7 @@ export default function AdminCalendar() {
             {hideApptsOn && (
               <button onClick={() => { setShowHidden(v => !v); setShowHoursPicker(false); }}
                 className={`w-full mb-4 flex items-center justify-between px-3 py-2.5 rounded-lg border text-sm font-medium transition ${showHidden ? "bg-amber-100 border-amber-300 text-amber-800" : "bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50"}`}>
-                <span>👁 {showHidden ? "מוצגים גם תורים מוסתרים" : "הצג תורים מוסתרים"}</span>
+                <span>{showHidden ? "מוצגים גם תורים מוסתרים" : "הצג תורים מוסתרים"}</span>
                 <span className="text-xs">{showHidden ? "חזור ליומן הרגיל" : "הפעל"}</span>
               </button>
             )}
@@ -6904,7 +6907,7 @@ export default function AdminCalendar() {
                 // Mark processed so global pointerup is a no-op, then cancel
                 finalizeMoveDrag(null);
               }}>
-              ✕
+              <X size={16} aria-hidden />
             </button>
             {/* Confirm drop — leads to pendingMove card for final approval */}
             <button
@@ -6916,7 +6919,7 @@ export default function AdminCalendar() {
                 const target = dragMoveRef.current?.dropTarget ?? null;
                 finalizeMoveDrag(target);
               }}>
-              <span>✓</span>
+              <span><Check size={18} strokeWidth={1.75} aria-hidden /></span>
               <span>קבע ב‑{dragMove.dropTarget.startTime}</span>
             </button>
           </div>
@@ -6938,7 +6941,7 @@ export default function AdminCalendar() {
                 e.stopPropagation();
                 finalizeBreakDrag(null);
               }}>
-              ✕
+              <X size={16} aria-hidden />
             </button>
             {/* Confirm drop — leads to pendingBreakMove card for final approval */}
             <button
@@ -6949,7 +6952,7 @@ export default function AdminCalendar() {
                 const target = breakDragRef.current?.dropTarget ?? null;
                 finalizeBreakDrag(target);
               }}>
-              <span>✓</span>
+              <span><Check size={18} strokeWidth={1.75} aria-hidden /></span>
               <span>הזז ל‑{breakDrag.dropTarget.startTime}</span>
             </button>
           </div>
@@ -6981,18 +6984,18 @@ export default function AdminCalendar() {
                 <button
                   onClick={() => setPendingMove(null)}
                   className="py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
-                  ✕ ביטול
+                  ביטול
                 </button>
                 <button
                   onClick={continuePendingMove}
                   className="py-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition"
                   title="סגור ואחזור לדייק במיקום">
-                  ↻ אדייק שוב
+                  אדייק שוב
                 </button>
                 <button
                   onClick={commitPendingMove}
                   className="py-2 rounded-lg bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 transition">
-                  ✓ אישור
+                  אישור
                 </button>
               </div>
             </div>
@@ -7009,7 +7012,7 @@ export default function AdminCalendar() {
           <div className="fixed inset-x-0 bottom-0 sm:inset-0 z-[55] flex items-end sm:items-center justify-center p-3 sm:p-4 pointer-events-none">
             <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 p-4 space-y-3 pointer-events-auto safe-bottom">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 text-lg shrink-0">☕</div>
+                <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 text-lg shrink-0"><Coffee size={18} strokeWidth={1.75} aria-hidden /></div>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-slate-900 text-sm">להזיז את ההפסקה?</p>
                   <p className="text-xs text-slate-600 mt-0.5">
@@ -7024,18 +7027,18 @@ export default function AdminCalendar() {
                 <button
                   onClick={() => setPendingBreakMove(null)}
                   className="py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
-                  ✕ ביטול
+                  ביטול
                 </button>
                 <button
                   onClick={continuePendingBreakMove}
                   className="py-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition"
                   title="סגור ואחזור לדייק במיקום">
-                  ↻ אדייק שוב
+                  אדייק שוב
                 </button>
                 <button
                   onClick={() => { const p = pendingBreakMove; setPendingBreakMove(null); if (p) persistBreakMove(p.drag, p.target); }}
                   className="py-2 rounded-lg bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition">
-                  ✓ אישור
+                  אישור
                 </button>
               </div>
             </div>
@@ -7048,7 +7051,7 @@ export default function AdminCalendar() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4" onClick={() => setNotifyMove(null)}>
           <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 text-xl shrink-0">📲</div>
+              <div className="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 text-xl shrink-0"><Smartphone size={18} strokeWidth={1.75} aria-hidden /></div>
               <div className="flex-1">
                 <h3 className="font-bold text-neutral-900 text-base">לעדכן את הלקוח?</h3>
                 <p className="text-sm text-neutral-600 mt-1 leading-relaxed">
@@ -7080,7 +7083,7 @@ export default function AdminCalendar() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4" onClick={() => { setMoveConflict(null); loadAppointments(); }}>
           <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-800 text-xl shrink-0">⚠️</div>
+              <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-800 text-xl shrink-0"><TriangleAlert size={18} strokeWidth={1.75} aria-hidden /></div>
               <div className="flex-1">
                 <h3 className="font-bold text-neutral-900 text-base">השעה תפוסה</h3>
                 <p className="text-sm text-neutral-600 mt-1 leading-relaxed">{moveConflict.message}</p>

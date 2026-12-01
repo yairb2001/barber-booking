@@ -1,0 +1,119 @@
+/* The admin side menu in the Kito line (Yair, 1.12.2026: "3 פסים של תפריט המבורגר ימינה,
+   ונפתח כמו בקיטו מרום"). Colors stay the admin's own: a deep slate panel, teal for "you are here". */
+.adm-side {
+  background: linear-gradient(180deg, #13262B, #0C1A1E);
+  color: #E3ECEC;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 12px calc(14px + env(safe-area-inset-bottom, 0px));
+}
+.adm-side.open { box-shadow: -10px 0 40px rgba(8, 20, 24, .28); }
+.adm-scrim { background: rgba(8, 20, 24, .45); animation: adm-fade .2s ease; }
+@keyframes adm-fade { from { opacity: 0 } }
+
+.adm-brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; border-bottom: 1px solid rgba(255, 255, 255, .08); margin-bottom: 6px; }
+.adm-brand b { font-size: 15px; font-weight: 700; color: #fff; }
+.adm-brand small { font-size: 12px; opacity: .62; }
+.adm-mark { width: 38px; height: 38px; border-radius: 12px; background: #fff; color: #0F766E; display: grid; place-items: center; font-weight: 800; font-size: 17px; flex: none; }
+.adm-icon-btn { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: rgba(255, 255, 255, .08); flex: none; }
+
+.adm-nav { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 8px; border-radius: 13px; color: rgba(227, 236, 236, .74); font-size: 14.5px; font-weight: 500; transition: background-color .15s, color .15s; }
+.adm-nav:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.adm-nav.on { background: rgba(255, 255, 255, .11); color: #fff; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.adm-nav-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: rgba(255, 255, 255, .08); color: #fff; flex: none; }
+.adm-nav.on .adm-nav-ic { background: #14B8A6; color: #06302C; }
+.adm-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #EF4444; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+
+.adm-foot { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.adm-pkg { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; font-size: 12.5px; color: rgba(227, 236, 236, .8); }
+.adm-pkg:hover { background: rgba(255, 255, 255, .05); }
+.adm-pkg small { font-size: 11px; opacity: .7; }
+.adm-meter { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.adm-meter > span { display: block; height: 100%; border-radius: 3px; }
+.adm-share { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 13px; background: #0D9488; color: #fff; font-size: 14px; font-weight: 600; transition: background-color .15s; }
+.adm-share:hover { background: #0F766E; }
+.adm-foot-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: rgba(227, 236, 236, .62); padding: 4px 2px; }
+.adm-foot-link:hover { color: #fff; }
+
+/* Phone header: the three-line menu button sits on the right, as in Kito. */
+.adm-burger { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #0F172A; background: #F1F5F9; transition: background-color .15s; }
+.adm-burger:hover { background: #E2E8F0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-side, .adm-scrim { transition: none; animation: none; }
+}
+@media (min-width: 768px) { .adm-icon-btn { display: none; } }
+
+/* ── The calendar's top, in the menu's mood (Yair, 1.12.2026: "יותר יוקרתי, לא מיושן").
+   The deep green-slate band runs from the phone header into the calendar toolbar;
+   barbers' colors and the teal action stay exactly as they were. ── */
+.adm-topbar { background: #13262B; color: #fff; border-color: transparent; }
+.adm-topbar a, .adm-topbar span { color: #fff; }
+.adm-topbar span.text-slate-600 { color: rgba(227, 236, 236, .66); }
+.adm-topbar .adm-burger { background: rgba(255, 255, 255, .09); color: #fff; }
+.adm-topbar .adm-burger:hover { background: rgba(255, 255, 255, .15); }
+
+.cal-top { background: linear-gradient(180deg, #13262B, #0F2125); border: 0; color: #fff; padding: 2px 6px 8px; box-shadow: 0 10px 24px rgba(8, 20, 24, .16); position: relative; z-index: 2; }
+@media (max-width: 767px) { .cal-top { border-radius: 0 0 22px 22px; } }
+.cal-top .cal-date { color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -.1px; }
+.cal-top .cal-date:hover { color: #5EEAD4; }
+.cal-top .cal-arrow { color: rgba(255, 255, 255, .85); border-radius: 12px; }
+.cal-top .cal-arrow:hover { background: rgba(255, 255, 255, .08); }
+.cal-top .cal-today { color: #fff; border-color: rgba(255, 255, 255, .22); border-radius: 12px; padding: 5px 12px; background: transparent; }
+.cal-top .cal-today:hover { background: rgba(255, 255, 255, .08); }
+.cal-top .cal-add { background: #14B8A6; color: #052E2B; border-radius: 12px; padding: 8px 14px; font-size: 13.5px; font-weight: 700; box-shadow: 0 6px 16px rgba(20, 184, 166, .28); }
+.cal-top .cal-add:hover { background: #2DD4BF; }
+.cal-top .cal-tool { color: #fff; border-color: rgba(255, 255, 255, .16); border-radius: 12px; background: transparent; }
+.cal-top .cal-tool:hover { background: rgba(255, 255, 255, .08); }
+.cal-top .cal-seg, .cal-top .cal-tools { background: rgba(255, 255, 255, .08); border-radius: 12px; padding: 3px; }
+.cal-top .cal-seg button { color: rgba(227, 236, 236, .72); font-size: 12.5px; padding: 5px 12px; border-radius: 9px; }
+.cal-top .cal-seg button.on { background: #fff; color: #0F2125; font-weight: 700; box-shadow: none; }
+.cal-top .cal-tools button { color: #fff; border-radius: 9px; }
+.cal-top .cal-tools button:hover { background: rgba(255, 255, 255, .1); }
+.cal-top .cal-tools button:disabled { color: rgba(255, 255, 255, .3); }
+.cal-top .cal-chip { color: #fff; border-color: rgba(255, 255, 255, .16); background: transparent; border-radius: 12px; padding: 5px 11px; }
+.cal-top .cal-chip:hover { background: rgba(255, 255, 255, .08); }
+.cal-top .cal-chip.bg-amber-100 { background: #FDE68A; color: #78350F; border-color: transparent; }
+.cal-top .cal-chip.bg-teal-600 { background: #fff; color: #0F2125; }
+/* the dropdown under the staff filter stays a white card */
+.cal-top .absolute.bg-white { color: #0F172A; }
+/* the notification bell sits on the dark band */
+.cal-top button[aria-label*="התראות"], .cal-top .cal-row1 > div:last-child button { color: #fff; }
+
+
+
+@media (max-width: 420px) {
+  .cal-top .cal-row2 { gap: 5px; }
+  .cal-top .cal-chip { padding: 5px 8px; }
+  .cal-top .cal-seg button { padding: 5px 9px; }
+}
+
+
+/* ── Every screen except the calendar (Yair, 1.12.2026: "שיהיה על אותה שפה הכל").
+   The Kito language in the admin's own colors: a pale page, white cards that float
+   (shadow, no outline), soft-square controls, the deep green for "selected". ── */
+.adm-page { background: #F3F5F7; }
+.adm-page :is(h1).text-2xl, .adm-page :is(h1).text-xl { font-size: 26px; font-weight: 800; letter-spacing: -.4px; color: #0F1E22; }
+
+/* cards */
+.adm-page :is(div, section, form, li, details).bg-white:is(.border, .shadow-sm, .shadow):is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+  border-color: transparent; border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(16, 34, 47, .05), 0 8px 24px rgba(16, 40, 48, .06);
+}
+.adm-page :is(div, section, form, li).bg-white :is(div, section, li).bg-white:is(.border, .shadow-sm):is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+  box-shadow: 0 0 0 1px #E3E8EE, 0 2px 6px rgba(16, 34, 47, .06);
+}
+.adm-page :is(div, li).bg-neutral-50:is(.rounded-lg, .rounded-xl), .adm-page :is(div, li).bg-slate-50:is(.rounded-lg, .rounded-xl) { border-radius: 14px; }
+
+/* controls are soft squares; selected = the deep green of the menu */
+.adm-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea) { border-radius: 12px; border-color: #DFE4EA; }
+.adm-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select):not(.h-8):not(.py-1) { min-height: 40px; }
+.adm-page :is(input, select, textarea):focus { border-color: #14B8A6; outline: none; box-shadow: 0 0 0 3px rgba(20, 184, 166, .18); }
+.adm-page :is(button, a):is(.bg-teal-600, .bg-teal-500, .bg-emerald-600) { border-radius: 12px; font-weight: 600; }
+.adm-page :is(button, a).rounded-full:not([class*=" w-"]):not([class^="w-"]) { border-radius: 10px; }
+.adm-page :is(button, a).rounded-lg { border-radius: 11px; }
+.adm-page :is(.bg-neutral-100, .bg-slate-100):is(.p-0\.5, .p-1):is(.rounded-lg, .rounded-xl) { border-radius: 12px; background: #E9EDF1; }
+.adm-page :is(.bg-neutral-100, .bg-slate-100):is(.p-0\.5, .p-1) > button { border-radius: 9px; }
+.adm-page :is(.bg-neutral-100, .bg-slate-100):is(.p-0\.5, .p-1) > button:is(.bg-white) { background: #13262B; color: #fff; box-shadow: none; }
+
+/* tables */
+.adm-page table thead th { font-size: 12px; font-weight: 600; color: #64748B; background: #F8FAFB; }
+.adm-page table tbody tr { border-color: #EEF1F4; }

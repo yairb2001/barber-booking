@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, Moon, TrendingUp, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -13,23 +14,23 @@ import { useVocab } from "@/components/VocabProvider";
 import type { Vocab } from "@/lib/vocab";
 
 // A function of the vocabulary: "כל ספר מקבל…" / "כל מניקוריסטית מקבלת…".
-const metaFor = (v: Vocab): Record<ReportKind, { icon: string; title: string; when: string; ownerDesc: string; staffDesc: string }> => ({
+const metaFor = (v: Vocab): Record<ReportKind, { icon: LucideIcon; title: string; when: string; ownerDesc: string; staffDesc: string }> => ({
   daily: {
-    icon: "🌙",
+    icon: Moon,
     title: "סיכום יומי",
     when: "כל ערב בסוף היום",
     ownerDesc: `כמה לקוחות, מחזור, תפוסה, פירוט פר ${v.staff} ומה צפוי מחר`,
     staffDesc: `כל ${v.staff} ${v.staffFem ? "מקבלת" : "מקבל"} את המספרים ${v.staffFem ? "שלה" : "שלו"} בלבד מהיום`,
   },
   weekly: {
-    icon: "📅",
+    icon: CalendarDays,
     title: "סיכום שבועי",
     when: "כל יום ראשון בבוקר",
     ownerDesc: "השבוע מול השבוע שעבר — תורים, מחזור, תפוסה ולקוחות חדשים",
     staffDesc: `כל ${v.staff} ${v.staffFem ? "מקבלת" : "מקבל"} את השבוע ${v.staffFem ? "שלה" : "שלו"}, כולל אחוז לקוחות חוזרים`,
   },
   monthly: {
-    icon: "📈",
+    icon: TrendingUp,
     title: "סיכום חודשי",
     when: "ב-1 בכל חודש",
     ownerDesc: "החודש שעבר מול קודמיו, שירותים מובילים ולקוחות שאבדו/חזרו",
@@ -85,7 +86,7 @@ export default function ReportsSettingsPage() {
     <div className="p-6 sm:p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">📊 דוחות</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">דוחות</h1>
         <p className="text-neutral-500 text-sm mt-1">אילו סיכומים נשלחים בוואטסאפ, ולמי</p>
       </div>
 
@@ -98,7 +99,7 @@ export default function ReportsSettingsPage() {
             return (
               <section key={kind} className={`bg-white border rounded-2xl overflow-hidden transition ${off ? "border-neutral-200 opacity-70" : "border-neutral-200"}`}>
                 <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-neutral-100">
-                  <span className="text-xl shrink-0">{m.icon}</span>
+                  <span className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0"><m.icon size={18} strokeWidth={1.75} aria-hidden /></span>
                   <div className="min-w-0">
                     <h2 className="font-semibold text-neutral-800">{m.title}</h2>
                     <p className="text-xs text-neutral-400 mt-0.5">{m.when}</p>

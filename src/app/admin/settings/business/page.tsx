@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Image } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { THEMES, type ThemeId, DEFAULT_THEME } from "@/lib/themes";
@@ -92,7 +93,7 @@ export default function BusinessInfoPage() {
     <div className="p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🏢 פרטי עסק</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">פרטי עסק</h1>
         <p className="text-neutral-500 text-sm mt-1">שם, פרטי קשר, תמונות וערכת עיצוב</p>
       </div>
 
@@ -140,12 +141,12 @@ export default function BusinessInfoPage() {
                         className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition">×</button>
                     </div>
                   ) : (
-                    <div className="w-16 h-16 rounded-full border-2 border-dashed border-neutral-300 flex items-center justify-center text-neutral-300 text-2xl">🖼️</div>
+                    <div className="w-16 h-16 rounded-full border-2 border-dashed border-neutral-300 flex items-center justify-center text-neutral-300 text-2xl"><Image size={18} strokeWidth={1.75} aria-hidden /></div>
                   )}
                   <div className="flex-1 space-y-1.5">
                     <label className="cursor-pointer">
                       <span className={`inline-block px-3 py-1.5 rounded-lg text-xs font-medium border transition ${uploadingLogo ? "bg-neutral-100 text-neutral-400" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"}`}>
-                        {uploadingLogo ? "מעלה..." : "📁 בחר תמונה"}
+                        {uploadingLogo ? "מעלה..." : "בחר תמונה"}
                       </span>
                       <input type="file" accept="image/*" className="hidden" disabled={uploadingLogo}
                         onChange={e => { const f = e.target.files?.[0]; if (f) uploadImage(f, "logoUrl"); e.target.value = ""; }} />
@@ -171,7 +172,7 @@ export default function BusinessInfoPage() {
                   <div className="flex gap-2">
                     <label className="cursor-pointer">
                       <span className={`inline-block px-3 py-1.5 rounded-lg text-xs font-medium border transition ${uploadingCover ? "bg-neutral-100 text-neutral-400" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"}`}>
-                        {uploadingCover ? "מעלה..." : "📁 בחר תמונה"}
+                        {uploadingCover ? "מעלה..." : "בחר תמונה"}
                       </span>
                       <input type="file" accept="image/*" className="hidden" disabled={uploadingCover}
                         onChange={e => { const f = e.target.files?.[0]; if (f) uploadImage(f, "coverImageUrl"); e.target.value = ""; }} />
@@ -245,7 +246,7 @@ export default function BusinessInfoPage() {
                     </div>
                     {selected && (
                       <div className="absolute top-2 left-2 w-5 h-5 rounded-full bg-teal-600 flex items-center justify-center">
-                        <span className="text-white text-[10px]">✓</span>
+                        <span className="text-white text-[10px]"><Check size={18} strokeWidth={1.75} aria-hidden /></span>
                       </div>
                     )}
                   </button>
@@ -256,7 +257,7 @@ export default function BusinessInfoPage() {
 
           <button onClick={save} disabled={saving}
             className={`w-full py-3 rounded-xl text-sm font-semibold transition ${saved ? "bg-emerald-500 text-white" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-            {saving ? "שומר..." : saved ? "✓ נשמר!" : "שמור שינויים"}
+            {saving ? "שומר..." : saved ? "נשמר!" : "שמור שינויים"}
           </button>
         </div>
       )}

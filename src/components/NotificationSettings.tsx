@@ -1,5 +1,6 @@
 "use client";
 
+import { Bell, CircleX, Hourglass, MessageCircle, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import EnableNotifications from "./EnableNotifications";
 import NotificationChannels from "./NotificationChannels";
@@ -79,11 +80,11 @@ export default function NotificationSettings({ endpoint = "/api/admin/business" 
 
   // 10.10.2026: what used to come by WhatsApp moved to the notification center
   // (NotificationChannels above); these stay plain push, as before.
-  const ROWS: { key: ToggleKey; icon: string; label: string; hint: string }[] = [
-    { key: "notifyOnAppointments", icon: "🔔", label: "תור חדש נקבע", hint: "כשלקוח או הסוכן קובעים תור חדש" },
-    { key: "notifyOnCancellation", icon: "❌", label: "תור בוטל", hint: "כשלקוח מבטל תור שכבר נקבע" },
-    { key: "notifyOnWaitlist", icon: "⏳", label: "הצטרפות לרשימת המתנה", hint: "כשלקוח נרשם לרשימת המתנה לתור פנוי" },
-    { key: "notifyOnReply", icon: "💬", label: "לקוח ענה לך בצ׳אט", hint: "רק בשיחות שאתה מטפל בהן, עם תוכן ההודעה" },
+  const ROWS: { key: ToggleKey; icon: LucideIcon; label: string; hint: string }[] = [
+    { key: "notifyOnAppointments", icon: Bell, label: "תור חדש נקבע", hint: "כשלקוח או הסוכן קובעים תור חדש" },
+    { key: "notifyOnCancellation", icon: CircleX, label: "תור בוטל", hint: "כשלקוח מבטל תור שכבר נקבע" },
+    { key: "notifyOnWaitlist", icon: Hourglass, label: "הצטרפות לרשימת המתנה", hint: "כשלקוח נרשם לרשימת המתנה לתור פנוי" },
+    { key: "notifyOnReply", icon: MessageCircle, label: "לקוח ענה לך בצ׳אט", hint: "רק בשיחות שאתה מטפל בהן, עם תוכן ההודעה" },
   ];
 
   return (
@@ -91,7 +92,7 @@ export default function NotificationSettings({ endpoint = "/api/admin/business" 
     <NotificationChannels />
     <div className="bg-white border border-neutral-200 rounded-2xl p-5">
       <div className="flex items-center gap-2 mb-1">
-        <span className="text-lg">🔔</span>
+        <span className="text-lg"><Bell size={18} strokeWidth={1.75} aria-hidden /></span>
         <h3 className="text-sm font-semibold text-neutral-900">התראות פוש</h3>
       </div>
       <p className="text-xs text-neutral-500 mb-3 leading-relaxed">
@@ -107,7 +108,7 @@ export default function NotificationSettings({ endpoint = "/api/admin/business" 
               {i > 0 && <div className="border-t border-neutral-100 mb-4" />}
               <label className="flex items-center justify-between cursor-pointer">
                 <div>
-                  <p className="text-sm font-medium text-neutral-800">{row.icon} {row.label}</p>
+                  <p className="text-sm font-medium text-neutral-800 flex items-center gap-1.5"><row.icon size={15} aria-hidden className="text-neutral-500" />{row.label}</p>
                   <p className="text-xs text-neutral-400 mt-0.5">{row.hint}</p>
                 </div>
                 <Toggle on={toggles[row.key]} set={(v) => save(row.key, v)} />

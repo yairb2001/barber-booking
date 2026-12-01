@@ -1,5 +1,6 @@
 "use client";
 
+import { Link2, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { tierHas } from "@/lib/tier";
@@ -13,7 +14,7 @@ function QrConnect() {
   return (
     <div className="bg-white rounded-2xl border border-neutral-200 p-6">
       <div className="flex items-center gap-3 mb-2">
-        <span className="text-2xl">🔗</span>
+        <span className="text-2xl"><Link2 size={18} strokeWidth={1.75} aria-hidden /></span>
         <h2 className="font-semibold text-neutral-800">חיבור מהיר / חיבור מחדש</h2>
       </div>
       <p className="text-xs text-neutral-500 mb-4 leading-relaxed">
@@ -110,7 +111,7 @@ export default function WhatsAppSettingsPage() {
     <div className="p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">💬 וואטסאפ</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">וואטסאפ</h1>
         <p className="text-neutral-500 text-sm mt-1">חיבור, הודעת פתיחה, שיחות ובדיקת שליחה</p>
       </div>
 
@@ -136,7 +137,7 @@ export default function WhatsAppSettingsPage() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-semibold text-neutral-800">חיבור WhatsApp</h2>
                 <span className={`text-xs px-2 py-0.5 rounded-full ${configured ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"}`}>
-                  {configured ? "✓ מחובר" : "לא מוגדר"}
+                  {configured ? "מחובר" : "לא מוגדר"}
                 </span>
               </div>
               <p className="text-xs text-neutral-500 mb-4">
@@ -178,7 +179,7 @@ export default function WhatsAppSettingsPage() {
 
           <div className="bg-white border border-neutral-200 rounded-2xl p-5">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-lg">💬</span>
+              <span className="text-lg"><MessageCircle size={18} strokeWidth={1.75} aria-hidden /></span>
               <h3 className="text-sm font-semibold text-neutral-900">הודעת פתיחה בוואטסאפ</h3>
             </div>
             <p className="text-xs text-neutral-500 mb-3 leading-relaxed">
@@ -190,7 +191,7 @@ export default function WhatsAppSettingsPage() {
               value={whatsappPrefill}
               onChange={e => setWhatsappPrefill(e.target.value)}
               rows={2}
-              placeholder="לדוגמה: היי, אשמח לקבוע תור 🙏"
+              placeholder="לדוגמה: היי, אשמח לקבוע תור"
               className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none" />
             <p className="text-[11px] text-neutral-400 mt-2 leading-relaxed">
               השאר ריק כדי שהצ&apos;אט ייפתח בלי הודעה מוכנה מראש.
@@ -212,7 +213,7 @@ export default function WhatsAppSettingsPage() {
               </button>
               <div className="flex-1 min-w-0">
                 <p className={`text-sm font-semibold ${chatsEnabled ? "text-neutral-800" : "text-neutral-400"}`}>
-                  💬 שיחות עם לקוחות
+                  שיחות עם לקוחות
                 </p>
                 <p className="text-xs text-neutral-400">
                   נהל שיחות WhatsApp עם הלקוחות מתוך המערכת — בלי להיות מחובר ישירות לוואצאפ.
@@ -224,12 +225,12 @@ export default function WhatsAppSettingsPage() {
 
           <button onClick={save} disabled={saving}
             className={`w-full py-3 rounded-xl text-sm font-semibold transition ${saved ? "bg-emerald-500 text-white" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-            {saving ? "שומר..." : saved ? "✓ נשמר!" : "שמור שינויים"}
+            {saving ? "שומר..." : saved ? "נשמר!" : "שמור שינויים"}
           </button>
 
           {configured && (
             <div className="bg-neutral-50 rounded-2xl border border-dashed border-neutral-300 p-6">
-              <h3 className="font-semibold text-neutral-800 mb-2">🧪 שלח הודעת בדיקה</h3>
+              <h3 className="font-semibold text-neutral-800 mb-2">שלח הודעת בדיקה</h3>
               <p className="text-xs text-neutral-500 mb-3">בדוק שההגדרות נכונות על ידי שליחת הודעה לטלפון שלך</p>
               <div className="flex gap-2">
                 <input value={testPhone} onChange={e => setTestPhone(e.target.value)}
@@ -242,7 +243,7 @@ export default function WhatsAppSettingsPage() {
               </div>
               {testResult && (
                 <div className={`mt-3 text-xs rounded-lg px-3 py-2 ${testResult.ok ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
-                  {testResult.ok ? "✓ נשלח בהצלחה!" : `❌ ${testResult.error || "שגיאה"}`}
+                  {testResult.ok ? "נשלח בהצלחה!" : `${testResult.error || "שגיאה"}`}
                 </div>
               )}
             </div>

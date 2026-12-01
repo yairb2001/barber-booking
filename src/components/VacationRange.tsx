@@ -60,7 +60,7 @@ export default function VacationRange({ staffId }: { staffId: string }) {
 
   return (
     <div className="bg-white rounded-2xl border border-neutral-200 p-5">
-      <h2 className="font-semibold text-neutral-800 mb-1">🏖️ חופשה / ימים סגורים</h2>
+      <h2 className="font-semibold text-neutral-800 mb-1">חופשה / ימים סגורים</h2>
       <p className="text-xs text-neutral-400 mb-3">טווח תאריכים שבו לא עובדים — במקום לסמן יום-יום ביומן. תורים שכבר קיימים בטווח לא מתבטלים לבד; הם מוצגים כאן כדי שתטפל בהם ביומן.</p>
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
@@ -77,7 +77,7 @@ export default function VacationRange({ staffId }: { staffId: string }) {
       {days.length > 0 && (
         <p className="text-xs text-neutral-600 mb-2">
           {days.length} ימים ·{" "}
-          {affected === null ? "בודק תורים…" : affected.length === 0 ? "אין תורים בטווח ✓" : (
+          {affected === null ? "בודק תורים…" : affected.length === 0 ? "אין תורים בטווח" : (
             <span className="text-amber-700 font-medium">{affected.length} תורים קיימים בטווח</span>
           )}
         </p>
@@ -97,7 +97,7 @@ export default function VacationRange({ staffId }: { staffId: string }) {
           className="px-4 py-2 rounded-xl text-sm font-semibold bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-50">
           {busy ? "מסמן…" : "סמן כחופשה"}
         </button>
-        {done && <span className="text-xs text-emerald-600">✓ {done}</span>}
+        {done && <span className="text-xs text-emerald-600">{done}</span>}
         {err && <span className="text-xs text-red-600">{err}</span>}
       </div>
     </div>

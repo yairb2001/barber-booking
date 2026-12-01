@@ -1,5 +1,6 @@
 "use client";
 
+import { Gift, Handshake } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type Friend = { name: string; date: string };
@@ -75,7 +76,7 @@ export default function AdminReferralsPage() {
       {/* Header */}
       <div className="mb-5">
         <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-          <span>🤝</span> חבר מביא חבר
+          <span><Handshake size={18} strokeWidth={1.75} aria-hidden /></span> חבר מביא חבר
         </h1>
         <p className="text-sm text-slate-500 mt-1">
           כל <span className="font-semibold text-teal-700">{data.goal}</span> חברים שלקוח מביא — מגיע לו{" "}
@@ -109,7 +110,7 @@ export default function AdminReferralsPage() {
       {owed.length > 0 && (
         <div className="mb-6">
           <h2 className="text-sm font-bold text-amber-700 mb-2.5 flex items-center gap-1.5">
-            🎁 מגיעה להם מתנה
+            מגיעה להם מתנה
           </h2>
           <div className="space-y-2">
             {owed.map(r => (
@@ -124,7 +125,7 @@ export default function AdminReferralsPage() {
                   </span>
                   <button onClick={() => markGiven(r.id)} disabled={marking === r.id}
                     className="text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-full px-3 py-1.5 whitespace-nowrap">
-                    {marking === r.id ? "מסמן…" : "✓ קיבל"}
+                    {marking === r.id ? "מסמן…" : "קיבל"}
                   </button>
                   {r.phone && (
                     <a href={waLink(r.phone)} target="_blank" rel="noopener noreferrer"
@@ -157,7 +158,7 @@ export default function AdminReferralsPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-slate-900 truncate">{r.name}</span>
-                      {r.reached && <span className="text-[10px]">🎁</span>}
+                      {r.reached && <span className="text-[10px]"><Gift size={18} strokeWidth={1.75} aria-hidden /></span>}
                     </div>
                     {/* Progress toward the NEXT gift */}
                     <div className="flex items-center gap-2 mt-1.5">

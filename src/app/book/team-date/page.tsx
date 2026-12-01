@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, Sparkle } from "lucide-react";
 import { useEffect, useState, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -227,7 +228,7 @@ function TeamDatePageContent() {
                     opacity: inRange ? 1 : 0.3,
                   }}>
                   {holiday && (
-                    <span className="absolute top-[2px] text-[8px] leading-none">🕎</span>
+                    <span className="absolute top-[2px] text-[8px] leading-none"><Sparkle size={18} strokeWidth={1.75} aria-hidden /></span>
                   )}
                   <span className="text-[15px] font-bold leading-none"
                     style={{ color: isActive ? "#fff" : "var(--text-pri)" }}>
@@ -249,7 +250,7 @@ function TeamDatePageContent() {
             <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>יש {v.staffPlural} {v.freePlural}</span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-[9px]">🕎</span>
+            <span className="text-[9px]"><Sparkle size={18} strokeWidth={1.75} aria-hidden /></span>
             <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>חג / ערב חג</span>
           </div>
         </div>
@@ -303,7 +304,7 @@ function TeamDatePageContent() {
         ) : (
           <div className="py-16 flex flex-col items-center gap-4">
             <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl"
-              style={{ background: "var(--card)", border: "1px solid var(--divider)" }}>📅</div>
+              style={{ background: "var(--card)", border: "1px solid var(--divider)" }}><CalendarDays size={18} strokeWidth={1.75} aria-hidden /></div>
             <div className="text-center">
               <p className="text-sm font-semibold" style={{ color: "var(--text-pri)" }}>אין תורים פנויים ביום זה</p>
               <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{v.tryVerb} לבחור תאריך אחר ביומן</p>

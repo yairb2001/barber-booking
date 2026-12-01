@@ -1,5 +1,6 @@
 "use client";
 
+import { Pin, Megaphone } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -106,7 +107,7 @@ export default function AdminAnnouncementsPage() {
               className={`bg-white rounded-2xl border p-5 ${item.isPinned ? "border-slate-200 bg-slate-50/30" : "border-neutral-200"}`}
             >
               <div className="flex items-start gap-3">
-                <span className="text-xl mt-0.5">{item.isPinned ? "📌" : "📣"}</span>
+                <span className="mt-0.5 text-teal-700">{item.isPinned ? <Pin size={18} aria-hidden /> : <Megaphone size={18} aria-hidden />}</span>
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-neutral-900">{item.title}</div>
                   {item.content && <div className="text-sm text-neutral-500 mt-1">{item.content}</div>}
@@ -160,7 +161,7 @@ export default function AdminAnnouncementsPage() {
                   onChange={(e) => setForm((p) => ({ ...p, isPinned: e.target.checked }))}
                   className="accent-slate-900"
                 />
-                <span className="text-sm text-neutral-700">📌 הצמד בראש הרשימה</span>
+                <span className="text-sm text-neutral-700">הצמד בראש הרשימה</span>
               </label>
             </div>
             <div className="flex gap-2 mt-5">

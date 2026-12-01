@@ -1,5 +1,6 @@
 "use client";
 
+import { Hand, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -185,7 +186,7 @@ export default function ChooseBarberPage() {
         <div className="px-4 pt-4 pb-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xl">👋</span>
+              <span className="text-xl"><Hand size={18} strokeWidth={1.75} aria-hidden /></span>
               <div className="min-w-0">
                 <p className="text-[17px] font-bold leading-tight truncate" style={{ color: "var(--text-pri)" }}>
                   ברוך הבא, {welcomeName}!
@@ -223,13 +224,13 @@ export default function ChooseBarberPage() {
               className="w-full max-w-[280px] rounded-2xl px-3.5 py-2.5 shadow-sm text-white text-right active:scale-[0.97] transition-transform"
               style={{ background: "var(--brand)" }}>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[12px] font-bold">🙌 תודה על ההמלצות!</span>
+                <span className="text-[12px] font-bold">תודה על ההמלצות!</span>
                 <span className="text-[12px] font-extrabold" dir="ltr">{shown}/{referral.goal}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[10.5px] text-white/85 leading-snug">
                   {reached
-                    ? `הגעת ליעד — מגיעה לך ${referral.giftLabel}! 🎁`
+                    ? `הגעת ליעד — מגיעה לך ${referral.giftLabel}!`
                     : `עוד ${remaining} ${remaining === 1 ? g("חבר", "חברה") : g("חברים", "חברות")} ו${referral.giftLabel} מאיתנו ${v.emoji}`}
                 </p>
                 <span className="flex items-center gap-0.5 text-[10.5px] font-bold text-white whitespace-nowrap flex-shrink-0">
@@ -252,19 +253,19 @@ export default function ChooseBarberPage() {
           <div className="w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl"
             style={{ background: "var(--card)" }}
             onClick={e => e.stopPropagation()}>
-            <div className="text-5xl mb-2">🎉</div>
+            <div className="text-5xl mb-2"><PartyPopper size={18} strokeWidth={1.75} aria-hidden /></div>
             <p className="text-[18px] font-bold" style={{ color: "var(--text-pri)" }}>
               תודה, {referral.name.split(" ")[0]}!
             </p>
             <p className="text-[13px] mt-1.5 leading-relaxed" style={{ color: "var(--text-sec)" }}>
               {referral.referralCount >= referral.goal
                 ? `הבאת ${referral.referralCount} ${g("חברים", "חברות")} — מגיעה לך ${referral.giftLabel}! ${g("דבר", "דברי")} איתנו ${v.emoji}`
-                : `${g("חבר נוסף שהמלצת עליו קבע", "חברה נוספת שהמלצת עליה קבעה")} תור! כבר הבאת ${referral.referralCount} מתוך ${referral.goal} ל${referral.giftLabel} 🎁`}
+                : `${g("חבר נוסף שהמלצת עליו קבע", "חברה נוספת שהמלצת עליה קבעה")} תור! כבר הבאת ${referral.referralCount} מתוך ${referral.goal} ל${referral.giftLabel}`}
             </p>
             <button onClick={() => setReferralPop(false)}
               className="mt-5 w-full py-3 rounded-full text-[13px] font-bold text-white"
               style={{ background: "var(--brand)" }}>
-              מגניב! ✨
+              מגניב!
             </button>
           </div>
         </div>

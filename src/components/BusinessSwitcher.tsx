@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -59,7 +60,7 @@ export default function BusinessSwitcher({
           onClick={() => setOpen(true)}
           className="text-[12px] text-neutral-400 underline underline-offset-2 hover:text-neutral-600 transition"
         >
-          🔍 חיפוש {other}
+          חיפוש {other}
         </button>
       )}
 
@@ -97,7 +98,7 @@ export default function BusinessSwitcher({
                 className="text-neutral-400 hover:text-neutral-600 text-xl leading-none px-1"
                 aria-label="סגור"
               >
-                ✕
+                <X size={18} aria-hidden />
               </button>
             </div>
 
@@ -125,7 +126,7 @@ export default function BusinessSwitcher({
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-neutral-800 truncate">{r.name}</p>
                       {r.matchedStaffName && (
-                        <p className="text-[12px] text-neutral-400 truncate">👤 {r.matchedStaffName} עובד/ת שם</p>
+                        <p className="text-[12px] text-neutral-400 truncate">{r.matchedStaffName} עובד/ת שם</p>
                       )}
                     </div>
                   </Link>

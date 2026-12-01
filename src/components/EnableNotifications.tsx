@@ -72,7 +72,7 @@ export default function EnableNotifications({ compact = false, onDone }: { compa
   if (state === "loading") return null;
 
   if (state === "enabled") {
-    return <div className={`inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600 ${compact ? "" : "py-1"}`}>✓ ההתראות מופעלות</div>;
+    return <div className={`inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600 ${compact ? "" : "py-1"}`}>ההתראות מופעלות</div>;
   }
 
   if (state === "unsupported") {
@@ -102,7 +102,7 @@ export default function EnableNotifications({ compact = false, onDone }: { compa
         onClick={enable}
         disabled={state === "enabling"}
         className={`rounded-xl font-semibold text-white bg-teal-600 hover:bg-teal-700 transition disabled:opacity-50 ${compact ? "px-4 py-1.5 text-sm" : "w-full py-2.5 text-sm"}`}>
-        {state === "enabling" ? "מפעיל…" : "🔔 הפעל התראות"}
+        {state === "enabling" ? "מפעיל…" : "הפעל התראות"}
       </button>
       {state === "error" && <p className="text-xs text-red-500">{err || "שגיאה — נסה שוב"}</p>}
     </div>

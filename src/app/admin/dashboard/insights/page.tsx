@@ -102,7 +102,7 @@ export default function MarketingInsightsPage() {
       {/* ── Header ── */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900">📣 שיווק מעמיק</h1>
+          <h1 className="text-2xl font-bold text-neutral-900">שיווק מעמיק</h1>
           <p className="text-neutral-500 text-sm">
             מאיפה מגיעים הלקוחות? כמה הופכים לקבועים?
           </p>

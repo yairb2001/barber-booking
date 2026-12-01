@@ -5,6 +5,7 @@
  * what she does when the business has several domains, and her days. What she
  * does picks her services on the next screen.
  */
+import { X } from "lucide-react";
 import { DOMAINS, type Domain } from "@/lib/domains";
 import type { Vocab } from "@/lib/vocab";
 import { C, input, chip, Help, Bubble } from "./ui";
@@ -28,7 +29,7 @@ export default function TeamStep({ members, setMembers, domains, vocab, openDays
               <div className="flex gap-2">
                 <input value={m.name} onChange={e => edit(i, { name: e.target.value })} className={input} placeholder={i === 0 ? "השם שלך" : "שם"} disabled={!!m.id} aria-label="שם" />
                 <input value={m.phone} onChange={e => edit(i, { phone: e.target.value })} className={input} dir="ltr" placeholder={i === 0 ? "הנייד שלך" : "נייד"} inputMode="tel" disabled={!!m.id} aria-label="נייד" />
-                {!m.id && members.length > 1 && <button type="button" onClick={() => setMembers(a => a.filter((_, j) => j !== i))} className="text-slate-400 px-1" aria-label="הסר">✕</button>}
+                {!m.id && members.length > 1 && <button type="button" onClick={() => setMembers(a => a.filter((_, j) => j !== i))} className="text-slate-400 px-1" aria-label="הסר"><X size={18} aria-hidden /></button>}
               </div>
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {GENDERS.map(([g, label]) => (

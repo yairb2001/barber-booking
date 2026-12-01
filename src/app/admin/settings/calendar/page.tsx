@@ -123,7 +123,7 @@ export default function CalendarBookingPage() {
     <div className="p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">📅 יומן ותורים</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">יומן ותורים</h1>
         <p className="text-neutral-500 text-sm mt-1">טווח הזמנה, זמן מינימום מראש, שעות תצוגה ומדיניות ביטולים</p>
       </div>
 
@@ -196,7 +196,7 @@ export default function CalendarBookingPage() {
               </div>
               <button onClick={saveCalendarHours} disabled={calHoursSaving || calStartHour >= calEndHour}
                 className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${calHoursSaved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-                {calHoursSaving ? "שומר..." : calHoursSaved ? "✓ נשמר" : "שמור"}
+                {calHoursSaving ? "שומר..." : calHoursSaved ? "נשמר" : "שמור"}
               </button>
             </div>
             <div className="flex items-center gap-4 flex-wrap" dir="ltr">
@@ -221,13 +221,13 @@ export default function CalendarBookingPage() {
               </div>
             </div>
             {calStartHour >= calEndHour && (
-              <p className="text-xs text-red-500 mt-2">⚠️ שעת הסיום חייבת להיות אחרי שעת ההתחלה</p>
+              <p className="text-xs text-red-500 mt-2">שעת הסיום חייבת להיות אחרי שעת ההתחלה</p>
             )}
           </div>
 
           <button onClick={save} disabled={saving}
             className={`w-full py-3 rounded-xl text-sm font-semibold transition ${saved ? "bg-emerald-500 text-white" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-            {saving ? "שומר..." : saved ? "✓ נשמר!" : "שמור שינויים"}
+            {saving ? "שומר..." : saved ? "נשמר!" : "שמור שינויים"}
           </button>
 
           {/* Appointment confirmations (reply 1 / 2) */}
@@ -364,7 +364,7 @@ export default function CalendarBookingPage() {
               <h2 className="font-semibold text-neutral-800">מדיניות ביטולים</h2>
               <button onClick={savePolicy} disabled={policySaving}
                 className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${policySaved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-                {policySaving ? "שומר..." : policySaved ? "✓ נשמר" : "שמור"}
+                {policySaving ? "שומר..." : policySaved ? "נשמר" : "שמור"}
               </button>
             </div>
             <p className="text-xs text-neutral-400 mb-4">מינימום שעות מראש שבהן לקוח עדיין יכול לבטל/להזיז תור — גם בוואטסאפ וגם באתר. מתחת לסף, הביטול/ההזזה חסומים לגמרי.</p>

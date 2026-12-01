@@ -1,4 +1,5 @@
 "use client";
+import { X } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 
 import Link from "next/link";
@@ -186,7 +187,7 @@ export default function AdminPortfolioPage() {
                     >
                       {deleting === item.id ? (
                         <div className="w-3 h-3 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                      ) : "✕"}
+                      ) : <X size={16} aria-hidden />}
                     </button>
                   </div>
                 ))}

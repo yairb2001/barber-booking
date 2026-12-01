@@ -107,7 +107,7 @@ export default function ChatThread({ id, onBack }: { id: string; onBack?: () => 
           <div className="flex gap-1.5 mt-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
             {chat.lead && <Link href={`/admin/crm/leads/${chat.lead.id}`} className={pill} style={{ background: C.petrol, color: "#fff", textDecoration: "none" }}>כרטיס הליד</Link>}
             {!chat.customer && chat.lead?.businessId && <Link href={`/admin/crm/customers/${chat.lead.businessId}`} className={pill} style={{ border: `1px solid ${C.petrol}`, color: C.petrol, textDecoration: "none" }}>כרטיס הלקוח</Link>}
-            {waiting && <button type="button" disabled={busy} onClick={() => void handled()} className={pill} style={{ background: "#E3F7EF", color: "#0F6B4F", border: "1px solid #BFE8D6" }} title="מסיר את הסימון האדום בלי לענות">✓ סמן טופל</button>}
+            {waiting && <button type="button" disabled={busy} onClick={() => void handled()} className={pill} style={{ background: "#E3F7EF", color: "#0F6B4F", border: "1px solid #BFE8D6" }} title="מסיר את הסימון האדום בלי לענות">סמן טופל</button>}
             <button type="button" onClick={() => setReportOpen(true)} className={pill} style={{ border: `1px solid ${C.line}`, color: C.muted, background: "#fff" }} title="סמן תשובות של הסוכן שלא אהבת, ומה לא היה בסדר">דווח על השיחה</button>
             <button type="button" disabled={busy} onClick={() => void hide()} className={pill} style={{ border: `1px solid ${C.line}`, color: C.muted, background: "#fff" }} title="שיחה אישית: יוצאת מהרשימות, בלי סוכן ובלי הודעות אוטומטיות">הסתר</button>
           </div>
@@ -140,7 +140,7 @@ export default function ChatThread({ id, onBack }: { id: string; onBack?: () => 
             <div key={m.id} className={`flex min-w-0 ${mine ? "justify-end" : "justify-start"}`}>
               <div className="max-w-[82%] min-w-0 rounded-2xl px-3 py-2 text-[14px] whitespace-pre-line [overflow-wrap:anywhere]" style={mine ? { background: m.source === "admin" ? "#DDF3EA" : "#fff", border: `1px solid ${C.line}`, color: C.ink } : { background: C.petrol, color: "#fff" }}>
                 <div className="flex flex-col gap-1"><MsgBody content={m.content} mediaUrl={m.mediaUrl} mediaType={m.mediaType} mine={mine} /></div>
-                <div className="text-[10px] mt-1 opacity-70">{mine ? (m.source === "admin" ? "אתה" : "הסוכן") : "הוא"} · {time(m.createdAt)}{reportedIds.has(m.id) ? " · דיווחת ✓" : ""}</div>
+                <div className="text-[10px] mt-1 opacity-70">{mine ? (m.source === "admin" ? "אתה" : "הסוכן") : "הוא"} · {time(m.createdAt)}{reportedIds.has(m.id) ? " · דיווחת" : ""}</div>
               </div>
             </div>
           );

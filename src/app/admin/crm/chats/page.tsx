@@ -101,9 +101,9 @@ function ChatsInner() {
       <span className="shrink-0 text-xs flex flex-col items-end gap-1" style={{ color: C.muted }}>
         {ago(c.at)}
         {c.waiting && <span className="w-2.5 h-2.5 rounded-full" style={{ background: C.coral }} aria-label="מחכה לתשובה" />}
-        {c.waiting && <button type="button" onClick={e => void markHandled(e, c.id)} className="text-[11px] font-semibold px-2 py-1 rounded-full" style={{ background: "#E3F7EF", color: "#0F6B4F", border: "1px solid #BFE8D6" }} title="מסיר את הסימון האדום בלי לענות">✓ טופל</button>}
+        {c.waiting && <button type="button" onClick={e => void markHandled(e, c.id)} className="text-[11px] font-semibold px-2 py-1 rounded-full" style={{ background: "#E3F7EF", color: "#0F6B4F", border: "1px solid #BFE8D6" }} title="מסיר את הסימון האדום בלי לענות">טופל</button>}
         {c.customerId && <button type="button" onClick={e => { e.preventDefault(); e.stopPropagation(); openCard(router, "customer", c.customerId!); }} className="text-[11px] font-semibold px-2 py-1 rounded-full" style={{ background: C.mist, color: C.petrol }}>כרטיס לקוח</button>}
-        {c.handled && <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: C.soft, color: C.muted }}>✓ טופל</span>}
+        {c.handled && <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: C.soft, color: C.muted }}>טופל</span>}
       </span>
     </Link>
   );

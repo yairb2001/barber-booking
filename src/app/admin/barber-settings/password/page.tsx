@@ -31,12 +31,12 @@ export default function BarberPasswordPage() {
     <div className="p-6 sm:p-8 overflow-auto h-full">
       <Link href="/admin/barber-settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות שלי</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🔒 סיסמה</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">סיסמה</h1>
         <p className="text-neutral-500 text-sm mt-1">החלפת סיסמת הכניסה שלך</p>
       </div>
 
       <div className="space-y-4 max-w-xl">
-        {saved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">✓ סיסמה עודכנה בהצלחה</div>}
+        {saved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">סיסמה עודכנה בהצלחה</div>}
         {error && <div className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</div>}
 
         <div className="bg-white border border-neutral-200 rounded-2xl p-4 space-y-3">
@@ -62,7 +62,7 @@ export default function BarberPasswordPage() {
 
         <button onClick={savePassword} disabled={saving || !oldPass || !newPass || !confirmPass}
           className="w-full bg-violet-600 text-white py-3 rounded-xl text-sm font-semibold hover:bg-violet-700 disabled:opacity-50 transition">
-          {saving ? "שומר..." : "🔒 שמור סיסמה"}
+          {saving ? "שומר..." : "שמור סיסמה"}
         </button>
       </div>
     </div>

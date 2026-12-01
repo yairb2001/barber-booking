@@ -1,4 +1,5 @@
 "use client";
+import { AlarmClock, Phone, Ban, Inbox } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 
 import { useEffect, useRef, useState, useCallback, Fragment } from "react";
@@ -401,7 +402,7 @@ export default function ChatsPage() {
       >
         {c.lastCall && (
           <p className={`text-[10px] font-semibold mb-0.5 ${c.lastCall.outcome === "missed" ? "text-red-600" : "text-emerald-700"}`}>
-            📞 {c.lastCall.outcome === "missed" ? "התקשר ולא נענה" : "התקשר ונענה"} {timeOnly(c.lastCall.at)}
+            {c.lastCall.outcome === "missed" ? "התקשר ולא נענה" : "התקשר ונענה"} {timeOnly(c.lastCall.at)}
             {c.lastCall.case && c.lastCall.case !== "none" && <span className="text-slate-400 font-normal"> · נשלחה הודעה</span>}
           </p>
         )}
@@ -411,8 +412,8 @@ export default function ChatsPage() {
           }`}>
             {needsHandling && <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />}
             <span className="truncate">
-              {c.blocked && <span className="text-red-500 ml-1" title="לקוח חסום">🚫</span>}{c.customerName || c.phone}
-              {!c.blocked && !!c.staffBlocks?.length && <span className="block text-[10px] font-normal text-amber-600 truncate">🚫 חסום מ{c.staffBlocks.join(", ")}</span>}
+              {c.blocked && <span className="text-red-500 ml-1" title="לקוח חסום"><Ban size={18} strokeWidth={1.75} aria-hidden /></span>}{c.customerName || c.phone}
+              {!c.blocked && !!c.staffBlocks?.length && <span className="block text-[10px] font-normal text-amber-600 truncate">חסום מ{c.staffBlocks.join(", ")}</span>}
               {c.whatsappName && <span className="block text-[10px] font-normal text-slate-400 truncate">בוואטסאפ: {c.whatsappName}</span>}
             </span>
           </span>
@@ -425,7 +426,7 @@ export default function ChatsPage() {
                     className="text-[10px] bg-slate-50 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded-full font-medium hover:bg-slate-100 transition"
                     title="הזכר לי מאוחר יותר"
                   >
-                    ⏰
+                    <AlarmClock size={18} strokeWidth={1.75} aria-hidden />
                   </button>
                   {snoozeFor === c.id && (
                     <div className="absolute left-0 top-6 z-20 bg-white border border-slate-200 rounded-lg shadow-lg p-1 w-36" onClick={e => e.stopPropagation()}>
@@ -440,16 +441,16 @@ export default function ChatsPage() {
                   className="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-full font-medium hover:bg-emerald-100 transition"
                   title="סמן כטופל — מסיר את ההתראה האדומה בלי לענות"
                 >
-                  ✓ טופל
+                  טופל
                 </button>
               </>
             )}
             {!needsHandling && c.snoozedUntil && (
-              <span className="text-[10px] text-slate-400" title="נודניק">⏰ {new Date(c.snoozedUntil).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}</span>
+              <span className="text-[10px] text-slate-400" title="נודניק">{new Date(c.snoozedUntil).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}</span>
             )}
             {handled && (
               <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full font-medium">
-                ✓ טופל
+                טופל
               </span>
             )}
           </div>
@@ -470,8 +471,8 @@ export default function ChatsPage() {
       <aside className={`${selId ? "hidden md:flex" : "flex"} flex-col w-full md:w-80 bg-white border-l border-slate-200`}>
         <div className="px-4 py-3 border-b border-slate-200">
           <div className="flex bg-slate-100 rounded-xl p-1 gap-1 mb-2">
-            <button onClick={() => setTab("chats")} className={`flex-1 rounded-lg py-1.5 text-sm font-semibold transition ${tab === "chats" ? "bg-white shadow-sm text-slate-900" : "text-slate-500"}`}>💬 צ׳אטים</button>
-            <button onClick={() => setTab("calls")} className={`flex-1 rounded-lg py-1.5 text-sm font-semibold transition ${tab === "calls" ? "bg-white shadow-sm text-slate-900" : "text-slate-500"}`}>📞 שיחות</button>
+            <button onClick={() => setTab("chats")} className={`flex-1 rounded-lg py-1.5 text-sm font-semibold transition ${tab === "chats" ? "bg-white shadow-sm text-slate-900" : "text-slate-500"}`}>צ׳אטים</button>
+            <button onClick={() => setTab("calls")} className={`flex-1 rounded-lg py-1.5 text-sm font-semibold transition ${tab === "calls" ? "bg-white shadow-sm text-slate-900" : "text-slate-500"}`}>שיחות</button>
           </div>
           {tab === "chats" && <input
             type="search"
@@ -495,20 +496,20 @@ export default function ChatsPage() {
             <div className="p-6 text-center text-slate-400 text-sm">טוען...</div>
           ) : filteredChats.length === 0 ? (
             <div className="p-6 text-center text-slate-400">
-              <p className="text-3xl mb-2">📭</p>
+              <p className="text-3xl mb-2"><Inbox size={18} strokeWidth={1.75} aria-hidden /></p>
               <p className="text-sm">{search ? "לא נמצאו תוצאות" : "אין שיחות"}</p>
             </div>
           ) : (
             <>
               {humanChats.length > 0 && (
                 <div className="px-4 py-1.5 bg-red-100/60 text-red-700 text-[11px] font-bold sticky top-0 z-10">
-                  🔴 טיפול אנושי ({humanChats.length})
+                  טיפול אנושי ({humanChats.length})
                 </div>
               )}
               {humanChats.map(renderRow)}
               {agentChats.length > 0 && (
                 <div className="px-4 py-1.5 bg-slate-100 text-slate-500 text-[11px] font-bold sticky top-0 z-10">
-                  🤖 מטופל ע״י הסוכן ({agentChats.length})
+                  מטופל ע״י הסוכן ({agentChats.length})
                 </div>
               )}
               {agentChats.map(renderRow)}
@@ -568,10 +569,10 @@ export default function ChatsPage() {
               </div>
             </div>
             {detail?.blocked ? (
-              <div className="shrink-0 px-4 py-1.5 text-[13px] font-semibold bg-red-50 text-red-700">🚫 לקוח חסום: הסוכן לא עונה לו</div>
+              <div className="shrink-0 px-4 py-1.5 text-[13px] font-semibold bg-red-50 text-red-700">לקוח חסום: הסוכן לא עונה לו</div>
             ) : activeThread.id ? (
               <div className={`shrink-0 flex items-center justify-between gap-2 px-4 py-1.5 text-[13px] font-semibold ${activeThread.escalated ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}>
-                <span className="min-w-0 truncate">{offPick ? "לכבות את הסוכן ללקוח הזה?" : detail?.agentOff ? "🤖 הסוכן לא עונה ללקוח הזה, לתמיד" : activeThread.escalated ? "🤖 הסוכן כבוי בשיחה הזו" : "🤖 הסוכן עונה בשיחה הזו"}{!offPick && !!detail?.staffBlocks?.length && ` · חסום מ${detail.staffBlocks.join(", ")}`}</span>
+                <span className="min-w-0 truncate">{offPick ? "לכבות את הסוכן ללקוח הזה?" : detail?.agentOff ? "הסוכן לא עונה ללקוח הזה, לתמיד" : activeThread.escalated ? "הסוכן כבוי בשיחה הזו" : "הסוכן עונה בשיחה הזו"}{!offPick && !!detail?.staffBlocks?.length && ` · חסום מ${detail.staffBlocks.join(", ")}`}</span>
                 <span className="shrink-0 flex items-center gap-3">
                   {offPick ? (
                     <>
@@ -623,7 +624,7 @@ export default function ChatsPage() {
                     }`}>
                       {m.role === "assistant" && (
                         <p className={`text-[10px] mb-0.5 ${m.source === "admin" ? "text-white/70" : "text-emerald-700"}`}>
-                          {m.source === "admin" ? "👤 אתה" : "🤖 סוכן"}
+                          {m.source === "admin" ? "אתה" : "סוכן"}
                         </p>
                       )}
                       {m.mediaUrl && m.mediaType === "image" && (
@@ -633,12 +634,12 @@ export default function ChatsPage() {
                       {m.mediaUrl && m.mediaType === "audio" && <VoiceBubble src={m.mediaUrl} mine={m.role === "assistant"} />}
                       {m.mediaUrl && m.mediaType === "video" && <video src={m.mediaUrl} controls playsInline className="rounded-xl max-w-[240px] mb-1" />}
                       {m.mediaUrl && m.mediaType === "document" && (
-                        <a href={m.mediaUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm underline mb-1">📄 {m.mediaName || "קובץ"}</a>
+                        <a href={m.mediaUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm underline mb-1">{m.mediaName || "קובץ"}</a>
                       )}
                       {(!m.mediaUrl || !MEDIA_LABEL.test(m.content)) && <p className="text-sm whitespace-pre-wrap break-words">{m.content}</p>}
                       <div className="flex items-center justify-between gap-3 mt-1">
                         {/* Marked in a report on this chat (25.10.2026). */}
-                        {m.role === "assistant" && reported[m.id] ? <span className="text-[10px] text-emerald-700">{reported[m.id] === "applied" ? "דיווחת · תוקן ✓" : "דיווחת ✓"}</span> : <span />}
+                        {m.role === "assistant" && reported[m.id] ? <span className="text-[10px] text-emerald-700">{reported[m.id] === "applied" ? "דיווחת · תוקן" : "דיווחת"}</span> : <span />}
                         <p className={`text-[10px] ${
                           m.role === "user" ? "text-slate-400"
                           : m.source === "admin" ? "text-white/60"
@@ -699,10 +700,10 @@ export default function ChatsPage() {
               </div>}
               <p className="text-[10px] text-slate-400 mt-1.5 text-center">
                 {detail?.agentOff
-                  ? "🤖 הסוכן כבוי ללקוח הזה לתמיד, עד שתפעיל אותו בפס למעלה"
+                  ? "הסוכן כבוי ללקוח הזה לתמיד, עד שתפעיל אותו בפס למעלה"
                   : activeThread.escalated
-                  ? "🤖 הסוכן כבוי לשיחה זו (24 שעות מההודעה האחרונה שלך)"
-                  : "💡 שליחה ידנית תכבה את הסוכן ל-24 שעות"
+                  ? "הסוכן כבוי לשיחה זו (24 שעות מההודעה האחרונה שלך)"
+                  : "שליחה ידנית תכבה את הסוכן ל-24 שעות"
                 }
               </p>
             </div>
@@ -733,12 +734,12 @@ function CallsList({ rows, onOpenChat }: { rows: CallRow[] | null; onOpenChat: (
         <div className="bg-teal-50 rounded-xl py-2 text-center"><p className="text-lg font-extrabold text-teal-700 leading-none">{booked}</p><p className="text-[10px] text-teal-700 mt-1">קבעו</p></div>
       </div>
       {incoming.length === 0 ? (
-        <div className="p-6 text-center text-slate-400"><p className="text-3xl mb-2">📞</p><p className="text-sm">אין שיחות ביום הזה</p></div>
+        <div className="p-6 text-center text-slate-400"><p className="text-3xl mb-2"><Phone size={18} strokeWidth={1.75} aria-hidden /></p><p className="text-sm">אין שיחות ביום הזה</p></div>
       ) : incoming.map(r => {
         const missedCall = r.outcome === "missed";
         const sentMsg = !!r.case && r.case !== "none";
         const reasonLabel: Record<string, string> = { sent_24h: "כבר נשלחה ב-24 השעות האחרונות", known_answered: "בלי הודעה", off: "האוטומציה כבויה", blocked: "חסום", opted_out: "ביקש להסיר", shabbat: "שבת", staff_number: "מספר של הצוות" };
-        const after = r.followUp === "booked" ? <span className="text-teal-700 font-semibold">✓ {r.followUpText}</span>
+        const after = r.followUp === "booked" ? <span className="text-teal-700 font-semibold">{r.followUpText}</span>
           : r.followUp === "replied" ? <span className="text-teal-700 font-semibold">ענה: <span className="font-normal text-slate-600">"{r.followUpText}"</span></span>
           : r.followUp === "called_back" ? <span className="text-teal-700 font-semibold">{r.followUpText}</span>
           : sentMsg ? <span className="text-amber-600 font-semibold">עדיין לא ענה</span>
@@ -752,7 +753,7 @@ function CallsList({ rows, onOpenChat }: { rows: CallRow[] | null; onOpenChat: (
                   <span className="text-sm font-bold text-slate-900 truncate" dir={r.customerName ? "auto" : "ltr"}>{r.customerName || fmtPhone(r.phone)}</span>
                   <span className={`text-[10px] font-bold px-1.5 py-px rounded-full ${missedCall ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"}`}>{missedCall ? "לא נענה" : "נענה"}</span>
                   {r.isNew
-                    ? <span className="text-[10px] font-bold px-1.5 py-px rounded-full bg-amber-50 text-amber-600">★ חדש</span>
+                    ? <span className="text-[10px] font-bold px-1.5 py-px rounded-full bg-amber-50 text-amber-600">חדש</span>
                     : r.upcoming
                       ? <span className="text-[10px] font-bold px-1.5 py-px rounded-full bg-slate-100 text-slate-500">תור {r.upcoming.date.slice(8, 10)}.{r.upcoming.date.slice(5, 7)} {r.upcoming.startTime}</span>
                       : <span className="text-[10px] font-bold px-1.5 py-px rounded-full bg-slate-100 text-slate-500">קיים</span>}
@@ -761,7 +762,7 @@ function CallsList({ rows, onOpenChat }: { rows: CallRow[] | null; onOpenChat: (
                 <div className="flex gap-1.5 mt-1.5">
                   {(r.isNew || !r.upcoming) && (
                     <a href={`/admin?book=${encodeURIComponent(r.phone)}${r.customerName ? `&name=${encodeURIComponent(r.customerName)}` : ""}`}
-                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-600 text-white hover:bg-teal-700">📅 קבע תור</a>
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-600 text-white hover:bg-teal-700">קבע תור</a>
                   )}
                   <button onClick={() => onOpenChat(r.phone, r.customerName)} className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">פתח צ׳אט</button>
                   <a href={`tel:+${r.phone}`} className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">התקשר</a>

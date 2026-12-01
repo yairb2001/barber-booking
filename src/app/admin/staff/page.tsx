@@ -187,7 +187,7 @@ export default function AdminStaffPage() {
       body: JSON.stringify({ password: newPassword }),
     });
     setSaving(false);
-    if (res.ok) { setSetPasswordFor(null); setNewPassword(""); alert("סיסמה הוגדרה בהצלחה ✓"); }
+    if (res.ok) { setSetPasswordFor(null); setNewPassword(""); alert("סיסמה הוגדרה בהצלחה"); }
     else { const d = await res.json(); alert(d.error || "שגיאה"); }
   }
 
@@ -314,7 +314,7 @@ export default function AdminStaffPage() {
                   <div className="font-semibold text-neutral-900 text-base">{s.name}</div>
                   {s.phone
                     ? <div className="text-sm text-neutral-500" dir="ltr">{s.phone}</div>
-                    : <div className="text-xs text-amber-600">⚠️ אין טלפון</div>
+                    : <div className="text-xs text-amber-600">אין טלפון</div>
                   }
                   {s.appointments && s.appointments.length > 0 ? (
                     <div className="inline-flex items-center gap-1.5 mt-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-medium">
@@ -328,7 +328,7 @@ export default function AdminStaffPage() {
                     </div>
                   )}
                   {s.staffServices?.length === 0 && (
-                    <a href={`/admin/staff/${s.id}`} className="inline-block text-[11px] text-orange-700 mt-0.5 underline underline-offset-2">⚠️ לא מוצג ללקוחות — אין שירותים · הוסף שירותים ←</a>
+                    <a href={`/admin/staff/${s.id}`} className="inline-block text-[11px] text-orange-700 mt-0.5 underline underline-offset-2">לא מוצג ללקוחות — אין שירותים · הוסף שירותים ←</a>
                   )}
                 </div>
               </div>
@@ -362,21 +362,21 @@ export default function AdminStaffPage() {
                     href={`/admin/staff/${s.id}`}
                     className="text-xs px-3 py-1.5 rounded-full border border-teal-200 text-teal-700 hover:bg-teal-50 transition"
                   >
-                    ⚙️ הגדרות
+                    הגדרות
                   </Link>
                 )}
                 <button
                   onClick={() => { setEditingAvatarId(s.id); setAvatarUrlDraft(s.avatarUrl || ""); }}
                   className="text-xs px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
                 >
-                  ✏️ תמונה
+                  תמונה
                 </button>
                 {isOwner && (
                   <button
                     onClick={() => { setEditingPhoneId(s.id); setPhoneDraft(s.phone || ""); }}
                     className="text-xs px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
                   >
-                    📞 טלפון
+                    טלפון
                   </button>
                 )}
                 <button
@@ -385,13 +385,13 @@ export default function AdminStaffPage() {
                     s.inQuickPool ? "bg-slate-50 border-slate-300 text-slate-700" : "border-neutral-200 text-neutral-400"
                   }`}
                 >
-                  {s.inQuickPool ? "✓ תורים מהירים" : "תורים מהירים"}
+                  {s.inQuickPool ? "תורים מהירים" : "תורים מהירים"}
                 </button>
                 <button
                   onClick={() => { setSetPasswordFor(s); setNewPassword(""); }}
                   className="text-xs px-3 py-1.5 rounded-full border border-violet-200 text-violet-600 hover:bg-violet-50 transition"
                 >
-                  🔑 סיסמה
+                  סיסמה
                 </button>
                 <button
                   onClick={() => openSchedule(s)}
@@ -449,7 +449,7 @@ export default function AdminStaffPage() {
                     <label className="flex items-center gap-2 cursor-pointer">
                       <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed text-sm font-medium transition
                         ${uploadingAvatar ? "border-slate-300 text-slate-700 bg-white" : "border-slate-700 text-slate-700 bg-white hover:bg-slate-50"}`}>
-                        {uploadingAvatar ? "⏳ מעלה..." : "📷 בחר תמונה מהמכשיר"}
+                        {uploadingAvatar ? "מעלה..." : "בחר תמונה מהמכשיר"}
                       </div>
                       <input type="file" accept="image/*" className="hidden" disabled={uploadingAvatar}
                         onChange={e => { const f = e.target.files?.[0]; if (f) uploadAvatarFile(s.id, f); }} />
@@ -490,7 +490,7 @@ export default function AdminStaffPage() {
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-bold text-neutral-900 mb-5 text-lg">{v.staff} {v.staffFem ? "חדשה" : "חדש"}</h3>
             <p className="text-xs text-neutral-500 mb-4 bg-teal-50 border border-teal-100 rounded-lg px-3 py-2">
-              💡 {v.staffDef} {v.staffFem ? "תקבל" : "יקבל"} סיסמת ברירת מחדל: <span className="font-bold text-teal-700 tracking-widest">{DEFAULT_PASSWORD}</span>
+              {v.staffDef} {v.staffFem ? "תקבל" : "יקבל"} סיסמת ברירת מחדל: <span className="font-bold text-teal-700 tracking-widest">{DEFAULT_PASSWORD}</span>
             </p>
             <div className="space-y-3">
               <div>
@@ -564,7 +564,7 @@ export default function AdminStaffPage() {
             </p>
             {!setPasswordFor.phone && (
               <p className="text-xs text-slate-800 bg-slate-50 rounded-lg px-3 py-2 mb-3">
-                ⚠️ לא הוגדר טלפון — הוסף טלפון קודם
+                לא הוגדר טלפון — הוסף טלפון קודם
               </p>
             )}
             <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}

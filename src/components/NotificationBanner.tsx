@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import EnableNotifications from "./EnableNotifications";
 
@@ -33,13 +34,13 @@ export default function NotificationBanner() {
 
   return (
     <div className="shrink-0 bg-teal-50 border-b border-teal-200 px-4 py-2.5 flex items-center justify-between gap-3">
-      <div className="text-sm text-teal-800 font-medium">🔔 להפעיל התראות על תורים ופניות חדשות?</div>
+      <div className="text-sm text-teal-800 font-medium">להפעיל התראות על תורים ופניות חדשות?</div>
       <div className="flex items-center gap-2 shrink-0">
         <EnableNotifications compact onDone={() => setShow(false)} />
         <button
           onClick={() => { try { localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ } setShow(false); }}
           className="text-teal-400 hover:text-teal-700 text-lg leading-none px-1"
-          aria-label="סגור">✕</button>
+          aria-label="סגור"><X size={18} aria-hidden /></button>
       </div>
     </div>
   );

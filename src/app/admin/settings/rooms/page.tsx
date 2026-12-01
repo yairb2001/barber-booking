@@ -50,7 +50,7 @@ export default function RoomsPage() {
     <div className="p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🚪 חדרים</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">חדרים</h1>
         <p className="text-neutral-500 text-sm mt-1 max-w-xl leading-relaxed">
           לכל חדר מסמנים אילו טיפולים נעשים בו. המערכת מציעה שעה רק כשיש חדר מתאים פנוי, ומשבצת את החדר לבד. הלקוחות לא רואים חדרים.
         </p>

@@ -124,7 +124,7 @@ export default function ClassesSettingsPage() {
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6 flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900">🧘 שיעורים קבוצתיים</h1>
+          <h1 className="text-2xl font-bold text-neutral-900">שיעורים קבוצתיים</h1>
           <p className="text-neutral-500 text-sm mt-1 max-w-xl">כל שיעור עם מקומות, מחיר ומערכת שעות. המערכת פותחת את המפגשים לשבועות הקרובים, ובזמן השיעור {v.staffDef} {v.staffFem ? "חסומה" : "חסום"} לתורים רגילים.</p>
         </div>
         <Link href="/admin/classes" className="text-sm font-semibold text-teal-700 border border-teal-200 rounded-xl px-3 py-2">ללוח השיעורים ←</Link>
@@ -140,7 +140,7 @@ export default function ClassesSettingsPage() {
                   <p className="text-xs text-neutral-500 mt-0.5">{t.durationMinutes} דק׳ · {t.capacity} מקומות{t.price ? ` · ₪${t.price}` : ""}{t.staffId ? ` · ${staff.find(s => s.id === t.staffId)?.name ?? ""}` : ""}</p>
                   <p className="text-xs text-neutral-400 mt-1">{t.schedules.map(r => `${DAYS[r.dayOfWeek]} ${r.startTime}`).join(" · ") || "אין עדיין שעות"}</p>
                 </div>
-                <button type="button" onClick={() => setEditing(t.id!)} className="text-xs text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg border border-neutral-200">✏️ עריכה</button>
+                <button type="button" onClick={() => setEditing(t.id!)} className="text-xs text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg border border-neutral-200">עריכה</button>
               </div>
             ))}
           {editing === "new"

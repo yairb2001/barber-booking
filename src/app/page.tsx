@@ -1,5 +1,6 @@
 "use client";
 
+import { Package } from "lucide-react";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { telHref } from "@/lib/messaging/phone";
 import Link from "next/link";
@@ -761,7 +762,7 @@ export default function HomePage() {
             {welcomeName && (
               <span className="inline-flex items-center px-3 py-1 rounded-full text-white/85 text-[11px] font-medium"
                 style={{ background: "rgba(255,255,255,0.10)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.16)" }}>
-                👋 היי {welcomeName}
+                היי {welcomeName}
               </span>
             )}
             <Link href={publicHref(slug, "/book/my-appointments")}
@@ -1002,7 +1003,7 @@ export default function HomePage() {
               className="w-full max-w-[280px] rounded-2xl px-3.5 py-2.5 shadow-sm text-white text-right active:scale-[0.97] transition-transform"
               style={{ background: brand }}>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[12px] font-bold">🙌 תודה על ההמלצות!</span>
+                <span className="text-[12px] font-bold">תודה על ההמלצות!</span>
                 <span className="text-[12px] font-extrabold" dir="ltr">{shown}/{referral.goal}</span>
               </div>
               <div className="h-1.5 rounded-full bg-white/25 overflow-hidden mb-1.5">
@@ -1011,7 +1012,7 @@ export default function HomePage() {
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[10.5px] text-white/85 leading-snug">
                   {reached
-                    ? `הגעת ליעד — מגיעה לך ${referral.giftLabel}! 🎁`
+                    ? `הגעת ליעד — מגיעה לך ${referral.giftLabel}!`
                     : `עוד ${remaining} ${remaining === 1 ? g("חבר", "חברה") : g("חברים", "חברות")} ו${referral.giftLabel} מאיתנו ${v.emoji}`}
                 </p>
                 <span className="flex items-center gap-0.5 text-[10.5px] font-bold text-white whitespace-nowrap flex-shrink-0">
@@ -1059,7 +1060,7 @@ export default function HomePage() {
                         {slot.dayLabel !== "היום" && (
                           <span className="text-[9px] opacity-80">{slot.dayLabel}</span>
                         )}
-                        <span>⚡ {slot.time}</span>
+                        <span>{slot.time}</span>
                       </div>
                     )}
                     {/* Live dot */}
@@ -1116,7 +1117,7 @@ export default function HomePage() {
                 <div className="h-36 bg-slate-50 flex items-center justify-center overflow-hidden">
                   {product.imageUrl ? (
                     <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
-                  ) : <span className="text-3xl opacity-30">🧴</span>}
+                  ) : <span className="text-3xl opacity-30"><Package size={18} strokeWidth={1.75} aria-hidden /></span>}
                 </div>
                 <div className="p-3.5">
                   <p className="text-[13px] font-semibold text-slate-900 mb-1 leading-tight">{product.name}</p>

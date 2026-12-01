@@ -1,4 +1,5 @@
 "use client";
+import { RefreshCw, Star, type LucideIcon } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 
 import Link from "next/link";
@@ -85,9 +86,9 @@ function PostFirstPanelSettings({
   const [delayMinutes, setDelayMinutes] = useState((settings.delayMinutes as number) ?? 30);
   const [dirty,   setDirty]   = useState(false);
   const CTA_OPTIONS = [
-    { value: "google_review", label: "⭐ גוגל",      placeholder: "https://g.page/r/..." },
-    { value: "instagram",     label: "📸 אינסטגרם", placeholder: "https://instagram.com/..." },
-    { value: "custom",        label: "🔗 מותאם",    placeholder: "https://..." },
+    { value: "google_review", label: "גוגל",      placeholder: "https://g.page/r/..." },
+    { value: "instagram",     label: "אינסטגרם", placeholder: "https://instagram.com/..." },
+    { value: "custom",        label: "מותאם",    placeholder: "https://..." },
   ];
   return (
     <div className="space-y-3">
@@ -145,9 +146,9 @@ function PostEveryPanelSettings({
   const [ctaUrl,       setCtaUrl]       = useState((settings.ctaUrl       as string) ?? "");
   const [dirty,        setDirty]        = useState(false);
   const CTA_OPTIONS = [
-    { value: "google_review", label: "⭐ גוגל",      placeholder: "https://g.page/r/..." },
-    { value: "instagram",     label: "📸 אינסטגרם", placeholder: "https://instagram.com/..." },
-    { value: "custom",        label: "🔗 מותאם",    placeholder: "https://..." },
+    { value: "google_review", label: "גוגל",      placeholder: "https://g.page/r/..." },
+    { value: "instagram",     label: "אינסטגרם", placeholder: "https://instagram.com/..." },
+    { value: "custom",        label: "מותאם",    placeholder: "https://..." },
   ];
   return (
     <div className="space-y-3">
@@ -229,7 +230,7 @@ function PostEveryPanelSettings({
 function AutoPanel({
   emoji, title, subtitle, active, saving, onToggle, template, vars, defaultTemplate, onSave, onTest, children,
 }: {
-  emoji: string; title: string; subtitle: string;
+  emoji: LucideIcon; title: string; subtitle: string;
   active: boolean; saving: boolean;
   onToggle: () => void;
   template: string | null; vars: string[]; defaultTemplate: string;
@@ -246,7 +247,7 @@ function AutoPanel({
     <div className={`rounded-2xl border overflow-hidden transition ${active ? "border-neutral-200 bg-white" : "border-neutral-100 bg-neutral-50/60"}`}>
       <div className="flex items-center justify-between px-5 py-4">
         <div className="flex items-center gap-3">
-          <span className="text-xl">{emoji}</span>
+          <span className="text-teal-700">{(() => { const I = emoji; return <I size={20} strokeWidth={1.75} aria-hidden />; })()}</span>
           <div>
             <p className={`text-sm font-semibold ${active ? "text-neutral-800" : "text-neutral-400"}`}>{title}</p>
             <p className="text-xs text-neutral-400 mt-0.5">{subtitle}</p>
@@ -262,7 +263,7 @@ function AutoPanel({
         <div className="px-5 pb-3 -mt-1">
           <button onClick={onTest}
             className="text-xs bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 px-3 py-1.5 rounded-lg font-semibold transition">
-            🧪 שלח הודעת בדיקה
+            שלח הודעת בדיקה
           </button>
         </div>
       )}
@@ -276,7 +277,7 @@ function AutoPanel({
       <div className="px-5 pb-4 border-t border-neutral-100 pt-3">
         <button onClick={() => setExpanded(x => !x)}
           className="text-xs text-neutral-500 hover:text-neutral-700 flex items-center gap-1.5 mb-2 transition">
-          ✏️ ערוך תבנית הודעה
+          ערוך תבנית הודעה
           <span className="text-[10px]">{expanded ? "▲" : "▼"}</span>
         </button>
         {expanded && (
@@ -333,7 +334,7 @@ export default function AutomationsSettingsPage() {
   const get = (t: AutoType) => autos.find(a => a.type === t) ?? null;
 
   function showToast() {
-    setToast("✅ נשמר בהצלחה");
+    setToast("נשמר בהצלחה");
     setTimeout(() => setToast(""), 2500);
   }
 
@@ -379,9 +380,9 @@ export default function AutomationsSettingsPage() {
     });
     const data = await res.json();
     if (res.ok && data.ok) {
-      alert(`✓ נשלחה הודעת בדיקה ל-${data.sentTo}`);
+      alert(`נשלחה הודעת בדיקה ל-${data.sentTo}`);
     } else {
-      alert(`✗ שגיאה: ${data.error || "שליחה נכשלה"}`);
+      alert(`שגיאה: ${data.error || "שליחה נכשלה"}`);
     }
   }
 
@@ -393,7 +394,7 @@ export default function AutomationsSettingsPage() {
     <div className="p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🤖 אוטומציות</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">אוטומציות</h1>
         <p className="text-neutral-500 text-sm mt-1">החזרת לקוחות לא פעילים וקידום חכם אחרי ביקור</p>
       </div>
 
@@ -414,7 +415,7 @@ export default function AutomationsSettingsPage() {
           <CallAutomationCard />
 
           <AutoPanel
-            emoji="🔄" title="החזרת לקוחות לא פעילים"
+            emoji={RefreshCw} title="החזרת לקוחות לא פעילים"
             subtitle="שולח ללקוחות שלא ביקרו זמן רב — דורש cron יומי"
             active={reengage?.active ?? false}
             saving={saving === "reengage"}
@@ -433,7 +434,7 @@ export default function AutomationsSettingsPage() {
           </AutoPanel>
 
           <AutoPanel
-            emoji="🌟" title="קידום חכם — לקוח חדש"
+            emoji={Star} title="קידום חכם — לקוח חדש"
             subtitle="נשלח אחרי הביקור הראשון — אוטומטי לפי שעת סיום התור"
             active={postFirst?.active ?? false}
             saving={saving === "post_first_visit"}
@@ -452,7 +453,7 @@ export default function AutomationsSettingsPage() {
           </AutoPanel>
 
           <AutoPanel
-            emoji="🌟" title="קידום חכם — לקוח חוזר"
+            emoji={Star} title="קידום חכם — לקוח חוזר"
             subtitle="נשלח אחרי ביקור חוזר — אוטומטי לפי שעת סיום התור"
             active={postEvery?.active ?? false}
             saving={saving === "post_every_visit"}
@@ -471,8 +472,8 @@ export default function AutomationsSettingsPage() {
           </AutoPanel>
 
           <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-xs text-emerald-800">
-            ✓ <strong>cron אוטומטי</strong> — החזרת לקוחות רץ יומית ב-11:00,
-            אוטומציות אחרי ביקור נבדקות כל 15 דקות. כפתור 🧪 שולח הודעת בדיקה לטלפון שלך.
+ <strong>cron אוטומטי</strong> — החזרת לקוחות רץ יומית ב-11:00,
+            אוטומציות אחרי ביקור נבדקות כל 15 דקות. כפתור שולח הודעת בדיקה לטלפון שלך.
           </div>
         </div>
       )}
@@ -502,14 +503,14 @@ function OutreachCapCard() {
     <div className="bg-white rounded-2xl border border-neutral-200 p-4 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="font-semibold text-neutral-800 text-sm">📵 הודעות יזומות ללקוח</div>
+          <div className="font-semibold text-neutral-800 text-sm">הודעות יזומות ללקוח</div>
           <div className="text-xs text-neutral-500 mt-0.5">כמה פעמים בחודש מותר לפנות ללקוח ביוזמתנו: "הגיע הזמן לתור", "מתגעגעים", תודה אחרי ביקור. תזכורות ואישורים לתור קבוע לא נספרים.</div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <select value={max} disabled={!loaded} onChange={e => save(Number(e.target.value))} className="rounded-lg border border-neutral-200 px-2 py-1.5 text-sm bg-white">
             {[0, 1, 2, 3, 4].map(n => <option key={n} value={n}>{n === 0 ? "בלי הודעות יזומות" : `עד ${n} בחודש`}</option>)}
           </select>
-          {saved && <span className="text-xs text-emerald-600">נשמר ✓</span>}
+          {saved && <span className="text-xs text-emerald-600">נשמר</span>}
         </div>
       </div>
     </div>
@@ -574,11 +575,11 @@ function RhythmNudgeCard() {
       <div className="flex items-start gap-3">
         <Toggle on={cfg.enabled} onClick={() => save({ ...cfg, enabled: !cfg.enabled })} />
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold text-neutral-800">✂️ הגיע הזמן לתור</h2>
+          <h2 className="font-semibold text-neutral-800">הגיע הזמן לתור</h2>
           <p className="text-xs text-neutral-500 mt-0.5 leading-relaxed">
             כל בוקר ב-10:00 (לא בשבת): לקוח שלפי הקצב שלו הגיע הזמן ל{v.treatment} ואין לו תור מקבל הודעה אחת עם 3 שעות פנויות אצל {v.staffDef} {v.regular} שלו, ושאלה מה נוח. תשובה חופשית מגיעה לסוכן. שליחה בפעימה של דקה.
           </p>
-          {saved && <span className="text-xs text-emerald-600">✓ נשמר</span>}
+          {saved && <span className="text-xs text-emerald-600">נשמר</span>}
         </div>
       </div>
 
@@ -639,7 +640,7 @@ function RhythmNudgeCard() {
               return (
                 <button key={s.id} onClick={() => save({ ...cfg, excludedStaffIds: off ? cfg.excludedStaffIds.filter(x => x !== s.id) : [...cfg.excludedStaffIds, s.id] })}
                   className={`px-2.5 py-1 rounded-full text-xs border ${off ? "bg-neutral-800 text-white border-neutral-800" : "bg-white text-neutral-600 border-neutral-200"}`}>
-                  {off ? "⛔ " : ""}{s.name}
+                  {off ? "" : ""}{s.name}
                 </button>
               );
             })}
@@ -657,7 +658,7 @@ function RhythmNudgeCard() {
       <div className="flex items-center gap-3 pt-2 border-t border-neutral-100">
         <button onClick={runPreview} disabled={previewing}
           className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-200 text-teal-700 hover:bg-teal-50 disabled:opacity-50">
-          {previewing ? "מחשב…" : "👀 למי היה נשלח היום? (בלי לשלוח)"}
+          {previewing ? "מחשב…" : "למי היה נשלח היום? (בלי לשלוח)"}
         </button>
         <a href="/admin/templates" className="text-xs text-neutral-500 underline underline-offset-2">עריכת הנוסחים</a>
       </div>
@@ -735,11 +736,11 @@ function CallAutomationCard() {
       <div className="flex items-start gap-3">
         <Toggle on={cfg.enabled} onClick={() => save({ ...cfg, enabled: !cfg.enabled })} />
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold text-neutral-800">📞 התקשרת? אני כאן</h2>
+          <h2 className="font-semibold text-neutral-800">התקשרת? אני כאן</h2>
           <p className="text-xs text-neutral-500 mt-0.5 leading-relaxed">
             מי שמתקשר למספר {v.placeDef} מקבל הודעה בווצאפ מיד בסיום השיחה — לפי מי הוא ואם ענינו. הודעה אחת למספר ל-24 שעות, לא לחסומים, לא בשבת. דורש טלפון אנדרואיד עם MacroDroid שמדווח על השיחות (ההוראות למטה).
           </p>
-          {saved && <span className="text-xs text-emerald-600">✓ נשמר</span>}
+          {saved && <span className="text-xs text-emerald-600">נשמר</span>}
         </div>
       </div>
 
@@ -756,7 +757,7 @@ function CallAutomationCard() {
           <p className="text-xs font-semibold text-neutral-700">חיבור הטלפון (MacroDroid)</p>
           <button onClick={() => setGuideOpen(v => !v)} title="הדרכה" aria-expanded={guideOpen}
             className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border transition ${guideOpen ? "bg-amber-50 border-amber-300 text-amber-700" : "border-neutral-200 text-neutral-500 hover:bg-neutral-50"}`}>
-            ⭐ הדרכה {guideOpen ? "▴" : "▾"}
+            הדרכה {guideOpen ? "▴" : "▾"}
           </button>
         </div>
         {guideOpen && (
@@ -766,7 +767,7 @@ function CallAutomationCard() {
               <li>מתקינים <a href="https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid" target="_blank" rel="noreferrer" className="text-teal-700 underline font-semibold">MacroDroid</a> (חינם). מאשרים לו הרשאות טלפון, ובהגדרות הסוללה: MacroDroid → ללא הגבלה.</li>
               <li>לוחצים למטה על <b>"הצג כתובת וסוד"</b>.</li>
               <li>ב-MacroDroid יוצרים 3 מאקרו — <b>לא ענינו</b>, <b>ענינו</b>, <b>חזרנו אליו</b>. לכל אחד: הטריגר שכתוב לידו, ופעולה "בקשת HTTP" שממלאים מהתיבה למטה (יש כפתור העתקה לכל שדה).</li>
-              <li><b>בדיקה</b>: הכפתור למטה עם המספר שלך → אמור להגיע ווצאפ. ואז שיחה אמיתית ל{v.place} בלי לענות → הלשונית 📞 בצ׳אטים מראה אותה.</li>
+              <li><b>בדיקה</b>: הכפתור למטה עם המספר שלך → אמור להגיע ווצאפ. ואז שיחה אמיתית ל{v.place} בלי לענות → הלשונית בצ׳אטים מראה אותה.</li>
               <li>מתג ראשי <b>ON</b>.</li>
             </ol>
             <p className="text-neutral-500">הטלפון חייב להיות דלוק ומחובר לאינטרנט. אייפון לא מתאים — אפל לא נותנת לאפליקציות לראות שיחות.</p>
@@ -798,7 +799,7 @@ function CallAutomationCard() {
         </div>
         {testResult && (
           <div className="rounded-xl bg-neutral-50 border border-neutral-200 p-3 text-xs space-y-1">
-            <p className="font-semibold text-neutral-700">{caseLabel[testResult.case] ?? testResult.case} · {testResult.sent ? "נשלח ✓" : `לא נשלח (${testResult.reason})`}</p>
+            <p className="font-semibold text-neutral-700">{caseLabel[testResult.case] ?? testResult.case} · {testResult.sent ? "נשלח" : `לא נשלח (${testResult.reason})`}</p>
             {testResult.body && <p className="text-neutral-600 whitespace-pre-line">{testResult.body}</p>}
           </div>
         )}
@@ -815,7 +816,7 @@ function CopyRow({ label, value, masked, extra }: { label: string; value: string
       <div className="flex items-center gap-2">
         <code className="flex-1 min-w-0 truncate bg-white border border-neutral-200 rounded-lg px-2 py-1.5 text-[11px]" dir="ltr">{masked ? "••••••••••••••••" : value}</code>
         <button onClick={() => { navigator.clipboard?.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}
-          className="shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100">{copied ? "✓ הועתק" : "העתק"}</button>
+          className="shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100">{copied ? "הועתק" : "העתק"}</button>
       </div>
     </div>
   );

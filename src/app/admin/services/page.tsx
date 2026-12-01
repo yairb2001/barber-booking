@@ -185,7 +185,7 @@ export default function AdminServicesPage() {
                 {/* Actions */}
                 <div className="flex items-center gap-2 shrink-0">
                   <button onClick={() => openEdit(s)} className="text-xs text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg border border-neutral-200 hover:border-neutral-300 transition">
-                    ✏️ ערוך
+                    ערוך
                   </button>
                   <button onClick={() => del(s.id)} className="text-xs text-red-400 hover:text-red-600 px-2 py-1 rounded-lg border border-neutral-200 hover:border-red-200 transition">
                     מחק
@@ -335,7 +335,7 @@ export default function AdminServicesPage() {
                       return (
                         <button key={t.id} type="button" onClick={() => setForm(p => ({ ...p, staffIds: on ? p.staffIds.filter(i => i !== t.id) : [...p.staffIds, t.id] }))}
                           className={`px-3 py-1 rounded-full text-xs border transition ${on ? "bg-teal-600 text-white border-transparent" : "bg-white border-neutral-200 text-neutral-600"}`}>
-                          {on ? "✓ " : ""}{t.name}
+                          {on ? "" : ""}{t.name}
                         </button>
                       );
                     })}

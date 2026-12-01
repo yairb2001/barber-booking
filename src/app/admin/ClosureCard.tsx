@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { rangeLabel } from "@/lib/closures/message";
 import { useEffect, useState } from "react";
 import { telHref } from "@/lib/messaging/phone";
@@ -12,7 +13,7 @@ type Summary = { id: string; staffName: string; date: string; fromTime: string |
 
 const LABEL: Record<Row["state"], { t: string; c: string }> = {
   sent:             { t: "נשלח",            c: "bg-slate-100 text-slate-600" },
-  rescheduled:      { t: "אישר ✓",          c: "bg-emerald-50 text-emerald-700" },
+  rescheduled:      { t: "אישר",          c: "bg-emerald-50 text-emerald-700" },
   agent:            { t: "בטיפול הסוכן",    c: "bg-amber-50 text-amber-700" },
   silent:           { t: "לא ענה",          c: "bg-red-50 text-red-600" },
   silent_escalated: { t: "לא ענה — אצלך",   c: "bg-red-50 text-red-700 font-semibold" },
@@ -37,7 +38,7 @@ export default function ClosureCard({ closureId, onChanged }: { closureId: strin
       <div className="px-4 py-3 border-b border-neutral-100 flex items-center justify-between">
         <div><h3 className="font-semibold text-neutral-800 text-sm">סגירה · {range}</h3><p className="text-[11px] text-neutral-400">{s.staffName}</p></div>
         <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${s.counts.open ? "bg-teal-50 text-teal-700" : "bg-emerald-50 text-emerald-700"}`}>
-          {s.counts.open ? `${s.counts.total - s.counts.open}/${s.counts.total} טופלו` : "הכל טופל ✓"}
+          {s.counts.open ? `${s.counts.total - s.counts.open}/${s.counts.total} טופלו` : "הכל טופל"}
         </span>
       </div>
       <div className="divide-y divide-neutral-50">
@@ -53,7 +54,7 @@ export default function ClosureCard({ closureId, onChanged }: { closureId: strin
               <a href={telHref(r.customerPhone)} className="text-[11px] border border-neutral-300 text-neutral-700 rounded-lg px-2 py-1">התקשר</a>
             )}
             {r.state !== "rescheduled" && r.state !== "manual" && (
-              <button disabled={busy === r.appointmentId} onClick={() => act("handled", r.appointmentId)} className="text-[11px] text-neutral-400 px-1" title="סמן כטופל">✓</button>
+              <button disabled={busy === r.appointmentId} onClick={() => act("handled", r.appointmentId)} className="text-[11px] text-neutral-400 px-1" title="סמן כטופל"><Check size={18} strokeWidth={1.75} aria-hidden /></button>
             )}
           </div>
         ))}

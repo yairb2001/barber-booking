@@ -1,4 +1,5 @@
 "use client";
+import { CircleCheck, MessageCircle, Pencil, Phone, X, Plus, MessageSquare, Repeat } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 import { insightsSummaryLine, usualLine, type CustomerInsights } from "@/lib/customer-insights";
 
@@ -179,7 +180,7 @@ export default function CustomersPage() {
           onClick={() => setAddOpen(true)}
           className="bg-neutral-900 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-neutral-800 flex items-center gap-2"
         >
-          <span>➕</span>
+          <span><Plus size={18} strokeWidth={1.75} aria-hidden /></span>
           <span>הוסף לקוח</span>
         </button>
       </div>
@@ -189,7 +190,7 @@ export default function CustomersPage() {
         <div className="mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-amber-900">⚠ {dupGroups.length} לקוחות כפולים</p>
+              <p className="text-sm font-semibold text-amber-900">{dupGroups.length} לקוחות כפולים</p>
               <p className="text-xs text-amber-800 mt-0.5">אותו טלפון נשמר פעמיים (פעם ב-05 ופעם ב-972). המיזוג מאחד היסטוריה, הערות והפניות — לא מוחק כלום.</p>
             </div>
             <button onClick={() => setDupOpen(v => !v)} className="text-xs font-semibold text-amber-900 underline shrink-0">{dupOpen ? "סגור" : "טפל"}</button>
@@ -228,7 +229,7 @@ export default function CustomersPage() {
         {filter !== "all" && !loading && customers.length > 0 && (
           <a href={`/admin/messaging?fq=${encodeURIComponent(filterQuery(filter, sort, myStaffId))}&label=${encodeURIComponent(`${FILTER_CHIPS.find(c => c.key === filter)?.label} · ${customers.length} לקוחות`)}`}
             className="mr-auto px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900 text-white hover:bg-neutral-800">
-            📢 שלח הודעה ל-{customers.length}
+            שלח הודעה ל-{customers.length}
           </a>
         )}
       </div>
@@ -243,7 +244,7 @@ export default function CustomersPage() {
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50">
                 <th className="text-right px-3 sm:px-5 py-3 text-neutral-500 font-medium">שם</th>
-                <th className="text-right px-3 sm:px-5 py-3 text-neutral-500 font-medium">טלפון</th>
+                <th className="text-right px-3 sm:px-5 py-3 text-neutral-500 font-medium hidden sm:table-cell">טלפון</th>
                 <th className="text-right px-3 sm:px-5 py-3 text-neutral-500 font-medium whitespace-nowrap">ביקור אחרון</th>
                 <th className="text-right px-5 py-3 text-neutral-500 font-medium hidden sm:table-cell">ביקורים</th>
                 <th className="px-3 sm:px-5 py-3"></th>
@@ -258,24 +259,26 @@ export default function CustomersPage() {
                 >
                   <td className="px-3 sm:px-5 py-4 font-medium text-neutral-900">
                     {c.name}
-                    {c.isBlocked && <span className="mr-2 text-xs text-red-500">🚫 חסום</span>}
-                    {c.messagingOptOut && <span className="mr-2 text-xs text-slate-400">🔕 לא מקבל הודעות</span>}
+                    {c.isBlocked && <span className="mr-2 text-xs text-red-500">חסום</span>}
+                    {c.messagingOptOut && <span className="mr-2 text-xs text-slate-400">לא מקבל הודעות</span>}
+                    {/* On the phone the number sits under the name, so the row fits the screen (Yair, 1.12.2026). */}
+                    <span className="sm:hidden block text-xs font-normal text-neutral-500 mt-0.5 text-right" dir="ltr">{c.phone}</span>
                   </td>
-                  <td className="px-3 sm:px-5 py-4 text-neutral-600 whitespace-nowrap" dir="ltr">{c.phone}</td>
+                  <td className="px-3 sm:px-5 py-4 text-neutral-600 whitespace-nowrap hidden sm:table-cell" dir="ltr">{c.phone}</td>
                   <td className="px-3 sm:px-5 py-4 text-xs whitespace-nowrap">
                     <span className={c.lastVisit ? "text-neutral-600" : "text-neutral-300"}>{daysAgoLabel(c.lastVisit)}</span>
                     {c.nextAppt && <span className="block text-[10px] text-teal-600">תור: {new Date(c.nextAppt.date + "T00:00:00").toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })} {c.nextAppt.startTime}</span>}
-                    {!!c.noShows && <span className="block text-[10px] text-neutral-500">⚠ הבריז {c.noShows}</span>}
+                    {!!c.noShows && <span className="block text-[10px] text-neutral-500">הבריז {c.noShows}</span>}
                   </td>
                   <td className="px-5 py-4 text-neutral-500 text-xs hidden sm:table-cell">{c.visits ?? "—"}</td>
                   <td className="px-3 sm:px-5 py-4" onClick={e => e.stopPropagation()}>
                     <div className="flex gap-2 sm:gap-3 items-center">
-                      <a href={telHref(c.phone)} className="text-base text-neutral-500 hover:text-neutral-800">📞</a>
+                      <a href={telHref(c.phone)} className="text-base text-neutral-500 hover:text-neutral-800"><Phone size={18} strokeWidth={1.75} aria-hidden /></a>
                       <button
                         onClick={() => setMessageTarget({ id: c.id, name: c.name })}
                         title="שלח הודעה דרך המערכת"
-                        className="text-base text-teal-600 hover:text-teal-800">✉️</button>
-                      <a href={`https://wa.me/${c.phone.replace(/\D/g,"").replace(/^0/,"972")}`} target="_blank" rel="noreferrer" className="text-base text-emerald-500 hover:text-emerald-700">💬</a>
+                        className="text-base text-teal-600 hover:text-teal-800"><MessageSquare size={18} strokeWidth={1.75} aria-hidden /></button>
+                      <a href={`https://wa.me/${c.phone.replace(/\D/g,"").replace(/^0/,"972")}`} target="_blank" rel="noreferrer" className="text-emerald-600 hover:text-emerald-700" aria-label="וואטסאפ"><MessageCircle size={18} aria-hidden /></a>
                     </div>
                   </td>
                 </tr>
@@ -349,13 +352,13 @@ function SendMessageModal({ customerId, customerName, onClose }: {
       <div className="bg-white rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-1">
           <h3 className="text-lg font-bold">שליחת הודעה</h3>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700">✕</button>
+          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700"><X size={18} aria-hidden /></button>
         </div>
         <p className="text-xs text-neutral-500 mb-4">אל {customerName} • דרך WhatsApp של העסק</p>
 
         {sent ? (
           <div className="text-center py-6">
-            <div className="text-4xl mb-3">✅</div>
+            <div className="text-4xl mb-3"><CircleCheck size={18} strokeWidth={1.75} aria-hidden /></div>
             <p className="text-sm text-neutral-700 mb-5">ההודעה נשלחה</p>
             <button onClick={onClose}
               className="w-full bg-neutral-900 text-white rounded-xl py-2.5 text-sm font-medium hover:bg-neutral-800">
@@ -418,7 +421,7 @@ function AddCustomerModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
       <div className="bg-white rounded-2xl p-6 w-full max-w-md">
         <div className="flex items-center justify-between mb-5">
           <h3 className="text-lg font-bold">הוספת לקוח חדש</h3>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700">✕</button>
+          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700"><X size={18} aria-hidden /></button>
         </div>
 
         <div className="space-y-3">
@@ -574,7 +577,7 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
       alert(j.error || "שגיאה בהמרה");
       return;
     }
-    alert(`✅ ${detail.name} ${v.staffFem ? "הפכה" : "הפך"} ל${v.staff}! סיסמה זמנית: 12345678`);
+    alert(`${detail.name} ${v.staffFem ? "הפכה" : "הפך"} ל${v.staff}! סיסמה זמנית: 12345678`);
     onClose();
   };
 
@@ -604,18 +607,18 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
             ) : (
               <div className="flex items-center gap-2">
                 <h3 className="text-xl font-bold">{detail.name}</h3>
-                <button onClick={() => setEditingName(true)} className="text-xs text-neutral-400 hover:text-neutral-700">✏️</button>
+                <button onClick={() => setEditingName(true)} className="text-xs text-neutral-400 hover:text-neutral-700"><Pencil size={18} strokeWidth={1.75} aria-hidden /></button>
               </div>
             )}
             <div className="text-sm text-neutral-500 mt-1" dir="ltr">{detail.phone}</div>
             <div className="text-xs text-neutral-400 mt-1">
               {detail.totalVisits} ביקורים •
               נרשם {new Date(detail.createdAt).toLocaleDateString("he-IL")}
-              {detail.isBlocked && <span className="mr-2 text-red-500">🚫 חסום</span>}
-              {detail.messagingOptOut && <span className="mr-2 text-slate-400">🔕 לא מקבל הודעות</span>}
+              {detail.isBlocked && <span className="mr-2 text-red-500">חסום</span>}
+              {detail.messagingOptOut && <span className="mr-2 text-slate-400">לא מקבל הודעות</span>}
             </div>
           </div>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700 text-xl ml-2">✕</button>
+          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700 text-xl ml-2"><X size={18} aria-hidden /></button>
         </div>
 
         {/* "הרגיל שלו" — computed from history, nothing to type */}
@@ -637,19 +640,19 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
         <div className="p-5 grid grid-cols-2 gap-2 border-b border-neutral-100">
           <a href={telHref(detail.phone)}
             className="flex items-center justify-center gap-2 bg-neutral-50 hover:bg-neutral-100 rounded-xl py-3 text-sm">
-            <span>📞</span> חיוג מהיר
+            <span><Phone size={18} strokeWidth={1.75} aria-hidden /></span> חיוג מהיר
           </a>
           <button onClick={() => setRecurringOpen(true)}
             className="flex items-center justify-center gap-2 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl py-3 text-sm">
-            <span>🔁</span> תור קבוע
+            <span><Repeat size={18} strokeWidth={1.75} aria-hidden /></span> תור קבוע
           </button>
           <button onClick={() => router.push(`/admin/chats?phone=${encodeURIComponent(detail.phone)}${detail.name ? `&name=${encodeURIComponent(detail.name)}` : ""}`)}
             className="flex items-center justify-center gap-2 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-xl py-3 text-sm">
-            <span>✉️</span> פתח שיחה במערכת
+            <span><MessageSquare size={18} strokeWidth={1.75} aria-hidden /></span> פתח שיחה במערכת
           </button>
           <a href={`https://wa.me/${detail.phone.replace(/\D/g,"").replace(/^0/,"972")}`} target="_blank" rel="noreferrer"
             className="flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl py-3 text-sm">
-            <span>💬</span> פתח ב-WhatsApp
+            <span><MessageCircle size={18} strokeWidth={1.75} aria-hidden /></span> פתח ב-WhatsApp
           </a>
         </div>
 
@@ -734,14 +737,14 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
         {/* Referral rewards */}
         {detail.rewards && (detail.rewards.totalReferrals > 0 || detail.rewards.confirmedReferrals > 0) && (
           <div className="p-5 border-b border-neutral-100">
-            <h4 className="text-sm font-semibold mb-3">🎁 תוכנית חבר מביא חבר</h4>
+            <h4 className="text-sm font-semibold mb-3">תוכנית חבר מביא חבר</h4>
 
             {/* Progress bar */}
             <div className="space-y-2 mb-3">
               {/* Milestone 1: 2 referrals = product */}
               <div>
                 <div className="flex justify-between text-xs text-neutral-500 mb-1">
-                  <span>🎁 מוצר במתנה</span>
+                  <span>מוצר במתנה</span>
                   <span>{Math.min(detail.rewards.confirmedReferrals, 2)}/2 חברים</span>
                 </div>
                 <div className="h-2 bg-neutral-100 rounded-full overflow-hidden">
@@ -751,14 +754,14 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
                   />
                 </div>
                 {detail.rewards.productGiftEarned && (
-                  <p className="text-xs text-emerald-600 mt-1 font-medium">✅ הושג! הלקוח זכאי למוצר במתנה</p>
+                  <p className="text-xs text-emerald-600 mt-1 font-medium">הושג! הלקוח זכאי למוצר במתנה</p>
                 )}
               </div>
 
               {/* Milestone 2: 3 referrals = free haircut */}
               <div>
                 <div className="flex justify-between text-xs text-neutral-500 mb-1">
-                  <span>✂️ {v.treatment} חינם</span>
+                  <span>{v.treatment} חינם</span>
                   <span>{Math.min(detail.rewards.confirmedReferrals, 3)}/3 חברים</span>
                 </div>
                 <div className="h-2 bg-neutral-100 rounded-full overflow-hidden">
@@ -768,7 +771,7 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
                   />
                 </div>
                 {detail.rewards.freeHaircutEarned && (
-                  <p className="text-xs text-emerald-600 mt-1 font-medium">✅ הושג! הלקוח זכאי ל{v.treatment} חינם</p>
+                  <p className="text-xs text-emerald-600 mt-1 font-medium">הושג! הלקוח זכאי ל{v.treatment} חינם</p>
                 )}
               </div>
             </div>
@@ -803,7 +806,7 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
         <div className="px-5 pb-3">
           <button onClick={convertToStaff} disabled={busy}
             className="w-full bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 rounded-xl py-2.5 text-sm font-medium">
-            🔄 הפוך לקוח ל{v.staff} / {v.staffFem ? "מנהלת" : "מנהל"}
+            הפוך לקוח ל{v.staff} / {v.staffFem ? "מנהלת" : "מנהל"}
           </button>
         </div>
 
@@ -812,7 +815,7 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
           <div className="px-5 pb-3">
             <button onClick={() => setStaffBlockOpen(v => !v)}
               className="w-full flex items-center justify-between text-sm text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-xl py-2.5 px-3">
-              <span>🚫 חסימה אצל {v.staff} {v.staffFem ? "מסוימת" : "מסוים"}{(detail.blockedStaffIds?.length ?? 0) > 0 ? ` (${detail.blockedStaffIds.length})` : ""}</span>
+              <span>חסימה אצל {v.staff} {v.staffFem ? "מסוימת" : "מסוים"}{(detail.blockedStaffIds?.length ?? 0) > 0 ? ` (${detail.blockedStaffIds.length})` : ""}</span>
               <span className="text-xs">{staffBlockOpen ? "▲" : "▼"}</span>
             </button>
             {staffBlockOpen && (
@@ -838,11 +841,11 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
         <div className="p-5 space-y-2">
           <button onClick={toggleKnownBefore} disabled={busy}
             className={`w-full rounded-xl py-2.5 text-sm font-medium ${detail.knownBefore ? "bg-amber-50 text-amber-800 hover:bg-amber-100" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}>
-            {detail.knownBefore ? "★ מסומן: לקוח מלפני המערכת" : "לקוח מלפני המערכת (לא חדש)"}
+            {detail.knownBefore ? "מסומן: לקוח מלפני המערכת" : "לקוח מלפני המערכת (לא חדש)"}
           </button>
           {detail.knownBefore && (
             <p className="text-[11px] text-slate-400 text-center px-2">
-              לא נספר כלקוח חדש: בלי ★ ביומן, לא בסטטיסטיקת החדשים, בלי הודעת "ביקור ראשון". לחיצה נוספת מבטלת.
+              לא נספר כלקוח חדש: בלי ביומן, לא בסטטיסטיקת החדשים, בלי הודעת "ביקור ראשון". לחיצה נוספת מבטלת.
             </p>
           )}
           <button onClick={toggleOptOut} disabled={busy}
@@ -851,7 +854,7 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
                 ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                 : "bg-slate-50 text-slate-700 hover:bg-slate-100"
             }`}>
-            {detail.messagingOptOut ? "🔔 החזר להודעות" : "🔕 הסר מהודעות"}
+            {detail.messagingOptOut ? "החזר להודעות" : "הסר מהודעות"}
           </button>
           {detail.messagingOptOut && (
             <p className="text-[11px] text-slate-400 text-center px-2">
@@ -866,11 +869,11 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
                 ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                 : "bg-slate-50 text-slate-700 hover:bg-slate-100"
             }`}>
-            {detail.isBlocked ? "🔓 בטל חסימה" : "🚫 חסום משתמש"}
+            {detail.isBlocked ? "בטל חסימה" : "חסום משתמש"}
           </button>
           <button onClick={remove} disabled={busy}
             className="flex-1 bg-red-50 text-red-700 hover:bg-red-100 rounded-xl py-2.5 text-sm font-medium">
-            🗑 מחק משתמש
+            מחק משתמש
           </button>
           </div>
         </div>
@@ -970,7 +973,7 @@ function RecurringModal({ customerId, customerName, onClose, onSaved }: {
     return (
       <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[60] p-4">
         <div className="bg-white rounded-2xl p-6 w-full max-w-md text-center">
-          <div className="text-4xl mb-3">✅</div>
+          <div className="text-4xl mb-3"><CircleCheck size={18} strokeWidth={1.75} aria-hidden /></div>
           <h3 className="text-lg font-bold mb-2">תור קבוע נוצר!</h3>
           <p className="text-sm text-neutral-600 mb-1">
             נוצרו <b>{result.created}</b> תורים עבור {customerName}
@@ -997,7 +1000,7 @@ function RecurringModal({ customerId, customerName, onClose, onSaved }: {
             <h3 className="font-bold text-lg">תור קבוע</h3>
             <p className="text-xs text-neutral-500 mt-0.5">עבור {customerName}</p>
           </div>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700">✕</button>
+          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700"><X size={18} aria-hidden /></button>
         </div>
 
         <div className="p-5 space-y-4">

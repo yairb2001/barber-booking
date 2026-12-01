@@ -1,4 +1,5 @@
 "use client";
+import { X } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 import { staffFemOf } from "@/lib/vocab";
 
@@ -352,7 +353,7 @@ export default function StaffSettingsPage() {
             onClick={saveTagline}
             disabled={saving || tagline.trim() === (staff.tagline ?? "")}
             className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-medium disabled:opacity-40 hover:bg-teal-700 transition">
-            {taglineSaved ? "נשמר ✓" : "שמור"}
+            {taglineSaved ? "נשמר" : "שמור"}
           </button>
         </div>
       </div>
@@ -360,11 +361,11 @@ export default function StaffSettingsPage() {
       {/* Tabs */}
       <div className="flex gap-1 mb-6 bg-neutral-100 rounded-xl p-1 flex-wrap">
         {([
-          ["services",     "🛠️ שירותים"],
-          ["schedule",     "📅 שעות עבודה"],
-          ["booking",      "⚙️ הגדרות יומן"],
-          ["permissions",  "🔐 הרשאות"],
-          ["password",     "🔒 סיסמא"],
+          ["services",     "שירותים"],
+          ["schedule",     "שעות עבודה"],
+          ["booking",      "הגדרות יומן"],
+          ["permissions",  "הרשאות"],
+          ["password",     "סיסמא"],
         ] as const).map(([t, label]) => (
           <button key={t} onClick={() => setActiveTab(t as typeof activeTab)}
             className={`flex-1 py-2 rounded-lg text-sm font-medium transition ${activeTab === t ? "bg-white shadow-sm text-neutral-900" : "text-neutral-500 hover:text-neutral-700"}`}>
@@ -400,7 +401,7 @@ export default function StaffSettingsPage() {
                     {(svc.customPrice != null || svc.customDuration != null || svc.customName || svc.customDescription || svc.customNote) && <span className="text-teal-600"> (מותאם)</span>}
                   </div>
                   {svc.customDescription && <div className="text-xs text-neutral-400 mt-0.5 truncate">{svc.customDescription}</div>}
-                  {svc.customNote && <div className="text-xs text-neutral-400 mt-0.5 truncate">📝 {svc.customNote}</div>}
+                  {svc.customNote && <div className="text-xs text-neutral-400 mt-0.5 truncate">{svc.customNote}</div>}
                 </div>
                 {svc.enabled && (
                   <button onClick={() => {
@@ -413,7 +414,7 @@ export default function StaffSettingsPage() {
                     setCustomNote(svc.customNote ?? "");
                   }}
                     className="text-xs text-neutral-500 hover:text-teal-700 px-2 py-1 rounded-lg border border-neutral-200 hover:border-teal-300 transition">
-                    ✏️ התאם
+                    התאם
                   </button>
                 )}
               </div>
@@ -556,7 +557,7 @@ export default function StaffSettingsPage() {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button onClick={() => setOwnForm({ id: svc.id, name: svc.name, description: svc.description ?? "", price: String(svc.price), durationMinutes: String(svc.durationMinutes) })}
                           className="text-xs text-neutral-500 hover:text-teal-700 px-2 py-1 rounded-lg border border-neutral-200 hover:border-teal-300 transition">
-                          ✏️ ערוך
+                          ערוך
                         </button>
                         <button onClick={() => deleteOwnService(svc.id)}
                           className="text-xs text-red-400 hover:text-red-600 px-2 py-1 rounded-lg border border-neutral-200 hover:border-red-200 transition">
@@ -640,7 +641,7 @@ export default function StaffSettingsPage() {
                               s[i] = { ...s[i], breaks: s[i].breaks.filter((_, j) => j !== bi) };
                               setSchedule(s);
                             }}
-                              className="text-red-400 hover:text-red-600 text-sm px-1">✕</button>
+                              className="text-red-400 hover:text-red-600 text-sm px-1"><X size={18} aria-hidden /></button>
                           </div>
                         ))}
                       </div>
@@ -660,7 +661,7 @@ export default function StaffSettingsPage() {
           </div>
           <button onClick={saveSchedule} disabled={saving}
             className={`w-full py-2.5 rounded-xl text-sm font-semibold transition ${scheduleSaved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-            {saving ? "שומר..." : scheduleSaved ? "✓ נשמר" : "שמור לוח שנה"}
+            {saving ? "שומר..." : scheduleSaved ? "נשמר" : "שמור לוח שנה"}
           </button>
         </div>
       )}
@@ -706,7 +707,7 @@ export default function StaffSettingsPage() {
           </div>
           <button onClick={saveBookingSettings} disabled={saving}
             className={`w-full py-2.5 rounded-xl text-sm font-semibold transition ${bookingSaved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-            {saving ? "שומר..." : bookingSaved ? "✓ נשמר" : "שמור הגדרות"}
+            {saving ? "שומר..." : bookingSaved ? "נשמר" : "שמור הגדרות"}
           </button>
         </div>
       )}
@@ -721,7 +722,7 @@ export default function StaffSettingsPage() {
           {/* 👑 Full access (owner, 16.10.2026): this login becomes an owner login. */}
           <div className={`flex items-start gap-4 p-4 rounded-xl border ${fullAccess ? "bg-amber-50 border-amber-300" : "bg-slate-50 border-slate-200"}`}>
             <div className="flex-1">
-              <p className="text-sm font-semibold text-slate-900">👑 גישה מלאה כמו בעלים</p>
+              <p className="text-sm font-semibold text-slate-900">גישה מלאה כמו בעלים</p>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                 כשמופעל — {staff.name} {fem ? "נכנסת" : "נכנס"} עם הטלפון והסיסמה {fem ? "שלה" : "שלו"} ורואה ועושה הכל כמוך: הגדרות העסק, סוכן ה-AI, היומנים, השיחות וההכנסות של כל הצוות, וגם {fem ? "יכולה" : "יכול"} לשנות הרשאות של אחרים.
               </p>
@@ -741,7 +742,7 @@ export default function StaffSettingsPage() {
           {/* canViewAllCalendars toggle */}
           <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
             <div className="flex-1">
-              <p className="text-sm font-semibold text-slate-900">📅 צפייה ביומנים של כל {v.staffPluralDef}</p>
+              <p className="text-sm font-semibold text-slate-900">צפייה ביומנים של כל {v.staffPluralDef}</p>
               <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                 כשמופעל — {staff.name} {fem ? "יכולה" : "יכול"} לראות את כל העמודות ביומן, לא רק את {fem ? "שלה" : "שלו"}.
                 מתאים ל{v.staff} {fem ? "בכירה או מנהלת שצריכה" : "בכיר או מנהל שצריך"} לתאם בין כולם.
@@ -758,7 +759,7 @@ export default function StaffSettingsPage() {
 
           {/* WhatsApp chats — three levels (owner, 16.10.2026) */}
           <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-            <p className="text-sm font-semibold text-slate-900">💬 שיחות וואטסאפ</p>
+            <p className="text-sm font-semibold text-slate-900">שיחות וואטסאפ</p>
             <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">אילו שיחות {staff.name} רואה בתיבת השיחות.</p>
             <div className="mt-3 grid grid-cols-3 gap-1.5">
               {([["own", fem ? "רק הלקוחות שלה" : "רק הלקוחות שלו"], ["all", "הכל"], ["none", "לא רואה"]] as const).map(([k, label]) => (
@@ -775,7 +776,7 @@ export default function StaffSettingsPage() {
 
           <button onClick={savePermissions} disabled={saving}
             className={`w-full py-2.5 rounded-xl text-sm font-semibold transition ${permSaved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-            {saving ? "שומר..." : permSaved ? "✓ נשמר" : "שמור הרשאות"}
+            {saving ? "שומר..." : permSaved ? "נשמר" : "שמור הרשאות"}
           </button>
         </div>
       )}
@@ -799,7 +800,7 @@ export default function StaffSettingsPage() {
           {passError && <p className="text-xs text-red-500">{passError}</p>}
           <button onClick={savePassword} disabled={saving || !newPass || !confirmPass}
             className={`w-full py-2.5 rounded-xl text-sm font-semibold transition ${passSaved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-            {saving ? "שומר..." : passSaved ? "✓ סיסמה עודכנה" : "שמור סיסמה"}
+            {saving ? "שומר..." : passSaved ? "סיסמה עודכנה" : "שמור סיסמה"}
           </button>
         </div>
       )}

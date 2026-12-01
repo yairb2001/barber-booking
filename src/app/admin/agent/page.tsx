@@ -1,4 +1,5 @@
 "use client";
+import { MessageCircle } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 
 import { useEffect, useState } from "react";
@@ -210,7 +211,7 @@ export default function AdminAgentPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900">🤖 סוכן WhatsApp</h1>
+          <h1 className="text-2xl font-bold text-neutral-900">סוכן WhatsApp</h1>
           <p className="text-neutral-500 text-sm mt-0.5">עונה ללקוחות, קובע תורים, עוזר — אוטומטית</p>
         </div>
         <div className="flex items-center gap-3">
@@ -240,7 +241,7 @@ export default function AdminAgentPage() {
               tab === t ? "bg-white shadow text-neutral-900" : "text-neutral-500 hover:text-neutral-700"
             }`}
           >
-            {t === "config" ? "⚙️ הגדרות" : "💬 שיחות"}
+            {t === "config" ? "הגדרות" : "שיחות"}
           </button>
         ))}
       </div>
@@ -488,7 +489,7 @@ export default function AdminAgentPage() {
                   <textarea
                     value={config.lateArrivalNoShowMessage ?? ""}
                     onChange={e => setConfig(c => c ? { ...c, lateArrivalNoShowMessage: e.target.value } : c)}
-                    placeholder={v.staffFem ? "לצערי {{staff}} לא אישרה את האיחור, אז מבחינתנו זה נחשב הברזה — ואנחנו בדרך כלל מחייבים תשלום מלא במקרה כזה. מומלץ להגיע בזמן בפעם הבאה 🙏" : "לצערי {{staff}} לא אישר את האיחור, אז מבחינתנו זה נחשב הברזה — ואנחנו בדרך כלל מחייבים תשלום מלא במקרה כזה. מומלץ להגיע בזמן בפעם הבאה 🙏"}
+                    placeholder={v.staffFem ? "לצערי {{staff}} לא אישרה את האיחור, אז מבחינתנו זה נחשב הברזה — ואנחנו בדרך כלל מחייבים תשלום מלא במקרה כזה. מומלץ להגיע בזמן בפעם הבאה" : "לצערי {{staff}} לא אישר את האיחור, אז מבחינתנו זה נחשב הברזה — ואנחנו בדרך כלל מחייבים תשלום מלא במקרה כזה. מומלץ להגיע בזמן בפעם הבאה"}
                     rows={3}
                     className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
                   />
@@ -532,13 +533,13 @@ export default function AdminAgentPage() {
                 disabled={loadingDefault}
                 className="shrink-0 text-xs px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 bg-slate-50 hover:bg-slate-100 transition disabled:opacity-50"
               >
-                {loadingDefault ? "טוען..." : "📋 טען ברירת מחדל"}
+                {loadingDefault ? "טוען..." : "טען ברירת מחדל"}
               </button>
             </div>
 
             {/* Hint */}
             <div className="bg-teal-50 border border-teal-100 rounded-xl px-3 py-2 text-xs text-teal-700 space-y-1">
-              <p className="font-medium">💡 טיפים לעריכה:</p>
+              <p className="font-medium">טיפים לעריכה:</p>
               <ul className="list-disc list-inside space-y-0.5 text-teal-600">
                 <li>לחץ "טען ברירת מחדל" לקבל את הפרומפט הנוכחי לעריכה</li>
                 <li>אפשר לשנות את הטון, להוסיף כללים, לקבוע מה הסוכן עושה ולא עושה</li>
@@ -569,7 +570,7 @@ export default function AdminAgentPage() {
           {/* Sandbox test — see the agent answer 3 typical situations in seconds */}
           <div className="bg-white rounded-2xl border border-neutral-200 p-5 space-y-3">
             <div>
-              <h2 className="font-semibold text-neutral-800">🧪 בדיקה מהירה</h2>
+              <h2 className="font-semibold text-neutral-800">בדיקה מהירה</h2>
               <p className="text-xs text-neutral-400 mt-0.5">מריץ את הסוכן האמיתי עם התשובות שעל המסך, גם לפני ששמרת. שום הודעה לא נשלחת ושום תור לא נקבע.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -588,7 +589,7 @@ export default function AdminAgentPage() {
                   <div key={i} className={`text-sm rounded-lg px-3 py-2 max-w-[92%] ${m.role === "user" ? "bg-white border border-neutral-200 mr-auto" : "bg-teal-600 text-white ml-auto"}`}>{m.text}</div>
                 ))}
                 {testResult.toolLog.length > 0 && (
-                  <p className="text-[11px] text-neutral-500 pt-1" dir="ltr">🛠 {testResult.toolLog.join(" · ")}</p>
+                  <p className="text-[11px] text-neutral-500 pt-1" dir="ltr">{testResult.toolLog.join(" · ")}</p>
                 )}
               </div>
             )}
@@ -659,7 +660,7 @@ export default function AdminAgentPage() {
               disabled={saving}
               className="bg-teal-600 text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-teal-700 disabled:opacity-50 transition min-w-24"
             >
-              {saving ? "שומר..." : saved ? "✓ נשמר!" : "שמור שינויים"}
+              {saving ? "שומר..." : saved ? "נשמר!" : "שמור שינויים"}
             </button>
           </div>
         </div>
@@ -676,14 +677,14 @@ export default function AdminAgentPage() {
                 onClick={loadConversations}
                 className="text-xs px-3 py-1.5 rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-50 transition"
               >
-                🔄 רענן
+                רענן
               </button>
               <button
                 onClick={clearAllConversations}
                 disabled={clearingConvs || convs.length === 0}
                 className="text-xs px-3 py-1.5 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 transition disabled:opacity-40"
               >
-                {clearingConvs ? "מוחק..." : "🗑️ מחק הכל"}
+                {clearingConvs ? "מוחק..." : "מחק הכל"}
               </button>
             </div>
           </div>
@@ -696,7 +697,7 @@ export default function AdminAgentPage() {
                   <div className="p-4 text-center text-neutral-400 text-sm">טוען...</div>
                 ) : convs.length === 0 ? (
                   <div className="p-6 text-center text-neutral-400 text-sm">
-                    <p className="text-2xl mb-2">💬</p>
+                    <p className="text-2xl mb-2"><MessageCircle size={18} strokeWidth={1.75} aria-hidden /></p>
                     <p>אין שיחות עדיין</p>
                   </div>
                 ) : (
@@ -732,7 +733,7 @@ export default function AdminAgentPage() {
             <div className="flex-1 bg-white border border-neutral-200 rounded-2xl overflow-hidden flex flex-col">
               {!selectedConv ? (
                 <div className="flex-1 flex items-center justify-center text-neutral-300 flex-col gap-2">
-                  <span className="text-4xl">💬</span>
+                  <span className="text-4xl"><MessageCircle size={18} strokeWidth={1.75} aria-hidden /></span>
                   <p className="text-sm">בחר שיחה מהרשימה</p>
                 </div>
               ) : (
@@ -751,7 +752,7 @@ export default function AdminAgentPage() {
                           onClick={() => resolveConversation(selectedConv.id)}
                           className="text-xs px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition"
                         >
-                          ✓ סגור שיחה
+                          סגור שיחה
                         </button>
                       )}
                       {selectedConv.status === "resolved" && (

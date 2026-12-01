@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, X, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -127,7 +128,7 @@ export function BusinessNumberNote() {
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900">
       <p className="font-bold">מחברים את הוואטסאפ של המספרה, לא את הוואטסאפ הפרטי שלך.</p>
-      <p className="mt-0.5">הסוכן עונה לכל מי שכותב למספר שמחברים. אלא אם אתה רוצה שהסוכן יענה לאמא שלך ולחברים שלך ויקבע להם תור 😄</p>
+      <p className="mt-0.5">הסוכן עונה לכל מי שכותב למספר שמחברים. אלא אם אתה רוצה שהסוכן יענה לאמא שלך ולחברים שלך ויקבע להם תור</p>
     </div>
   );
 }
@@ -180,7 +181,7 @@ export function ConnectBox({ onLinked }: { onLinked?: () => void }) {
   if (done) {
     return (
       <div className="py-10 text-center space-y-2">
-        <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 inline-flex items-center justify-center text-3xl">✓</div>
+        <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 inline-flex items-center justify-center text-3xl"><Check size={18} strokeWidth={1.75} aria-hidden /></div>
         <p className="text-lg font-bold text-slate-900">מחובר!</p>
         <p className="text-sm text-slate-500">הסוכן, התזכורות והאישורים יוצאים מעכשיו מהמספר של העסק.</p>
       </div>
@@ -258,7 +259,7 @@ export function ConnectModal({ title = "חיבור הטלפון", onClose, child
       <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto" dir="rtl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <p className="text-base font-bold text-slate-900">{title}</p>
-          <button type="button" onClick={onClose} aria-label="סגור" className="w-9 h-9 rounded-full hover:bg-slate-100 inline-flex items-center justify-center text-slate-500">✕</button>
+          <button type="button" onClick={onClose} aria-label="סגור" className="w-9 h-9 rounded-full hover:bg-slate-100 inline-flex items-center justify-center text-slate-500"><X size={18} aria-hidden /></button>
         </div>
         {children}
       </div>
@@ -336,7 +337,7 @@ export function WhatsAppConnectCard({ provisioned, onChanged }: { provisioned: b
   return (
     <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-3">
       <div className="flex items-start gap-2.5">
-        <span className="text-2xl leading-none">📲</span>
+        <span className="text-2xl leading-none"><Smartphone size={18} strokeWidth={1.75} aria-hidden /></span>
         <div className="flex-1 min-w-0">
           <h2 className="font-semibold text-neutral-800">הוואטסאפ של העסק</h2>
           <div className="flex items-center gap-2 mt-1">

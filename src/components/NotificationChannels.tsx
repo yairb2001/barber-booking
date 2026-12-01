@@ -31,7 +31,7 @@ export default function NotificationChannels() {
           <div key={k.kind} className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-sm font-medium text-neutral-800">{k.label}</p>
-              {saved === k.kind && <span className="text-[11px] text-green-700 font-semibold">✓ נשמר</span>}
+              {saved === k.kind && <span className="text-[11px] text-green-700 font-semibold">נשמר</span>}
             </div>
             <p className="text-[11px] text-neutral-400">{k.hint}</p>
             <div className="flex gap-1.5">

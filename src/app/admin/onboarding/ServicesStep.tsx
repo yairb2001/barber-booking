@@ -8,6 +8,7 @@
  * editable. Cosmetics with two people or more: do they share rooms? Then the
  * system books a room for each treatment.
  */
+import { Check, X } from "lucide-react";
 import { C, input, num, chip, Help, Bubble } from "./ui";
 import { whoOf, waitOf, type Member, type Svc } from "./model";
 
@@ -42,7 +43,7 @@ export default function ServicesStep({ services, setServices, members, rooms, se
               <div className="rounded-2xl border border-slate-200 p-2">
                 <div className="flex items-center gap-2">
                   <input value={s.name} onChange={e => edit(i, { name: e.target.value })} className={input} placeholder="שם השירות" disabled={!!s.id} aria-label="שם השירות" />
-                  {!s.id ? <button type="button" onClick={() => setServices(a => a.filter((_, j) => j !== i))} className="shrink-0 w-8 text-slate-400" aria-label="מחק שירות">✕</button> : <span className="shrink-0 w-8 text-center text-emerald-500 text-sm">✓</span>}
+                  {!s.id ? <button type="button" onClick={() => setServices(a => a.filter((_, j) => j !== i))} className="shrink-0 w-8 text-slate-400" aria-label="מחק שירות"><X size={18} aria-hidden /></button> : <span className="shrink-0 w-8 text-center text-emerald-500 text-sm"><Check size={18} strokeWidth={1.75} aria-hidden /></span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[13px] text-slate-500">
                   <input value={s.price} onChange={e => edit(i, { price: e.target.value })} className={num} type="number" inputMode="numeric" dir="ltr" disabled={!!s.id} aria-label="מחיר" />
@@ -52,7 +53,7 @@ export default function ServicesStep({ services, setServices, members, rooms, se
                   {wait > 0 && <span className="text-[12px]">· כולל {wait} דק׳ המתנה</span>}
                   <span className="ms-auto flex gap-1">
                     <button type="button" disabled={!!s.id} onClick={() => edit(i, { priceFrom: !s.priceFrom })} className="text-[11px] font-semibold px-2 py-0.5 rounded-full border disabled:cursor-default" style={s.priceFrom ? { background: C.mist, color: C.petrol, borderColor: "transparent" } : { color: "#94A3B8", borderColor: "#E2E8F0" }} aria-pressed={!!s.priceFrom}>החל מ</button>
-                    {!!s.bufferAfterMin && <button type="button" disabled={!!s.id} onClick={() => edit(i, { bufferAfterMin: 0 })} className="text-[11px] font-semibold px-2 py-0.5 rounded-full disabled:cursor-default" style={{ background: C.mist, color: C.petrol }} aria-label="בלי זמן ניקוי">ניקוי {s.bufferAfterMin} דק׳{!s.id && " ✕"}</button>}
+                    {!!s.bufferAfterMin && <button type="button" disabled={!!s.id} onClick={() => edit(i, { bufferAfterMin: 0 })} className="text-[11px] font-semibold px-2 py-0.5 rounded-full disabled:cursor-default" style={{ background: C.mist, color: C.petrol }} aria-label="בלי זמן ניקוי">ניקוי {s.bufferAfterMin} דק׳{!s.id && ""}</button>}
                   </span>
                 </div>
                 {askWho && (

@@ -1,4 +1,5 @@
 "use client";
+import { X } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 
 import Link from "next/link";
@@ -103,7 +104,7 @@ function StaffScheduleEditor({ staff, onSaved }: { staff: StaffMember; onSaved?:
         </div>
         <button onClick={save} disabled={saving}
           className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${saved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-          {saving ? "שומר..." : saved ? "✓ נשמר" : "שמור"}
+          {saving ? "שומר..." : saved ? "נשמר" : "שמור"}
         </button>
       </div>
 
@@ -138,7 +139,7 @@ function StaffScheduleEditor({ staff, onSaved }: { staff: StaffMember; onSaved?:
                         <span className="text-orange-400 text-xs">—</span>
                         <input type="time" dir="ltr" value={br.end} onChange={e => updateBreak(dow, bi, { end: e.target.value })}
                           className="border border-orange-200 rounded px-1.5 py-0.5 text-xs w-20 focus:outline-none focus:ring-1 focus:ring-orange-300 bg-white" />
-                        <button onClick={() => removeBreak(dow, bi)} className="text-red-400 hover:text-red-600 text-xs px-0.5">✕</button>
+                        <button onClick={() => removeBreak(dow, bi)} className="text-red-400 hover:text-red-600 text-xs px-0.5"><X size={18} aria-hidden /></button>
                       </div>
                     ))}
                     <button onClick={() => addBreak(dow)}
@@ -158,12 +159,12 @@ function StaffScheduleEditor({ staff, onSaved }: { staff: StaffMember; onSaved?:
       <div className="border-t border-neutral-100 px-5 py-4 bg-neutral-50/40">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <p className="text-xs font-semibold text-neutral-700">📅 הגדרות יומן אישיות</p>
+            <p className="text-xs font-semibold text-neutral-700">הגדרות יומן אישיות</p>
             <p className="text-[11px] text-neutral-400 mt-0.5">ריק = ברירת מחדל של העסק</p>
           </div>
           <button onClick={saveBookingSettings} disabled={bookingSaving}
             className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${bookingSaved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-            {bookingSaving ? "שומר..." : bookingSaved ? "✓ נשמר" : "שמור"}
+            {bookingSaving ? "שומר..." : bookingSaved ? "נשמר" : "שמור"}
           </button>
         </div>
         <div className="flex gap-4 flex-wrap">
@@ -207,7 +208,7 @@ export default function WorkingHoursPage() {
     <div className="p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🗓️ שעות עבודה</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">שעות עבודה</h1>
         <p className="text-neutral-500 text-sm mt-1">הגדר שעות עבודה קבועות לכל {v.staff}. לשינויים חד-פעמיים — לחץ על כותרת היום ביומן.</p>
       </div>
 

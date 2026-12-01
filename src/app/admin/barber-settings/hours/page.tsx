@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import VacationRange from "@/components/VacationRange";
@@ -126,7 +127,7 @@ export default function BarberHoursPage() {
     <div className="p-6 sm:p-8 overflow-auto h-full">
       <Link href="/admin/barber-settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות שלי</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">📅 שעות ויומן</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">שעות ויומן</h1>
         <p className="text-neutral-500 text-sm mt-1">שעות העבודה שלך, הפסקות וזמני הזמנה</p>
       </div>
 
@@ -136,7 +137,7 @@ export default function BarberHoursPage() {
           {/* ── Working hours ── */}
           <div>
             <h2 className="text-sm font-semibold text-neutral-700 mb-3">שעות עבודה קבועות</h2>
-            {schedSaved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-3">✓ שעות נשמרו</div>}
+            {schedSaved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-3">שעות נשמרו</div>}
             <div className="space-y-3">
               {schedule.map((day, i) => (
                 <div key={i} className={`bg-white rounded-xl border p-3 ${day.isWorking ? "border-neutral-200" : "border-neutral-100 bg-neutral-50"}`}>
@@ -194,7 +195,7 @@ export default function BarberHoursPage() {
                                 s[i] = { ...s[i], breaks: s[i].breaks.filter((_, j) => j !== bi) };
                                 setSchedule(s);
                               }}
-                                className="text-red-400 hover:text-red-600 text-sm px-1">✕</button>
+                                className="text-red-400 hover:text-red-600 text-sm px-1"><X size={18} aria-hidden /></button>
                             </div>
                           ))}
                         </div>
@@ -214,7 +215,7 @@ export default function BarberHoursPage() {
             </div>
             <button onClick={saveSchedule} disabled={saving}
               className={`w-full py-2.5 rounded-xl text-sm font-semibold transition mt-4 ${schedSaved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-              {saving ? "שומר..." : schedSaved ? "✓ נשמר" : "שמור שעות עבודה"}
+              {saving ? "שומר..." : schedSaved ? "נשמר" : "שמור שעות עבודה"}
             </button>
           </div>
 
@@ -224,7 +225,7 @@ export default function BarberHoursPage() {
           <div>
             <h2 className="text-sm font-semibold text-neutral-700 mb-1">הגדרות יומן</h2>
             <p className="text-xs text-neutral-400 mb-4">הגדרות אלו מתעדפות על פני ברירות המחדל של העסק.</p>
-            {bookSaved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-4">✓ הגדרות נשמרו</div>}
+            {bookSaved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-4">הגדרות נשמרו</div>}
             <div className="bg-white border border-neutral-200 rounded-2xl p-4 space-y-4">
               <div>
                 <label className="text-sm font-medium text-neutral-700 block mb-1">כמה ימים קדימה פתוח היומן?</label>
@@ -281,7 +282,7 @@ export default function BarberHoursPage() {
             </div>
             <button onClick={saveBooking} disabled={saving}
               className={`w-full py-2.5 rounded-xl text-sm font-semibold transition mt-4 ${bookSaved ? "bg-emerald-100 text-emerald-700" : "bg-teal-600 text-white hover:bg-teal-700"} disabled:opacity-50`}>
-              {saving ? "שומר..." : bookSaved ? "✓ נשמר" : "שמור הגדרות יומן"}
+              {saving ? "שומר..." : bookSaved ? "נשמר" : "שמור הגדרות יומן"}
             </button>
           </div>
         </div>

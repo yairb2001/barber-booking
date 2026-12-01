@@ -136,13 +136,13 @@ export default function BarberServicesPage() {
     <div className="p-6 sm:p-8 overflow-auto h-full">
       <Link href="/admin/barber-settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות שלי</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🛠️ השירותים שלי</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">השירותים שלי</h1>
         <p className="text-neutral-500 text-sm mt-1">בחר אילו שירותים אתה מציע. ניתן לקבוע מחיר ומשך מותאמים.</p>
       </div>
 
       {loading ? <div className="text-center py-16 text-neutral-400">טוען...</div> : (
         <div className="space-y-3 max-w-2xl">
-          {svcSaved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">✓ נשמר</div>}
+          {svcSaved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">נשמר</div>}
           {services.length === 0 && (
             <div className="text-sm text-neutral-400 text-center py-10 bg-white rounded-2xl border border-neutral-100">
               אין שירותים זמינים
@@ -168,7 +168,7 @@ export default function BarberServicesPage() {
                     {(svc.customPrice != null || svc.customDuration != null || svc.customName || svc.customDescription || svc.customNote) && <span className="text-teal-600"> (מותאם)</span>}
                   </div>
                   {svc.customDescription && <div className="text-xs text-neutral-400 mt-0.5 truncate">{svc.customDescription}</div>}
-                  {svc.customNote && <div className="text-xs text-neutral-400 mt-0.5 truncate">📝 {svc.customNote}</div>}
+                  {svc.customNote && <div className="text-xs text-neutral-400 mt-0.5 truncate">{svc.customNote}</div>}
                 </div>
                 {svc.enabled && (
                   <button onClick={() => {
@@ -180,7 +180,7 @@ export default function BarberServicesPage() {
                     setCustomNote(svc.customNote ?? "");
                   }}
                     className="text-xs text-neutral-500 hover:text-teal-700 px-2 py-1 rounded-lg border border-neutral-200 hover:border-teal-300 transition">
-                    ✏️ התאם
+                    התאם
                   </button>
                 )}
               </div>
@@ -313,7 +313,7 @@ export default function BarberServicesPage() {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button onClick={() => setOwnForm({ id: svc.id, name: svc.name, description: svc.description ?? "", price: String(svc.price), durationMinutes: String(svc.durationMinutes) })}
                           className="text-xs text-neutral-500 hover:text-teal-700 px-2 py-1 rounded-lg border border-neutral-200 hover:border-teal-300 transition">
-                          ✏️ ערוך
+                          ערוך
                         </button>
                         <button onClick={() => deleteOwnService(svc.id)}
                           className="text-xs text-red-400 hover:text-red-600 px-2 py-1 rounded-lg border border-neutral-200 hover:border-red-200 transition">

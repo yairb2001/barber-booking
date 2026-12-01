@@ -1,4 +1,5 @@
 "use client";
+import { Bell, CalendarDays, Hourglass, X } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 
 import { useEffect, useRef, useState, useCallback } from "react";
@@ -124,7 +125,7 @@ export default function NotificationsBell() {
               onClick={() => dismissToast(t.id)}
               className={`pointer-events-auto cursor-pointer bg-white border rounded-2xl shadow-2xl px-4 py-3 flex gap-3 items-start ring-1 ${isWait ? "border-amber-200 ring-amber-500/10" : "border-red-200 ring-red-500/10"}`}
             >
-              <span className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-base font-bold ${isWait ? "bg-amber-100 text-amber-600" : "bg-red-100 text-red-600"}`}>{isWait ? "⏳" : "✕"}</span>
+              <span className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-base font-bold ${isWait ? "bg-amber-100 text-amber-600" : "bg-red-100 text-red-600"}`}>{isWait ? <Hourglass size={16} aria-hidden /> : <X size={16} aria-hidden />}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-[13px] font-bold text-neutral-900 leading-snug">{title}</p>
                 <p className="text-[12px] text-neutral-500 mt-0.5 leading-snug">
@@ -174,7 +175,7 @@ export default function NotificationsBell() {
             <div className="px-4 py-8 text-center text-xs text-neutral-400">טוען...</div>
           ) : events.length === 0 ? (
             <div className="px-4 py-10 text-center">
-              <div className="text-2xl mb-2">🔔</div>
+              <div className="text-2xl mb-2"><Bell size={18} strokeWidth={1.75} aria-hidden /></div>
               <p className="text-xs text-neutral-400">אין התראות חדשות</p>
             </div>
           ) : (
@@ -186,12 +187,12 @@ export default function NotificationsBell() {
                 const main = isOwner && e.staffName
                   ? `${e.customerName} ${verb} אצל ${e.staffName}`
                   : `${e.customerName} ${verb}`;
-                const icon = isCancel ? "✕" : isWait ? "⏳" : "📅";
+                const Icon = isCancel ? X : isWait ? Hourglass : CalendarDays;
                 const iconBg = isCancel ? "bg-red-100" : isWait ? "bg-amber-100" : "bg-teal-100";
                 return (
                   <li key={e.id} className={`px-4 py-3 flex gap-3 ${e.unread ? "bg-teal-50/60" : ""}`}>
                     <span className={`mt-0.5 flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-sm ${iconBg}`}>
-                      {icon}
+                      <Icon size={15} aria-hidden />
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="text-[13px] font-semibold text-neutral-800 leading-snug">{main}</p>

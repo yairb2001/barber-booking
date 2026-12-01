@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useVocab } from "@/components/VocabProvider";
@@ -109,7 +110,7 @@ export default function PermissionsPage() {
     <div className="p-6 sm:p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">👥 הרשאות {v.staffPlural}</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">הרשאות {v.staffPlural}</h1>
         <p className="text-neutral-500 text-sm mt-1">מה כל {v.staff} {v.staffFem ? "יכולה" : "יכול"} לראות ולעשות במערכת</p>
       </div>
 
@@ -251,7 +252,7 @@ export default function PermissionsPage() {
           {/* Pointer — the hours + customer-facing message live on the calendar page */}
           <Link href="/admin/settings/calendar"
             className="flex items-center gap-3 bg-white border border-neutral-200 rounded-xl px-4 py-3.5 hover:border-teal-300 hover:bg-teal-50/40 transition group">
-            <span className="text-xl">📅</span>
+            <span className="text-xl"><CalendarDays size={18} strokeWidth={1.75} aria-hidden /></span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-neutral-800">שעות הביטול וההודעה ללקוח</p>
               <p className="text-xs text-neutral-400 mt-0.5">במסך &quot;יומן ותורים&quot;</p>

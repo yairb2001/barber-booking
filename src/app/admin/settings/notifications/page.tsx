@@ -39,7 +39,7 @@ export default function NotificationsSettingsPage() {
     <div className="p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🔔 התראות</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">התראות</h1>
         <p className="text-neutral-500 text-sm mt-1">מי מקבל התראות, ועל אילו אירועים</p>
       </div>
 
@@ -48,13 +48,13 @@ export default function NotificationsSettingsPage() {
           <div className="bg-white rounded-2xl border border-neutral-200 p-6">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
-                <label className="text-sm text-neutral-800 font-semibold block">🔔 ההתראות שלי (מנהל ראשי)</label>
+                <label className="text-sm text-neutral-800 font-semibold block">ההתראות שלי (מנהל ראשי)</label>
                 <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
                   על אילו תורים לקבל התראות לנייד — של כל {v.staffPluralDef}, רק שלך, או בכלל לא.
                   הודעות וואטסאפ מגיעות לפי מי שמטפל: פנייה חדשה — ל{v.staff} {v.regular} של הלקוח (אין {v.such} → לכולם); תשובה בשיחה — רק למי שכתב ללקוח ב-24 השעות האחרונות. בקשות שינוי והסלמות ניהוליות ממשיכות להגיע כל עוד לא כבוי.
                 </p>
               </div>
-              {notifyScopeSaved && <span className="text-[11px] text-green-700 font-semibold shrink-0">✓ נשמר</span>}
+              {notifyScopeSaved && <span className="text-[11px] text-green-700 font-semibold shrink-0">נשמר</span>}
             </div>
             <div className="grid grid-cols-3 gap-2">
               {([

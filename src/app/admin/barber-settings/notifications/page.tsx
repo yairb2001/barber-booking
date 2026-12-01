@@ -21,7 +21,7 @@ export default function BarberNotificationsPage() {
     <div className="p-6 sm:p-8 overflow-auto h-full">
       <Link href="/admin/barber-settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות שלי</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🔔 התראות</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">התראות</h1>
         <p className="text-neutral-500 text-sm mt-1">על אילו אירועים לקבל התראה למכשיר שלך</p>
       </div>
 

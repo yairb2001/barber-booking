@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
+import { Check } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useSlug, apiWithSlug, publicHref, useSmartBack } from "@/lib/public-nav";
@@ -54,7 +55,7 @@ function StepBar({ step }: { step: number }) {
                   background: active ? "var(--brand)" : done ? "var(--brand)" : "var(--divider)",
                   color: active || done ? "#000" : "var(--text-muted)",
                 }}>
-                {done ? "✓" : idx}
+                {done ? <Check size={14} strokeWidth={2.5} aria-hidden /> : idx}
               </div>
               <span className="text-[9px] tracking-wide mt-0.5 font-medium"
                 style={{ color: active ? "var(--brand)" : "var(--text-muted)" }}>
@@ -233,7 +234,7 @@ function ChooseServicePageContent() {
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500" />
               </span>
               <p className="text-[13px] font-bold" style={{ color: "var(--text-pri)" }}>
-                ⚡ קפיצה מהירה לתור
+                קפיצה מהירה לתור
               </p>
             </div>
             <Link

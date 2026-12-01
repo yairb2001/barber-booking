@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays } from "lucide-react";
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -135,7 +136,7 @@ function UpcomingPageContent() {
         ) : (
           <div className="py-20 flex flex-col items-center gap-4">
             <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl"
-              style={{ background: "var(--card)", border: "1px solid var(--divider)" }}>📅</div>
+              style={{ background: "var(--card)", border: "1px solid var(--divider)" }}><CalendarDays size={18} strokeWidth={1.75} aria-hidden /></div>
             <div className="text-center">
               <p className="text-sm font-semibold" style={{ color: "var(--text-pri)" }}>אין תורים פנויים בקרוב</p>
               <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{g("נסה", "נסי")} לבחור תאריך מאוחר יותר ביומן</p>

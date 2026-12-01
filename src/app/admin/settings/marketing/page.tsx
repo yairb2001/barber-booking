@@ -1,4 +1,5 @@
 "use client";
+import { BarChart3, Handshake, X } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
 
 import Link from "next/link";
@@ -141,7 +142,7 @@ export default function MarketingReferralsPage() {
     <div className="p-8 overflow-auto h-full">
       <Link href="/admin/settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🎁 שיווק והפניות</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">שיווק והפניות</h1>
         <p className="text-neutral-500 text-sm mt-1">חבר מביא חבר, מקורות הגעה ופיקסל פייסבוק</p>
       </div>
 
@@ -149,10 +150,10 @@ export default function MarketingReferralsPage() {
         <div className="space-y-5 max-w-xl">
           <div className="bg-white rounded-2xl border border-neutral-200 p-6">
             <div className="flex items-center justify-between mb-1">
-              <h2 className="font-semibold text-neutral-800">תוכנית חבר מביא חבר 🎁</h2>
+              <h2 className="font-semibold text-neutral-800">תוכנית חבר מביא חבר</h2>
               <button onClick={saveReferralProgram} disabled={savingProgram}
                 className={`text-xs px-3 py-1.5 rounded-lg disabled:opacity-50 ${savedProgram ? "bg-emerald-500 text-white" : "bg-neutral-900 text-white hover:bg-neutral-700"}`}>
-                {savingProgram ? "שומר..." : savedProgram ? "✓ נשמר" : "שמור"}
+                {savingProgram ? "שומר..." : savedProgram ? "נשמר" : "שמור"}
               </button>
             </div>
             <p className="text-xs text-neutral-400 mb-4">
@@ -214,12 +215,12 @@ export default function MarketingReferralsPage() {
               <h2 className="font-semibold text-neutral-800">מקורות הגעה</h2>
               <button onClick={saveReferralSources} disabled={savingReferral}
                 className={`text-xs px-3 py-1.5 rounded-lg disabled:opacity-50 ${savedReferral ? "bg-emerald-500 text-white" : "bg-neutral-900 text-white hover:bg-neutral-700"}`}>
-                {savingReferral ? "שומר..." : savedReferral ? "✓ נשמר" : "שמור רשימה"}
+                {savingReferral ? "שומר..." : savedReferral ? "נשמר" : "שמור רשימה"}
               </button>
             </div>
             <p className="text-xs text-neutral-400 mb-4">
               האופציות שיופיעו ללקוח ב״מאיפה הכרת אותנו?״ ולך ביומן הניהול. אפשר לערוך, לסדר ולמחוק.
-              סמן ב🤝 איזו אופציה פותחת את בחירת החבר (תוכנית ההמלצות).
+              סמן באיזו אופציה פותחת את בחירת החבר (תוכנית ההמלצות).
             </p>
 
             <div className="space-y-2 mb-3">
@@ -232,7 +233,7 @@ export default function MarketingReferralsPage() {
                     onClick={() => setReferralFriendSource(isFriend ? "" : src)}
                     title={isFriend ? "זו אופציית ההמלצה" : "סמן כאופציית ההמלצה (פותחת בחירת חבר)"}
                     className={`flex-shrink-0 w-7 h-7 rounded-lg text-sm flex items-center justify-center transition-colors ${isFriend ? "bg-teal-600 text-white" : "bg-white border border-neutral-200 text-neutral-300 hover:text-neutral-500"}`}>
-                    🤝
+                    <Handshake size={18} strokeWidth={1.75} aria-hidden />
                   </button>
                   <input value={src} onChange={e => editSource(i, e.target.value)}
                     className="flex-1 min-w-0 bg-transparent text-sm text-neutral-800 px-1 py-1 rounded focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-400" />
@@ -241,7 +242,7 @@ export default function MarketingReferralsPage() {
                   <button onClick={() => moveSource(i, 1)} disabled={i === referralSources.length - 1}
                     className="text-neutral-400 hover:text-neutral-600 disabled:opacity-20 text-xs px-1">▼</button>
                   <button onClick={() => removeSource(i)}
-                    className="text-red-400 hover:text-red-600 text-xs px-1">✕</button>
+                    className="text-red-400 hover:text-red-600 text-xs px-1"><X size={18} aria-hidden /></button>
                 </div>
                 );
               })}
@@ -263,8 +264,8 @@ export default function MarketingReferralsPage() {
 
             {referralEnabled && referralSources.length > 0 && !referralSources.includes(referralFriendSource) && (
               <p className="text-[11px] text-amber-600 mt-3 leading-relaxed">
-                ⚠ תוכנית ההמלצות פעילה אך לא סימנת איזו אופציה היא ״המלצת חבר״.
-                סמן 🤝 ליד האופציה הנכונה (למשל ״המלצה של חבר״) כדי שבחירת החבר תיפתח.
+                תוכנית ההמלצות פעילה אך לא סימנת איזו אופציה היא ״המלצת חבר״.
+                סמן ליד האופציה הנכונה (למשל ״המלצה של חבר״) כדי שבחירת החבר תיפתח.
               </p>
             )}
           </div>
@@ -272,12 +273,12 @@ export default function MarketingReferralsPage() {
           <div className="bg-white border border-neutral-200 rounded-2xl p-5">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
-                <span className="text-lg">📊</span>
+                <span className="text-lg"><BarChart3 size={18} strokeWidth={1.75} aria-hidden /></span>
                 <h3 className="text-sm font-semibold text-neutral-900">פיקסל פייסבוק (Meta Pixel)</h3>
               </div>
               <button onClick={savePixel} disabled={pixelSaving}
                 className={`text-xs px-3 py-1.5 rounded-lg disabled:opacity-50 ${pixelSaved ? "bg-emerald-500 text-white" : "bg-neutral-900 text-white hover:bg-neutral-700"}`}>
-                {pixelSaving ? "שומר..." : pixelSaved ? "✓ נשמר" : "שמור"}
+                {pixelSaving ? "שומר..." : pixelSaved ? "נשמר" : "שמור"}
               </button>
             </div>
             <p className="text-xs text-neutral-500 mb-3 leading-relaxed">

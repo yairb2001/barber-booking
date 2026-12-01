@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { REPORT_REASONS } from "@/lib/agent/report-reasons";
 
@@ -76,7 +77,7 @@ export default function ReportSheet({ conversationId, messages, reported, onClos
                 <p className="text-lg font-bold text-slate-900">דיווח על השיחה</p>
                 <p className="text-sm text-slate-500 mt-0.5">סמן את ההודעות של הסוכן שלא אהבת, וכתוב מה לא היה בסדר בכל אחת.</p>
               </div>
-              <button type="button" onClick={onClose} aria-label="סגור" className="w-10 h-10 -mt-1 shrink-0 rounded-full text-slate-500 hover:bg-slate-100">✕</button>
+              <button type="button" onClick={onClose} aria-label="סגור" className="w-10 h-10 -mt-1 shrink-0 rounded-full text-slate-500 hover:bg-slate-100"><X size={18} aria-hidden /></button>
             </header>
 
             <div ref={list} className="flex-1 overflow-y-auto px-4 py-3 bg-slate-50 flex flex-col gap-2">
@@ -96,11 +97,11 @@ export default function ReportSheet({ conversationId, messages, reported, onClos
                     <button type="button" onClick={() => toggle(m.id)} aria-pressed={!!p}
                       className={`max-w-[85%] text-right rounded-2xl px-3 py-2 border-2 transition ${p ? "bg-amber-50 border-amber-400" : "bg-emerald-100 border-emerald-200 hover:border-emerald-400"}`}>
                       <span className="flex items-center justify-between gap-3 text-[11px] mb-0.5">
-                        <span className={p ? "text-amber-800 font-semibold" : "text-emerald-700"}>{p ? "✓ סימנת" : "🤖 סוכן · לחץ כדי לסמן"}</span>
+                        <span className={p ? "text-amber-800 font-semibold" : "text-emerald-700"}>{p ? "סימנת" : "סוכן · לחץ כדי לסמן"}</span>
                         <span className="text-slate-400" dir="ltr">{hm(m.createdAt)}</span>
                       </span>
                       <span className="block text-sm text-slate-800 whitespace-pre-wrap break-words">{m.content}</span>
-                      {was && !p && <span className="block text-[11px] text-emerald-700 mt-1">{was === "applied" ? "דיווחת ותוקן ✓" : "כבר דיווחת על ההודעה הזו"}</span>}
+                      {was && !p && <span className="block text-[11px] text-emerald-700 mt-1">{was === "applied" ? "דיווחת ותוקן" : "כבר דיווחת על ההודעה הזו"}</span>}
                     </button>
                     {p && (
                       <div className="w-[85%] bg-white rounded-2xl border border-amber-200 p-3 flex flex-col gap-2">

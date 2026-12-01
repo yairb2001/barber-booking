@@ -1,5 +1,6 @@
 "use client";
 
+import { ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -145,7 +146,7 @@ export default function AdminProductsPage() {
                 {p.imageUrl ? (
                   <img src={p.imageUrl} alt={p.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />
                 ) : (
-                  <div className="w-16 h-16 rounded-xl bg-neutral-100 flex items-center justify-center text-2xl shrink-0">🛍️</div>
+                  <div className="w-16 h-16 rounded-xl bg-neutral-100 flex items-center justify-center text-2xl shrink-0"><ShoppingBag size={18} strokeWidth={1.75} aria-hidden /></div>
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-neutral-900">{p.name}</div>
@@ -208,7 +209,7 @@ export default function AdminProductsPage() {
                   {form.imageUrl ? (
                     <img src={form.imageUrl} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0 border border-neutral-200" />
                   ) : (
-                    <div className="w-16 h-16 rounded-xl bg-neutral-100 flex items-center justify-center text-2xl shrink-0">🛍️</div>
+                    <div className="w-16 h-16 rounded-xl bg-neutral-100 flex items-center justify-center text-2xl shrink-0"><ShoppingBag size={18} strokeWidth={1.75} aria-hidden /></div>
                   )}
                   <div className="flex-1">
                     <label className={`block text-center text-sm font-medium px-3 py-2 rounded-lg cursor-pointer ${uploading ? "bg-neutral-100 text-neutral-400" : "bg-teal-50 text-teal-700 hover:bg-teal-100"}`}>

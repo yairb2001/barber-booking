@@ -241,15 +241,15 @@ export default function LookHome({ variant = 1 }: { variant?: LookVariant }) {
         {variant === 3 && biz?.coverImageUrl && <><img className="hero-photo" src={biz.coverImageUrl} alt="" /><div className="hero-shade" /></>}
         <div className="hero-in">
           <div className="pills rise">
-            {hello && <span className="pill">👋 היי {hello}</span>}
-            <Link className="pill" href={href("/book/my-appointments")}>📅 התורים שלי</Link>
+            {hello && <span className="pill">היי {hello}</span>}
+            <Link className="pill" href={href("/book/my-appointments")}>התורים שלי</Link>
           </div>
           <img className="hero-logo rise d1" src={logo} alt={name} />
           <h1 className="hero-line rise d2">הרושם הראשוני<br /><em>מתחיל בשיער.</em></h1>
           <div className="rise d3"><Link className="btn" href={href("/book")}>קבע תור עכשיו <span aria-hidden>←</span></Link></div>
           {upcoming && (
             <Link className="nextup rise d4" href={href("/book/my-appointments")}>
-              📅 התור הקרוב שלך: <b>{dayOf(upcoming.date)} ב-{upcoming.startTime}</b> אצל {upcoming.staff.name.trim().split(" ")[0]}
+              התור הקרוב שלך: <b>{dayOf(upcoming.date)} ב-{upcoming.startTime}</b> אצל {upcoming.staff.name.trim().split(" ")[0]}
             </Link>
           )}
         </div>

@@ -54,13 +54,13 @@ export default function BarberPhotoPage() {
     <div className="p-6 sm:p-8 overflow-auto h-full">
       <Link href="/admin/barber-settings" className="text-sm text-neutral-400 hover:text-neutral-600 transition mb-1 inline-block">← חזרה להגדרות שלי</Link>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-neutral-900">🖼️ תמונת פרופיל</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">תמונת פרופיל</h1>
         <p className="text-neutral-500 text-sm mt-1">התמונה שלקוחות רואים בדף הבית</p>
       </div>
 
       {loading ? <div className="text-center py-16 text-neutral-400">טוען...</div> : (
         <div className="space-y-4 max-w-xl">
-          {saved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">✓ תמונה עודכנה</div>}
+          {saved && <div className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">תמונה עודכנה</div>}
 
           <div className="flex items-center gap-4 bg-white border border-neutral-200 rounded-2xl p-4">
             {avatarDraft
@@ -78,7 +78,7 @@ export default function BarberPhotoPage() {
               <label className="flex items-center gap-2 cursor-pointer">
                 <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed text-sm font-medium transition
                   ${uploading ? "border-slate-300 text-slate-400" : "border-slate-700 text-slate-700 hover:bg-slate-50"}`}>
-                  {uploading ? "⏳ מעלה..." : "📷 בחר תמונה מהמכשיר"}
+                  {uploading ? "מעלה..." : "בחר תמונה מהמכשיר"}
                 </div>
                 <input type="file" accept="image/*" className="hidden" disabled={uploading}
                   onChange={e => { const f = e.target.files?.[0]; if (f) uploadPhoto(f); }} />
@@ -94,7 +94,7 @@ export default function BarberPhotoPage() {
 
           <button onClick={savePhoto} disabled={saving || uploading || !avatarDraft}
             className="w-full bg-teal-600 text-white py-3 rounded-xl text-sm font-semibold hover:bg-teal-700 disabled:opacity-50 transition">
-            {saving ? "שומר..." : "💾 שמור תמונה"}
+            {saving ? "שומר..." : "שמור תמונה"}
           </button>
         </div>
       )}

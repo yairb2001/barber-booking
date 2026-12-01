@@ -1,5 +1,6 @@
 "use client";
 
+import { Ban, CalendarDays, UserPlus, Users, Wallet, type LucideIcon, X, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import NewCustomersRetentionCard from "./RetentionCard";
@@ -16,7 +17,7 @@ function TokenMeterCard() {
   return (
     <div className="bg-white rounded-2xl border border-neutral-200 p-4">
       <div className="flex items-baseline justify-between gap-2">
-        <div className="text-sm font-semibold text-neutral-800">🤖 הסוכן · {m.monthLabel}</div>
+        <div className="text-sm font-semibold text-neutral-800">הסוכן · {m.monthLabel}</div>
         <div className="text-sm font-semibold text-neutral-700 tabular-nums">{m.pct}%</div>
       </div>
       <div className="mt-0.5 text-xs text-neutral-500">ענה ל־{m.conversations.toLocaleString("he-IL")} שיחות וקבע {m.agentBookings.toLocaleString("he-IL")} תורים</div>
@@ -79,7 +80,7 @@ function RhythmNudgeCard({ regular, nu, monthLabel }: { regular: NudgeGroup; nu:
   return (
     <div className="bg-white rounded-2xl border border-neutral-200 p-4">
       <div className="flex items-baseline justify-between mb-2">
-        <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">✂️ הגיע הזמן לתור — {monthLabel}</h2>
+        <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">הגיע הזמן לתור — {monthLabel}</h2>
         <span className={`text-2xl font-extrabold ${rateColor(g.rate)}`}>{g.rate}%</span>
       </div>
       <div className="flex bg-neutral-100 rounded-xl p-1 gap-1 mb-3">
@@ -260,7 +261,7 @@ function CustomerListModal({ title, customers, onClose }: {
           <h3 className="font-bold text-neutral-800">{title}</h3>
           <div className="flex items-center gap-2">
             <span className="text-xs text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">{customers.length}</span>
-            <button onClick={onClose} className="text-neutral-400 hover:text-neutral-600 text-lg">✕</button>
+            <button onClick={onClose} className="text-neutral-400 hover:text-neutral-600 text-lg"><X size={18} aria-hidden /></button>
           </div>
         </div>
         <div className="overflow-y-auto flex-1 p-2">
@@ -311,7 +312,7 @@ function TodayListModal({ title, data, onClose }: {
           <h3 className="font-bold text-neutral-800">{title}</h3>
           <div className="flex items-center gap-2">
             <span className="text-xs text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">{data.rows.length}</span>
-            <button onClick={onClose} className="text-neutral-400 hover:text-neutral-600 text-lg">✕</button>
+            <button onClick={onClose} className="text-neutral-400 hover:text-neutral-600 text-lg"><X size={18} aria-hidden /></button>
           </div>
         </div>
         <div className="overflow-y-auto flex-1 p-2">
@@ -388,12 +389,12 @@ function TodayListModal({ title, data, onClose }: {
 
 // ── MiniStat (for the "Today" strip — more compact) ──────────────────────────
 function MiniStat({ icon, label, value, sub, accent, onClick }: {
-  icon: string; label: string; value: string | number; sub?: string; accent?: string; onClick?: () => void;
+  icon: LucideIcon; label: string; value: string | number; sub?: string; accent?: string; onClick?: () => void;
 }) {
   const Wrapper = onClick ? "button" : "div";
   return (
     <Wrapper onClick={onClick} className={`bg-white rounded-xl border border-neutral-200 px-4 py-3 flex items-center gap-3 min-w-0 text-right ${onClick ? "cursor-pointer hover:border-teal-300 hover:shadow-sm transition active:scale-[0.98]" : ""}`}>
-      <div className={`text-2xl shrink-0 ${accent ?? ""}`}>{icon}</div>
+      <div className={`shrink-0 text-neutral-500 ${accent ?? ""}`}>{(() => { const I = icon; return <I size={22} strokeWidth={1.75} aria-hidden />; })()}</div>
       <div className="min-w-0">
         <p className="text-[10px] text-neutral-500 uppercase tracking-wider truncate">{label}</p>
         <p className="text-lg font-bold text-neutral-900 leading-tight">{value}</p>
@@ -630,7 +631,7 @@ function RetentionCard({ returnRate, windowDays, minVisits, onWindowChange, onMi
           <div className="flex justify-between text-xs text-neutral-400">
             <span>0%</span>
             <span className={pct >= 40 ? "text-emerald-600 font-semibold" : pct >= 20 ? "text-slate-600" : "text-red-400"}>
-              {pct >= 40 ? "מעולה 🎉" : pct >= 20 ? "בסדר" : "מתחת לממוצע"}
+              {pct >= 40 ? "מעולה" : pct >= 20 ? "בסדר" : "מתחת לממוצע"}
             </span>
             <span>100%</span>
           </div>
@@ -797,7 +798,7 @@ function TipsCard({ rows, totals }: {
   return (
     <div className="bg-white rounded-2xl border border-neutral-200 p-5">
       <div className="mb-4">
-        <h3 className="font-semibold text-neutral-800 text-sm">💰 טיפים</h3>
+        <h3 className="font-semibold text-neutral-800 text-sm">טיפים</h3>
         <p className="text-xs text-neutral-400 mt-0.5">נמדד בנפרד — לא נכלל במחזור ולא בחישוב האחוזים</p>
       </div>
       <div className="grid grid-cols-3 gap-3 mb-4">
@@ -847,7 +848,7 @@ function ProductSalesCard({ rows, totals }: {
   return (
     <div className="bg-white rounded-2xl border border-neutral-200 p-5">
       <div className="mb-4">
-        <h3 className="font-semibold text-neutral-800 text-sm">🛍️ מכירת מוצרים</h3>
+        <h3 className="font-semibold text-neutral-800 text-sm">מכירת מוצרים</h3>
         <p className="text-xs text-neutral-400 mt-0.5">נמדד בנפרד — לא נכלל במחזור</p>
       </div>
       <div className="grid grid-cols-2 gap-3 mb-4">
@@ -886,7 +887,7 @@ function DeepDataCard({ total, perStaff }: { total: number; perStaff: Analytics[
   return (
     <div className="bg-white rounded-2xl border border-neutral-200 p-5">
       <div className="mb-4">
-        <h3 className="font-semibold text-neutral-800 text-sm">📊 נתונים מעמקים</h3>
+        <h3 className="font-semibold text-neutral-800 text-sm">נתונים מעמקים</h3>
         <p className="text-xs text-neutral-400 mt-0.5">לקוחות שונים שירתנו ב{v.place} — כל הזמנים</p>
       </div>
       <div className="bg-slate-50 rounded-xl p-4 mb-4 text-center">
@@ -975,7 +976,7 @@ function BarberGamifiedSection({ stats }: { stats: BarberStats }) {
 
       {/* ── ⚡ This week FIRST ── */}
       <div>
-        <h2 className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">⚡ שבוע זה (ראשון–שבת)</h2>
+        <h2 className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">שבוע זה (ראשון–שבת)</h2>
         <div className="grid grid-cols-2 gap-2.5">
           <div className="bg-white rounded-xl border border-neutral-200 px-4 py-3">
             <p className="text-[10px] text-neutral-500 uppercase tracking-wider mb-1">תורים השבוע</p>
@@ -1006,7 +1007,7 @@ function BarberGamifiedSection({ stats }: { stats: BarberStats }) {
 
       {/* ── New customers strip ── */}
       <div className="bg-white rounded-2xl border border-neutral-200 p-4">
-        <h3 className="text-sm font-semibold text-neutral-800 mb-3">🆕 לקוחות חדשים אצלך</h3>
+        <h3 className="text-sm font-semibold text-neutral-800 mb-3">לקוחות חדשים אצלך</h3>
         <div className="grid grid-cols-3 gap-2 text-center">
           <div>
             <p className="text-[10px] text-neutral-400 uppercase tracking-wider mb-1">היום</p>
@@ -1045,7 +1046,7 @@ function BarberGamifiedSection({ stats }: { stats: BarberStats }) {
       {/* ── 12-week trend — below everything ── */}
       <div className="bg-white rounded-2xl border border-neutral-200 p-5">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-neutral-800">📊 מגמת 12 שבועות</h3>
+          <h3 className="text-sm font-semibold text-neutral-800">מגמת 12 שבועות</h3>
           <span className="text-xs text-neutral-400">הכנסות שבועיות</span>
         </div>
         <MiniBarChart
@@ -1065,7 +1066,7 @@ function BarberGamifiedSection({ stats }: { stats: BarberStats }) {
       {monthlyHistory && monthlyHistory.length > 0 && (
         <div className="bg-white rounded-2xl border border-neutral-200 p-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-neutral-800">📈 מגמת 12 חודשים</h3>
+            <h3 className="text-sm font-semibold text-neutral-800">מגמת 12 חודשים</h3>
             <span className="text-xs text-neutral-400">הכנסות חודשיות</span>
           </div>
           <MiniBarChart
@@ -1092,7 +1093,7 @@ function OwnerWeeklySection({ weekly }: { weekly: Analytics["weekly"] }) {
   const revDiff  = thisWeek.revenue - lastWeek.revenue;
   return (
     <div className="border-t border-neutral-100 pt-4 space-y-4">
-      <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">📅 נתונים שבועיים (ראשון–שבת)</h2>
+      <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">נתונים שבועיים (ראשון–שבת)</h2>
       <div className="grid grid-cols-2 gap-2.5">
         <div className="bg-white rounded-xl border border-neutral-200 px-4 py-3">
           <p className="text-[10px] text-neutral-500 uppercase tracking-wider mb-1">תורים השבוע</p>
@@ -1122,7 +1123,7 @@ function OwnerWeeklySection({ weekly }: { weekly: Analytics["weekly"] }) {
       {history.length > 0 && (
         <div className="bg-white rounded-2xl border border-neutral-200 p-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-neutral-800">📊 מגמת 12 שבועות</h3>
+            <h3 className="text-sm font-semibold text-neutral-800">מגמת 12 שבועות</h3>
             <span className="text-xs text-neutral-400">הכנסות שבועיות</span>
           </div>
           <MiniBarChart
@@ -1379,7 +1380,7 @@ export default function Dashboard() {
       {/* ── Future-month forecast notice ── */}
       {isFutureMonth && (
         <div className="flex items-start gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2.5">
-          <span className="text-base leading-none mt-0.5">🔮</span>
+          <span className="text-base leading-none mt-0.5"><Sparkles size={18} strokeWidth={1.75} aria-hidden /></span>
           <p className="text-xs text-indigo-700 leading-relaxed">
             <span className="font-semibold">חודש עתידי — תצוגת צפי.</span>{" "}
             המספרים משקפים תורים שכבר נקבעו לחודש זה (מחזור צפוי, תורים מתוכננים ולקוחות חדשים שכבר קבעו). הם עוד יכולים להשתנות עד שהחודש יגיע.
@@ -1418,7 +1419,7 @@ export default function Dashboard() {
           )}
           <Link href="/admin/dashboard/marketing"
             className="mr-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-teal-600 text-teal-700 bg-white hover:bg-teal-600 hover:text-white transition">
-            📊 ניתוח מעמיק
+            ניתוח מעמיק
           </Link>
         </div>
       ) : (
@@ -1426,7 +1427,7 @@ export default function Dashboard() {
         <div className="flex justify-end">
           <Link href="/admin/dashboard/marketing"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-teal-600 text-teal-700 bg-white hover:bg-teal-600 hover:text-white transition">
-            📊 ניתוח מעמיק
+            ניתוח מעמיק
           </Link>
         </div>
       )}
@@ -1543,7 +1544,7 @@ export default function Dashboard() {
           {!isFutureMonth && a.calls && a.calls.total > 0 && (
             <div className="bg-white rounded-2xl border border-neutral-200 p-4">
               <div className="flex items-baseline justify-between mb-3">
-                <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">📞 שיחות ל{v.place} — {monthLabel}</h2>
+                <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">שיחות ל{v.place} — {monthLabel}</h2>
                 <span className={`text-2xl font-extrabold ${a.calls.missedRate >= 40 ? "text-red-600" : a.calls.missedRate >= 20 ? "text-amber-600" : "text-neutral-800"}`}>{a.calls.missedRate}%<span className="text-xs font-semibold text-neutral-400 mr-1">לא נענו</span></span>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center mb-3">
@@ -1562,7 +1563,7 @@ export default function Dashboard() {
           {!isFutureMonth && a.cancellations && a.cancellations.booked > 0 && (
             <div className="bg-white rounded-2xl border border-neutral-200 p-4">
               <div className="flex items-baseline justify-between mb-3">
-                <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">❌ ביטולים — {monthLabel}</h2>
+                <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">ביטולים — {monthLabel}</h2>
                 <span className={`text-2xl font-extrabold ${a.cancellations.rate >= 25 ? "text-red-600" : a.cancellations.rate >= 15 ? "text-amber-600" : "text-neutral-800"}`}>{a.cancellations.rate}%</span>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center mb-3">
@@ -1619,7 +1620,7 @@ export default function Dashboard() {
           {/* ── Per-barber simple cards (owners, no filter) ── */}
           {isOwner && !selStaff && a.staffSummary.length > 1 && (
             <div>
-              <h2 className="text-[11px] font-semibold text-neutral-400 uppercase mb-2">✂️ לפי {v.staff} — {monthLabel}</h2>
+              <h2 className="text-[11px] font-semibold text-neutral-400 uppercase mb-2">לפי {v.staff} — {monthLabel}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {a.staffSummary.map(row => (
                   <button key={row.staffId}
@@ -1667,7 +1668,7 @@ export default function Dashboard() {
           {isOwner && !isFutureMonth && (
             <div className="border-t border-neutral-100 pt-4">
               <div className="flex items-center justify-between mb-2.5">
-                <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">⚡ {todayViewLabel}</h2>
+                <h2 className="text-[11px] font-semibold text-neutral-400 uppercase">{todayViewLabel}</h2>
                 <div className="flex items-center gap-1 bg-white rounded-lg border border-neutral-200 px-1 py-0.5">
                   {/* ▶ on right = go to an earlier day (RTL: right = past), capped 30 days back */}
                   <button onClick={() => shiftTodayView(-1)} disabled={isTodayViewAtMin}
@@ -1682,11 +1683,11 @@ export default function Dashboard() {
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
-                <MiniStat icon="👥" label={`לקוחות ${todayViewLabel}`} value={a.todayAppointments} onClick={() => openTodayList("appointments")} />
-                <MiniStat icon="🆕" label={`חדשים ${todayViewLabel}`} value={a.todayNewToBusiness} onClick={() => openTodayList("new")} />
-                <MiniStat icon="💰" label="מחזור יומי" value={`₪${a.todayRevenue.toLocaleString("he-IL")}`} />
-                <MiniStat icon="📅" label={`נקבעו ${todayViewLabel}`} value={a.bookingsCreatedToday} sub="ידני + עצמאי" onClick={() => openTodayList("booked")} />
-                <MiniStat icon="🚫" label="לקוחות עם הברזות" value={a.totalNoShows} sub="סה״כ, כל הזמנים" onClick={() => openTodayList("no_show")} />
+                <MiniStat icon={Users} label={`לקוחות ${todayViewLabel}`} value={a.todayAppointments} onClick={() => openTodayList("appointments")} />
+                <MiniStat icon={UserPlus} label={`חדשים ${todayViewLabel}`} value={a.todayNewToBusiness} onClick={() => openTodayList("new")} />
+                <MiniStat icon={Wallet} label="מחזור יומי" value={`₪${a.todayRevenue.toLocaleString("he-IL")}`} />
+                <MiniStat icon={CalendarDays} label={`נקבעו ${todayViewLabel}`} value={a.bookingsCreatedToday} sub="ידני + עצמאי" onClick={() => openTodayList("booked")} />
+                <MiniStat icon={Ban} label="לקוחות עם הברזות" value={a.totalNoShows} sub="סה״כ, כל הזמנים" onClick={() => openTodayList("no_show")} />
               </div>
             </div>
           )}

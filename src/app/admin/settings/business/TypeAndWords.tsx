@@ -144,7 +144,7 @@ export default function TypeAndWords() {
           className="bg-teal-600 text-white px-5 py-2 rounded-xl text-sm font-semibold hover:bg-teal-700 disabled:opacity-50">
           {saving ? "שומר..." : "שמירה"}
         </button>
-        {saved && <span className="text-sm text-teal-700">נשמר ✓</span>}
+        {saved && <span className="text-sm text-teal-700">נשמר</span>}
       </div>
     </div>
   );
