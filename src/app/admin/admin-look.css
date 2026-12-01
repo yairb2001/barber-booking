@@ -42,50 +42,21 @@
 }
 @media (min-width: 768px) { .adm-icon-btn { display: none; } }
 
-/* ── The calendar's top, in the menu's mood (Yair, 1.12.2026: "יותר יוקרתי, לא מיושן").
-   The deep green-slate band runs from the phone header into the calendar toolbar;
-   barbers' colors and the teal action stay exactly as they were. ── */
-.adm-topbar { background: #13262B; color: #fff; border-color: transparent; }
-.adm-topbar a, .adm-topbar span { color: #fff; }
-.adm-topbar span.text-slate-600 { color: rgba(227, 236, 236, .66); }
-.adm-topbar .adm-burger { background: rgba(255, 255, 255, .09); color: #fff; }
-.adm-topbar .adm-burger:hover { background: rgba(255, 255, 255, .15); }
-
-.cal-top { background: linear-gradient(180deg, #13262B, #0F2125); border: 0; color: #fff; padding: 2px 6px 8px; box-shadow: 0 10px 24px rgba(8, 20, 24, .16); position: relative; z-index: 2; }
-@media (max-width: 767px) { .cal-top { border-radius: 0 0 22px 22px; } }
-.cal-top .cal-date { color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -.1px; }
-.cal-top .cal-date:hover { color: #5EEAD4; }
-.cal-top .cal-arrow { color: rgba(255, 255, 255, .85); border-radius: 12px; }
-.cal-top .cal-arrow:hover { background: rgba(255, 255, 255, .08); }
-.cal-top .cal-today { color: #fff; border-color: rgba(255, 255, 255, .22); border-radius: 12px; padding: 5px 12px; background: transparent; }
-.cal-top .cal-today:hover { background: rgba(255, 255, 255, .08); }
-.cal-top .cal-add { background: #14B8A6; color: #052E2B; border-radius: 12px; padding: 8px 14px; font-size: 13.5px; font-weight: 700; box-shadow: 0 6px 16px rgba(20, 184, 166, .28); }
-.cal-top .cal-add:hover { background: #2DD4BF; }
-.cal-top .cal-tool { color: #fff; border-color: rgba(255, 255, 255, .16); border-radius: 12px; background: transparent; }
-.cal-top .cal-tool:hover { background: rgba(255, 255, 255, .08); }
-.cal-top .cal-seg, .cal-top .cal-tools { background: rgba(255, 255, 255, .08); border-radius: 12px; padding: 3px; }
-.cal-top .cal-seg button { color: rgba(227, 236, 236, .72); font-size: 12.5px; padding: 5px 12px; border-radius: 9px; }
-.cal-top .cal-seg button.on { background: #fff; color: #0F2125; font-weight: 700; box-shadow: none; }
-.cal-top .cal-tools button { color: #fff; border-radius: 9px; }
-.cal-top .cal-tools button:hover { background: rgba(255, 255, 255, .1); }
-.cal-top .cal-tools button:disabled { color: rgba(255, 255, 255, .3); }
-.cal-top .cal-chip { color: #fff; border-color: rgba(255, 255, 255, .16); background: transparent; border-radius: 12px; padding: 5px 11px; }
-.cal-top .cal-chip:hover { background: rgba(255, 255, 255, .08); }
-.cal-top .cal-chip.bg-amber-100 { background: #FDE68A; color: #78350F; border-color: transparent; }
-.cal-top .cal-chip.bg-teal-600 { background: #fff; color: #0F2125; }
-/* the dropdown under the staff filter stays a white card */
-.cal-top .absolute.bg-white { color: #0F172A; }
-/* the notification bell sits on the dark band */
-.cal-top button[aria-label*="התראות"], .cal-top .cal-row1 > div:last-child button { color: #fff; }
-
-
-
-@media (max-width: 420px) {
-  .cal-top .cal-row2 { gap: 5px; }
-  .cal-top .cal-chip { padding: 5px 8px; }
-  .cal-top .cal-seg button { padding: 5px 9px; }
-}
-
+/* ── The calendar's top and the phone header: white (Yair, 1.12.2026: the dark band "לא עובד לי";
+   the dark stays only in the side menu). The deep green of the menu marks what is selected. ── */
+.adm-topbar { background: #fff; border-color: #E8ECF0; }
+.cal-top { background: #fff; border-color: #E8ECF0; }
+.cal-top .cal-date { color: #0F172A; font-size: 15px; font-weight: 700; }
+.cal-top .cal-date:hover { color: #0F766E; }
+.cal-top .cal-arrow { color: #334155; border-radius: 11px; }
+.cal-top .cal-today { color: #0F172A; border-color: #E2E8F0; border-radius: 11px; padding: 5px 12px; background: #fff; }
+.cal-top .cal-today:hover { background: #F1F5F9; }
+.cal-top .cal-add { border-radius: 12px; padding: 8px 14px; font-size: 13.5px; font-weight: 700; }
+.cal-top .cal-tool { color: #334155; border-radius: 11px; background: #fff; }
+.cal-top .cal-tool:hover { background: #F1F5F9; }
+.cal-top .cal-seg { background: #EEF1F4; border-radius: 12px; padding: 3px; }
+.cal-top .cal-seg button { color: #64748B; font-size: 12.5px; padding: 5px 12px; border-radius: 9px; }
+.cal-top .cal-seg button.on { background: #13262B; color: #fff; font-weight: 700; box-shadow: none; }
 
 /* ── Every screen except the calendar (Yair, 1.12.2026: "שיהיה על אותה שפה הכל").
    The Kito language in the admin's own colors: a pale page, white cards that float
@@ -117,3 +88,10 @@
 /* tables */
 .adm-page table thead th { font-size: 12px; font-weight: 600; color: #64748B; background: #F8FAFB; }
 .adm-page table tbody tr { border-color: #EEF1F4; }
+
+/* The calendar's ⋯ menu: everything that is not navigation (nearest slots, search, hours, size,
+   refresh, which barbers show). A white card under the button, in the menu's soft-square tiles. */
+.cal-menu { width: 264px; max-height: min(70vh, 520px); overflow-y: auto; background: #fff; color: #0F172A; border-radius: 16px; padding: 6px; box-shadow: 0 16px 40px rgba(8, 20, 24, .22), 0 0 0 1px rgba(15, 23, 42, .06); }
+.cal-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 11px; font-size: 14px; color: #0F172A; text-align: right; }
+button.cal-menu-item:hover { background: #F1F5F9; }
+.cal-menu-item svg:first-child { color: #0F766E; flex: none; }

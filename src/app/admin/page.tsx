@@ -12,7 +12,7 @@ import NotificationsBell from "./NotificationsBell";
 import ClosureWizard from "./ClosureWizard";
 import ClosureCard from "./ClosureCard";
 import { useVocab } from "@/components/VocabProvider";
-import { History, Phone, MessageCircle, EyeOff, Pencil, X, Lock, Coffee, ChevronRight, ChevronLeft, Plus, Zap, Search, Clock, Eye, Users, RefreshCw, Settings2, Star, TriangleAlert, Check, Scissors, Smartphone } from "lucide-react";
+import { History, Phone, MessageCircle, EyeOff, Pencil, X, Lock, Coffee, ChevronRight, ChevronLeft, Plus, Zap, Search, Clock, Eye, RefreshCw, Settings2, Star, TriangleAlert, Check, Scissors, Smartphone , MoreHorizontal } from "lucide-react";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const DEFAULT_HOUR_HEIGHT = 64;
@@ -6598,15 +6598,15 @@ export default function AdminCalendar() {
         );
       })()}
 
-      {/* ── Top bar — two rows on mobile ── */}
+      {/* ── Top bar (Yair, 1.12.2026: thinner): date and navigation; under it the view, the
+          tools menu (⋯) and a new appointment. Everything else lives inside the ⋯ menu. ── */}
       <div className="cal-top bg-white border-b border-neutral-200 shrink-0">
 
-        {/* Row 1: navigation + date label + new appt button */}
-        <div className="cal-row1 flex items-center gap-1 px-2 py-1.5">
-          {/* Back — in RTL layout ▶ sits on the right = earlier dates */}
+        {/* Row 1: navigation + date label + notifications */}
+        <div className="cal-row1 flex items-center gap-1 px-2 py-1">
+          {/* Back — in RTL layout the right arrow = earlier dates */}
           <button onClick={() => navigate(-1)} aria-label="הקודם" className="cal-arrow w-9 h-9 rounded-lg hover:bg-neutral-100 text-neutral-600 flex items-center justify-center shrink-0"><ChevronRight size={20} aria-hidden /></button>
           <button onClick={() => setDate(todayISO())} className="cal-today text-xs font-semibold text-teal-600 border border-teal-200 rounded-lg px-2 py-1 shrink-0 hover:bg-teal-50 transition">היום</button>
-          {/* Forward — ◀ sits on the left = later dates */}
           <button onClick={() => navigate(1)} aria-label="הבא" className="cal-arrow w-9 h-9 rounded-lg hover:bg-neutral-100 text-neutral-600 flex items-center justify-center shrink-0"><ChevronLeft size={20} aria-hidden /></button>
 
           {/* Date label — takes remaining space */}
@@ -6623,31 +6623,12 @@ export default function AdminCalendar() {
             <span className="cal-date font-semibold text-neutral-800 text-xs flex-1 min-w-0 leading-tight text-right">{dateLabel}</span>
           )}
 
-          {/* New appointment button */}
-          <button onClick={() => {
-            const defaultStaffId =
-              (view === "week" || view === "3day") ? (weekBarber || allStaff[0]?.id || "") :
-              view === "day" ? (dayBarber || displayedStaff[0]?.id || allStaff[0]?.id || "") :
-              (allStaff[0]?.id || "");
-            setNewAppt({ staffId: defaultStaffId, date, time: "10:00", quick: false });
-          }}
-            className="cal-add flex items-center gap-1 px-3 py-2 bg-teal-600 text-white rounded-lg text-xs font-semibold hover:bg-teal-700 transition shrink-0">
-            <Plus size={16} aria-hidden />תור
-          </button>
-          {/* ⚡ nearest slots / 🔍 find customer — row 1 on desktop; on mobile
-              they live in row 2 so the date label keeps its width. */}
-          {!isMobile && (<>
-            <button onClick={() => setNearestOpen(true)} title={`התורים הפנויים הקרובים ביותר — אצל כל ${v.staffPluralDef}`}
-              aria-label="התורים הפנויים הקרובים" className="cal-tool w-9 h-9 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 flex items-center justify-center shrink-0"><Zap size={17} strokeWidth={1.75} aria-hidden /></button>
-            <button onClick={() => setFindOpen(true)} title="מתי יש ללקוח תור?"
-              aria-label="חיפוש תור של לקוח" className="cal-tool w-9 h-9 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 flex items-center justify-center shrink-0"><Search size={17} strokeWidth={1.75} aria-hidden /></button>
-          </>)}
 
           {/* Notifications bell — own bookings/cancellations (barber) or all (owner) */}
           <NotificationsBell />
         </div>
 
-        {/* Row 2: view switcher + barber picker + zoom */}
+        {/* Row 2: view switcher (+ the week's barber) · tools menu · new appointment */}
         <div className="cal-row2 flex items-center gap-1.5 px-2 pb-1.5">
           {/* View switcher */}
           <div className="cal-seg flex bg-neutral-100 rounded-lg p-0.5 shrink-0">
@@ -6690,48 +6671,39 @@ export default function AdminCalendar() {
               <span className="pointer-events-none absolute inset-y-0 left-1.5 flex items-center text-neutral-400 select-none"><ChevronLeft size={14} aria-hidden /></span>
             </div>
           )}
-          {/* Day view staff selection is handled by the ✂️ filter button — no separate barber picker needed */}
 
-          {/* Zoom — hidden on mobile (use pinch) / shown on desktop */}
-          {view !== "month" && !isMobile && (
-            <div className="cal-tools flex bg-neutral-100 rounded-lg p-0.5 shrink-0">
-              <button onClick={() => setHourHeight(h => Math.max(28, h - 20))} disabled={hourHeight <= 28}
-                className="w-7 h-7 flex items-center justify-center text-base font-bold text-neutral-700 disabled:text-neutral-300 hover:bg-white rounded-md transition">−</button>
-              <button onClick={() => setHourHeight(h => Math.min(220, h + 20))} disabled={hourHeight >= 220}
-                className="w-7 h-7 flex items-center justify-center text-base font-bold text-neutral-700 disabled:text-neutral-300 hover:bg-white rounded-md transition">+</button>
-            </div>
-          )}
-
-          {isMobile && (
-            <div className="cal-tools flex bg-neutral-100 rounded-lg p-0.5 shrink-0">
-              <button onClick={() => setNearestOpen(true)} title="הכי קרוב" aria-label="התורים הפנויים הקרובים"
-                className="w-8 h-8 flex items-center justify-center text-neutral-700 hover:bg-white rounded-md transition"><Zap size={16} strokeWidth={1.75} aria-hidden /></button>
-              <button onClick={() => setFindOpen(true)} title="מתי יש ללקוח תור?" aria-label="חיפוש תור של לקוח"
-                className="w-8 h-8 flex items-center justify-center text-neutral-700 hover:bg-white rounded-md transition"><Search size={16} strokeWidth={1.75} aria-hidden /></button>
-            </div>
-          )}
-
-          {/* Calendar display hours — personal, per-account preference. The 👁
-              (show hidden appointments) lives inside it (owner, 15.10.2026);
-              while it's on, the button turns amber so it's never forgotten. */}
-          {view !== "month" && (
-            <button
-              onClick={() => { setLocalCalStart(calStart); setLocalCalEnd(calEnd); setShowHoursPicker(true); }}
-              title={showHidden ? "מוצגים גם תורים מוסתרים — לחץ לשינוי" : "שעות תצוגת יומן"}
-              className={`cal-chip shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition ${showHidden ? "bg-amber-100 border-amber-300 text-amber-800" : "bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50"}`}>
-              {showHidden ? <Eye size={14} aria-hidden /> : <Clock size={14} aria-hidden />}<span dir="ltr">{String(calStart).padStart(2,"0")}-{String(calEnd).padStart(2,"0")}</span>
+          <div className={`relative shrink-0 ${(view === "week" || view === "3day") && allStaff.length > 1 ? "" : "mr-auto"}`}>
+            <button onClick={() => setShowFilter(o => !o)} aria-label="אפשרויות יומן" aria-expanded={showFilter}
+              className={`cal-tool w-9 h-9 rounded-lg border flex items-center justify-center transition ${showHidden || visibleStaff.length !== allStaff.length ? "border-teal-300" : "border-neutral-200"}`}>
+              <MoreHorizontal size={18} aria-hidden />
             </button>
-          )}
-
-          {/* Day barber filter */}
-          {view === "day" && (
-            <div className="relative shrink-0">
-              <button onClick={() => setShowFilter(!showFilter)}
-                aria-label="בחירת אנשי צוות" className={`cal-chip flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition ${showFilter ? "bg-teal-600 text-white border-teal-700" : "bg-white border-neutral-200 text-neutral-600"}`}>
-                <Users size={14} aria-hidden /> {visibleStaff.length === allStaff.length ? "הכל" : visibleStaff.length}
+            {showFilter && (<>
+              <div className="fixed inset-0 z-30" onClick={() => setShowFilter(false)} />
+              <div className="cal-menu absolute left-0 top-full mt-1.5 z-40" role="menu">
+              <button type="button" onClick={() => { setNearestOpen(true); setShowFilter(false); }} className="cal-menu-item">
+                <Zap size={17} strokeWidth={1.75} aria-hidden /><span className="flex-1">התורים הפנויים הקרובים</span>
               </button>
-              {showFilter && (
-                <div className="absolute left-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-neutral-200 p-2 w-44 z-30">
+              <button type="button" onClick={() => { setFindOpen(true); setShowFilter(false); }} className="cal-menu-item">
+                <Search size={17} strokeWidth={1.75} aria-hidden /><span className="flex-1">מתי יש ללקוח תור?</span>
+              </button>
+                {view !== "month" && (
+              <button type="button" onClick={() => { setLocalCalStart(calStart); setLocalCalEnd(calEnd); setShowHoursPicker(true); setShowFilter(false); }} className="cal-menu-item">
+                <Clock size={17} strokeWidth={1.75} aria-hidden /><span className="flex-1">שעות תצוגה</span><span className="text-xs text-neutral-500" dir="ltr">{String(calStart).padStart(2,"0")}-{String(calEnd).padStart(2,"0")}</span>{showHidden && <Eye size={14} className="text-amber-600" aria-label="מוצגים גם תורים מוסתרים" />}
+              </button>
+                )}
+                {view !== "month" && !isMobile && (
+                  <div className="cal-menu-item">
+                    <span className="flex-1">גודל היומן</span>
+                    <button type="button" onClick={() => setHourHeight(h => Math.max(28, h - 20))} disabled={hourHeight <= 28} aria-label="הקטנה" className="w-8 h-8 rounded-lg border border-neutral-200 flex items-center justify-center disabled:opacity-40">−</button>
+                    <button type="button" onClick={() => setHourHeight(h => Math.min(220, h + 20))} disabled={hourHeight >= 220} aria-label="הגדלה" className="w-8 h-8 rounded-lg border border-neutral-200 flex items-center justify-center disabled:opacity-40">+</button>
+                  </div>
+                )}
+              <button type="button" onClick={() => { loadAppointments(); setShowFilter(false); }} className="cal-menu-item">
+                <RefreshCw size={17} strokeWidth={1.75} aria-hidden /><span className="flex-1">רענון</span>
+              </button>
+                {/* Day view: which barbers' columns are shown */}
+                {view === "day" && (
+                  <div className="border-t border-neutral-100 mt-1 pt-2 px-1">
                   <div className="flex items-center justify-between mb-1 px-1">
                     <span className="text-xs font-semibold text-neutral-700">{v.staffPlural}</span>
                     <button onClick={() => setVisibleStaff(allStaff.map(s => s.id))} className="text-[11px] text-slate-800">הכל</button>
@@ -6768,13 +6740,23 @@ export default function AdminCalendar() {
                       )}
                     </div>
                   )}
-                </div>
-              )}
-            </div>
-          )}
+                  </div>
+                )}
+              </div>
+            </>)}
+          </div>
 
-          {/* Refresh — desktop only */}
-          <button onClick={loadAppointments} className="cal-tool hidden sm:flex w-8 h-8 rounded-lg hover:bg-neutral-100 text-neutral-500 items-center justify-center shrink-0 mr-auto" title="רענן" aria-label="רענון"><RefreshCw size={16} aria-hidden /></button>
+          {/* New appointment button */}
+          <button onClick={() => {
+            const defaultStaffId =
+              (view === "week" || view === "3day") ? (weekBarber || allStaff[0]?.id || "") :
+              view === "day" ? (dayBarber || displayedStaff[0]?.id || allStaff[0]?.id || "") :
+              (allStaff[0]?.id || "");
+            setNewAppt({ staffId: defaultStaffId, date, time: "10:00", quick: false });
+          }}
+            className="cal-add flex items-center gap-1 px-3 py-2 bg-teal-600 text-white rounded-lg text-xs font-semibold hover:bg-teal-700 transition shrink-0">
+            <Plus size={16} aria-hidden />תור
+          </button>
         </div>
       </div>
 
