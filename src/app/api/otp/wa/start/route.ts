@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { resolveBusiness } from "@/lib/tenant";
 import { startVerification, businessWhatsappNumber, cleanDraft, type WaPurpose } from "@/lib/wa-verify";
 
-const BIZ = { id: true, messagingProvider: true, evolutionInstance: true, whatsappNumber: true } as const;
+const BIZ = { id: true, messagingProvider: true, evolutionInstance: true, whatsappNumber: true, waDownSince: true, phone: true } as const;
 
 // POST /api/otp/wa/start
 // Body: { purpose: "book" | "login", name?, draft?, businessId? }
@@ -36,7 +36,8 @@ export async function POST(req: NextRequest) {
     : await resolveBusiness(req, BIZ);
   if (!business) return NextResponse.json({ error: "business not found" }, { status: 400 });
   const number = await businessWhatsappNumber(business);
-  if (!number) return NextResponse.json({ error: "הוואטסאפ של העסק לא מחובר כרגע. אפשר להתקשר אלינו ונקבע יחד." }, { status: 503 });
+  // The line is down (blocked or logged out): the customer's message would reach nobody, so the page offers a call instead.
+  if (business.waDownSince || !number) return NextResponse.json({ error: "הוואטסאפ של העסק לא מחובר כרגע. אפשר להתקשר אלינו ונקבע יחד.", callPhone: business.phone || null }, { status: 503 });
 
   const v = await startVerification({ businessId: business.id, purpose, name: name || null, draft, replaces: ref(body.replaces) });
   const link = `https://wa.me/${number}?text=${encodeURIComponent(v.text)}`;

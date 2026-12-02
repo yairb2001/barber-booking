@@ -42,6 +42,7 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
   const [started, setStarted] = useState<Started | null>(null);
   const [waiting, setWaiting] = useState(false); // tapped: polling for the message
   const [error, setError] = useState("");
+  const [callPhone, setCallPhone] = useState(""); // the business line is down: call instead
   const [desktop, setDesktop] = useState(false);
   const [round, setRound] = useState(0); // a new message after the old one expired
   const doneRef = useRef(onDone);
@@ -66,7 +67,8 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
       }).catch(() => null);
       const d = await res?.json().catch(() => null);
       if (!live) return;
-      if (res?.ok && d?.link) { prevRef.current = d; setStarted(d); }
+      if (res?.ok && d?.link) { prevRef.current = d; setCallPhone(""); setStarted(d); }
+      else if (d?.callPhone) setCallPhone(d.callPhone);
       else setError(d?.error || "משהו השתבש, רענן את הדף ונסה שוב");
     }, 600);
     return () => { live = false; clearTimeout(t); };
@@ -123,6 +125,16 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
   }
 
   const disabled = !started;
+  if (callPhone) return (
+    <div className="space-y-2">
+      <p className="text-[13px] text-center" style={{ color: "var(--text-muted, #6b7280)" }}>הוואטסאפ שלנו לא זמין כרגע. מתקשרים ונקבע יחד.</p>
+      <a href={`tel:${callPhone}`}
+        className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl font-bold text-white text-[15px] active:scale-[0.98] transition-transform"
+        style={{ background: "var(--brand, #0a1633)" }}>
+        התקשרו לקביעת תור
+      </a>
+    </div>
+  );
   return (
     <div className="space-y-2">
       {error && <p className="text-[12px] text-center" style={{ color: "#dc2626" }}>{error}</p>}
