@@ -68,6 +68,11 @@ export const TEMPLATES: Record<string, Def> = {
   },
   // Conversation openers (Yair, 1.12.2026): the owner sends one when the window is
   // closed; the customer's tap or reply opens the free 24h window for anything else.
+  chator_open_hey: {
+    name: "chator_open_hey", category: "MARKETING", label: "פתיח: מה קורה?",
+    body: "היי {{1}}, זה {{2}} מ{{3}}, מה קורה?",
+    example: ["דני", "אוריה", "דומיננט"],
+  },
   chator_open_hi: {
     name: "chator_open_hi", category: "MARKETING", label: "פתיח: יש לי משהו בשבילך",
     body: "היי {{1}}, כאן {{2}} מ{{3}} 👋\nיש לי משהו בשבילך, אפשר לשלוח?",
@@ -88,7 +93,7 @@ export const TEMPLATES: Record<string, Def> = {
   },
 };
 
-export const OPENERS = ["chator_open_hi", "chator_open_appt", "chator_open_back"] as const;
+export const OPENERS = ["chator_open_hey", "chator_open_hi", "chator_open_appt", "chator_open_back"] as const;
 export type Opener = (typeof OPENERS)[number];
 
 const APPT_TEMPLATE: Record<string, string> = {

@@ -66,6 +66,7 @@ type ChatDetail = {
 
 /** Official WhatsApp openers (templates in src/lib/messaging/meta-templates.ts). */
 const OPENERS = [
+  { name: "chator_open_hey", label: "מה קורה?" },
   { name: "chator_open_hi", label: "יש לי משהו בשבילך" },
   { name: "chator_open_appt", label: "לגבי התור שלך" },
   { name: "chator_open_back", label: "מזמן לא ראינו אותך" },
