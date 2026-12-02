@@ -75,10 +75,10 @@ export async function graph<T = Record<string, unknown>>(
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),
     });
-    const j = (await res.json().catch(() => null)) as (T & { error?: { message?: string; code?: number; error_user_msg?: string } }) | null;
+    const j = (await res.json().catch(() => null)) as (T & { error?: { message?: string; code?: number; error_user_msg?: string; error_data?: { details?: string } } }) | null;
     if (!res.ok || j?.error) {
       const e = j?.error;
-      return { ok: false, status: res.status, data: null, code: e?.code, error: `Meta ${res.status}${e?.code ? ` #${e.code}` : ""}: ${(e?.error_user_msg || e?.message || "").slice(0, 200)}` };
+      return { ok: false, status: res.status, data: null, code: e?.code, error: `Meta ${res.status}${e?.code ? ` #${e.code}` : ""}: ${[e?.message, e?.error_user_msg, e?.error_data?.details].filter(Boolean).join(" | ").slice(0, 400)}` };
     }
     return { ok: true, status: res.status, data: j };
   } catch (e) {

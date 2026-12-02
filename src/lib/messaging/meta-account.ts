@@ -116,15 +116,14 @@ export async function connectWithToken(businessId: string, token: string, knownW
     // The test number (+1 555…) never serves customers.
     const n = nums.data?.data?.find(x => !/^\+?1\s?555/.test(x.display_phone_number ?? ""));
     if (!n) continue;
-    const sub = await graph(token, "POST", `${wabaId}/subscribed_apps`);
-    if (!sub.ok) return { ok: false, error: `subscribe: ${sub.error}` };
-    const reg = await graph(token, "POST", `${n.id}/register`, { messaging_product: "whatsapp", pin: pinFor(n.id) });
-    if (!reg.ok) return { ok: false, error: `register: ${reg.error}` };
+    // Kept even if registering fails (a new account waits for Meta's review):
+    // registerSaved() is retried until it succeeds. messagingProvider stays as it was.
     await prisma.business.update({
       where: { id: businessId },
       data: { metaWabaId: wabaId, metaPhoneNumberId: n.id, metaAccessToken: token, metaOnBizApp: false, metaConnectedAt: new Date() },
     });
-    await refreshHealth(businessId);
+    const reg = await registerSaved(businessId);
+    if (!reg.ok) return { ok: false, error: `המספר מחובר, הרישום מחכה לאישור מטא (${reg.error})` };
     return { ok: true };
   }
   // Safe to show: account ids and number counts, never the token.
@@ -145,4 +144,16 @@ async function wabasOf(token: string, scopes: { scope: string; target_ids?: stri
     }
   }
   return Array.from(ids);
+}
+
+/** Subscribe our app to the saved account and register its number (safe to repeat). */
+export async function registerSaved(businessId: string): Promise<{ ok: boolean; error?: string }> {
+  const c = await metaCreds(businessId);
+  if (!c?.wabaId) return { ok: false, error: "not_connected" };
+  const sub = await graph(c.token, "POST", `${c.wabaId}/subscribed_apps`);
+  if (!sub.ok) return { ok: false, error: `subscribe: ${sub.error}` };
+  const reg = await graph(c.token, "POST", `${c.phoneNumberId}/register`, { messaging_product: "whatsapp", pin: pinFor(c.phoneNumberId) });
+  if (!reg.ok) return { ok: false, error: `register: ${reg.error}` };
+  await refreshHealth(businessId);
+  return { ok: true };
 }
