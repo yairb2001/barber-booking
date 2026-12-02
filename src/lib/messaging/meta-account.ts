@@ -99,14 +99,16 @@ export async function costLastDays(businessId: string, days = 30): Promise<Cost 
  * The token says which WhatsApp account it covers (debug_token); its real number
  * is subscribed and registered like the signup path. The token is only stored.
  */
-export async function connectWithToken(businessId: string, token: string): Promise<{ ok: boolean; error?: string }> {
+export async function connectWithToken(businessId: string, token: string, knownWabaId?: string): Promise<{ ok: boolean; error?: string }> {
   const secret = await metaAppSecret();
   if (!secret) return { ok: false, error: "meta_app_not_configured" };
-  const dbg = await graph<{ data?: { is_valid?: boolean; granular_scopes?: { scope: string; target_ids?: string[] }[] } }>(
+  const dbg = await graph<{ data?: { is_valid?: boolean; scopes?: string[]; granular_scopes?: { scope: string; target_ids?: string[] }[] } }>(
     `${META_APP_ID}|${secret}`, "GET", `debug_token?input_token=${encodeURIComponent(token)}`,
   );
-  if (!dbg.ok || !dbg.data?.data?.is_valid) return { ok: false, error: "האסימון לא תקין" };
-  const wabas = await wabasOf(token, dbg.data.data.granular_scopes ?? []);
+  if (!dbg.ok || !dbg.data?.data?.is_valid) return { ok: false, error: `האסימון לא תקין${dbg.ok ? "" : ` (${dbg.error})`}` };
+  const scopes = dbg.data.data.granular_scopes ?? [];
+  const wabas = await wabasOf(token, scopes);
+  if (knownWabaId && !wabas.includes(knownWabaId)) wabas.unshift(knownWabaId);
   const seen: string[] = [];
   for (const wabaId of wabas) {
     const nums = await graph<{ data?: { id: string; display_phone_number?: string }[] }>(token, "GET", `${wabaId}/phone_numbers?fields=id,display_phone_number`);
@@ -126,7 +128,7 @@ export async function connectWithToken(businessId: string, token: string): Promi
     return { ok: true };
   }
   // Safe to show: account ids and number counts, never the token.
-  return { ok: false, error: `לא נמצא מספר אמיתי בחשבון שהאסימון מכסה (${seen.join(", ") || "לא נמצא אף חשבון"})` };
+  return { ok: false, error: `לא נמצא מספר אמיתי בחשבון שהאסימון מכסה (${seen.join(", ") || "לא נמצא אף חשבון"}; הרשאות: ${(dbg.data.data.scopes ?? scopes.map(x => x.scope)).join(", ") || "אין"})` };
 }
 
 /**

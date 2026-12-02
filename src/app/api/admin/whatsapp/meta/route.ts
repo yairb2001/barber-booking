@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
   if (b.action === "connect_token") {
     const t = String(b.token ?? "").trim();
     if (t.length < 50) return NextResponse.json({ error: "זה לא נראה כמו אסימון של מטא" }, { status: 400 });
-    const r = await connectWithToken(biz.id, t);
+    const r = await connectWithToken(biz.id, t, String(b.wabaId ?? "").replace(/\D/g, "") || undefined);
     return NextResponse.json(r, { status: r.ok ? 200 : 502 });
   }
 
