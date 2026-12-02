@@ -85,14 +85,22 @@ function embeddedSignup(appId: string, configId: string, bizApp: boolean): Promi
         else reject(new Error("החיבור לא הושלם"));
       }, { config_id: configId, response_type: "code", override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: "3", ...(bizApp ? { featureType: "whatsapp_business_app_onboarding" } : {}) } });
     };
+    // Safari (iPhone) blocks a popup that isn't opened in the tap itself, so the SDK is preloaded (loadMetaSdk).
     if (window.FB) return open();
-    window.fbAsyncInit = open;
-    const s = document.createElement("script");
-    s.src = "https://connect.facebook.net/en_US/sdk.js";
-    s.async = true; s.crossOrigin = "anonymous";
-    s.onerror = () => reject(new Error("לא הצלחנו לטעון את החלון של מטא"));
-    document.body.appendChild(s);
+    window.removeEventListener("message", onMsg);
+    loadMetaSdk();
+    reject(new Error("החלון של מטא עוד נטען. לחץ שוב בעוד רגע"));
   });
+}
+
+/** Load Meta's SDK ahead of the tap. */
+function loadMetaSdk() {
+  if (window.FB || document.getElementById("meta-sdk")) return;
+  const s = document.createElement("script");
+  s.id = "meta-sdk";
+  s.src = "https://connect.facebook.net/en_US/sdk.js";
+  s.async = true; s.crossOrigin = "anonymous";
+  document.body.appendChild(s);
 }
 
 export default function OfficialWhatsAppPage() {
@@ -107,6 +115,7 @@ export default function OfficialWhatsAppPage() {
     fetch(`/api/admin/whatsapp/meta${refresh ? "?refresh=1" : ""}`).then(r => r.json()).then(setData).catch(() => setMsg({ ok: false, text: "לא הצלחנו לטעון. נסו לרענן." }));
   }, []);
   useEffect(() => { load(true); }, [load]);
+  useEffect(() => { if (data?.signup.configId && !data.connected) loadMetaSdk(); }, [data?.signup.configId, data?.connected]);
 
   async function act(action: string, extra: Record<string, unknown> = {}, ok = "בוצע") {
     setBusy(action); setMsg(null);
