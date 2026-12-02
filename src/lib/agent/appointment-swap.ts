@@ -368,7 +368,7 @@ export async function requestAppointmentMove(opts: {
       return `❌ לא בוצעה העברה — אל תגיד ללקוח שהתור הועבר. השעה ${targetStartTime} נתפסה הרגע אצל ${appt.staff.name}. קרא ל-get_available_slots והצע שעה אחרת.`;
     }
     await refreshReminders([appt.id]);
-    return `✅ העברתי את התור של ${firstName(appt.customer.name)} ל-${hebDate(dateOnly(targetDate))} בשעה ${targetStartTime} אצל ${appt.staff.name} (אותו ספר). אשר ללקוח שזה סודר.`;
+    return `✅ העברתי את התור של ${firstName(appt.customer.name) || appt.customer.name} ל-${hebDate(dateOnly(targetDate))} בשעה ${targetStartTime} אצל ${appt.staff.name} (אותו ספר). אשר ללקוח שזה סודר.`;
   }
 
   // ── Step 2: customer doesn't mind the barber → any FREE barber, silently ───
@@ -395,7 +395,7 @@ export async function requestAppointmentMove(opts: {
         return `❌ לא בוצעה העברה — אל תגיד ללקוח שהתור הועבר. השעה ${targetStartTime} נתפסה הרגע אצל ${freeOther.name}. קרא ל-get_available_slots והצע שעה אחרת.`;
       }
       await refreshReminders([appt.id]);
-      return `✅ העברתי את התור של ${firstName(appt.customer.name)} ל-${hebDate(dateOnly(targetDate))} בשעה ${targetStartTime} אצל ${freeOther.name}. אמור ללקוח שאצל ${appt.staff.name} לא היה פנוי באותה שעה, אז קבעתי אצל ${freeOther.name} — ושאל אם זה מתאים לו.`;
+      return `✅ העברתי את התור של ${firstName(appt.customer.name) || appt.customer.name} ל-${hebDate(dateOnly(targetDate))} בשעה ${targetStartTime} אצל ${freeOther.name}. אמור ללקוח שאצל ${appt.staff.name} לא היה פנוי באותה שעה, אז קבעתי אצל ${freeOther.name} — ושאל אם זה מתאים לו.`;
     }
   }
 

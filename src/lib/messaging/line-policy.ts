@@ -101,6 +101,7 @@ const PHRASES: string[][] = [
   ["נתראה!", "נתראה בקרוב!", "מחכים לך!"],
 ];
 const GREETINGS = ["שלום {n} 👋", "היי {n} 👋", "היי {n}, מה נשמע? 👋", "{n}, שלום 👋"];
+const BARE_GREETINGS = ["שלום 👋", "היי 👋", "היי, מה נשמע? 👋"];
 
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 
@@ -108,6 +109,7 @@ const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 export function varyPhrasing(body: string, kind: string, business: { messagingProvider: string | null }): string {
   if (!isUnofficialLine(business) || !VARY_KINDS.has(kind)) return body;
   let out = body.replace(/^(?:שלום|היי|הי) ([^\s,!👋]+)[ ,!]*👋?[ \t]*(?=\n|$)/, (_, n: string) => pick(GREETINGS).replace("{n}", n));
+  if (out === body) out = body.replace(/^(?:שלום|היי|הי)[ ,!]*👋[ \t]*(?=\n|$)/, () => pick(BARE_GREETINGS));
   for (const group of PHRASES) {
     const hit = group.find(p => out.includes(p));
     if (hit) out = out.replace(hit, pick(group));
@@ -143,6 +145,12 @@ export async function automatedContext(businessId: string, phone: string, sinceM
 // No management link (a cold link from a number he may never have written to);
 // instead an invitation to answer, so the line gets a reply (Yair, 1.12.2026).
 export const STAFF_BOOKED_ASK = "רוצה לבטל או לשנות? פשוט תכתוב לי כאן. תסמן לי 👍 שקיבלת.";
+const LIKE_ASK = " תסמן לי 👍 שקיבלת.";
+
+/** A body that already asks "1 / 2" needs no 👍 request too. */
+export function oneAsk(body: string, confirmAskLine: string): string {
+  return body.includes(confirmAskLine) ? body.replace(LIKE_ASK, "") : body;
+}
 
 /** The confirmation body with the ask in place of the management link. */
 export function withStaffBookedAsk(body: string, link: string, cancelLineText: string): string {
@@ -153,21 +161,54 @@ export function withStaffBookedAsk(body: string, link: string, cancelLineText: s
 /** Only 👍 (any skin tone, any count). */
 const isBareLike = (t: string) => { const x = t.replace(/\s/g, "").replace(/\uD83C[\uDFFB-\uDFFF]/g, ""); return x.length > 0 && x.split("👍").join("") === ""; };
 
+// Words that only thank or acknowledge ("תודה רבה אחי", "סבבה מעולה", "ok thanks").
+const ACK_WORDS = new Set([
+  "תודה", "תודות", "רבה", "ענקית", "סבבה", "אחלה", "מעולה", "מצוין", "מצויין", "יופי", "מושלם", "פצצה", "אש", "תותח",
+  "קיבלתי", "קיבלנו", "התקבל", "אוקיי", "אוקי", "בסדר", "נתראה", "להתראות", "אחי", "אח", "גבר", "מלך", "נשמה", "חביבי",
+  "יא", "וואלה", "לך", "לכם", "גם", "ok", "okay", "k", "thanks", "thank", "you", "thx", "great", "cool", "perfect",
+]);
+// Our messages a thank-you may answer without anything left open. Not an offer
+// (waitlist, swap): there "סבבה" is a yes and goes on to its handler.
+const ACK_KINDS = new Set(["confirmation", "first_booking", "reminder_24h", "reminder_2h", "appointment_cancelled", "appointment_moved", "walk_in"]);
+const EMOJI = new RegExp("[\\p{Extended_Pictographic}\\u{1F3FB}-\\u{1F3FF}\\u200d\\ufe0f]", "gu");
+
+/**
+ * A message that only thanks or acknowledges: emoji only, or acknowledgement
+ * words only. Anything with a question mark, a digit or another word (a
+ * request, a question) is not one.
+ */
+export function isAckOnly(text: string): boolean {
+  const t = text.trim();
+  if (!t || /[?\d]/.test(t)) return false;
+  const words = t.replace(EMOJI, " ").toLowerCase().replace(/[.,!:;()"'\-–—~]+/g, " ").split(/\s+/).filter(Boolean)
+    .map(w => (w.length > 2 && w.startsWith("ו") && ACK_WORDS.has(w.slice(1)) ? w.slice(1) : w));
+  return words.every(w => ACK_WORDS.has(w)) && (words.length > 0 || t.replace(EMOJI, "").trim() === "");
+}
+
 /**
  * A bare 👍 answering our staff-booked confirmation or the 24h reminder: the
  * appointment is marked as acknowledged (confirmedAt) and nobody answers it.
  * Anywhere else a 👍 goes to the agent as before. Returns true when consumed.
  */
 export async function handleLikeReply(businessId: string, phone: string, text: string): Promise<boolean> {
-  if (!isBareLike(text)) return false;
+  const like = isBareLike(text);
+  if (!like && !isAckOnly(text)) return false;
   const last = await prisma.messageLog.findFirst({
     where: { businessId, customerPhone: { in: phoneVariants(phone) }, status: { in: ["sent", "delivered", "read"] }, kind: { notIn: ["agent_error"] } },
     orderBy: [{ sentAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
     select: { kind: true, body: true, appointmentId: true, sentAt: true },
   });
   if (!last?.appointmentId || !last.sentAt || Date.now() - last.sentAt.getTime() > 72 * 3_600_000) return false;
+  // The agent (or the owner) wrote since: "סבבה" may answer his question, so it is his.
+  const since = await prisma.conversationMessage.findFirst({
+    where: { role: "assistant", createdAt: { gt: new Date(last.sentAt.getTime() + 5_000) }, conversation: { businessId, phone: { in: phoneVariants(phone) } } },
+    select: { id: true },
+  });
+  if (since) return false;
   const asked = last.body.includes("👍") || last.kind === "reminder_24h";
-  if (!asked) return false;
+  if (!like && !ACK_KINDS.has(last.kind)) return false;
+  // A thank-you / emoji to a confirmation or reminder is logged, never answered (2.12.2026).
+  if (!asked) return !like;
   await prisma.appointment.updateMany({ where: { id: last.appointmentId, confirmedAt: null, status: { in: ["pending", "confirmed"] } }, data: { confirmedAt: new Date() } });
   return true;
 }

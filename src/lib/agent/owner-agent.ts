@@ -19,9 +19,12 @@ import type { Prisma } from "@prisma/client";
 import { recordAgentUsage } from "@/lib/agent/usage";
 import { prisma } from "@/lib/prisma";
 import { refreshReminders } from "@/lib/reminders-sweep";
-import { sendMessage, firstName } from "@/lib/messaging";
+import { sendMessage, firstName, hey } from "@/lib/messaging";
+import { STAFF_BOOKED_ASK, oneAsk } from "@/lib/messaging/line-policy";
+import { isUnofficialLine } from "@/lib/messaging/line";
+import { confirmationsEnabled, withConfirmAsk, CONFIRM_ASK_LINE } from "@/lib/confirmations";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
-import { getBusinessNow, timeToMinutes, minutesToTime } from "@/lib/utils";
+import { getBusinessNow, timeToMinutes, minutesToTime, appointmentInstant } from "@/lib/utils";
 import { computeDayAvailability, resolveStaffService } from "@/lib/agent/availability";
 import { setupFieldsFor, missingCoreFields, unansweredFields, type SetupConfig } from "@/lib/agent/setup-fields";
 
@@ -370,7 +373,7 @@ export async function execOwnerTool(
           ? `מ-${fromTime} ל-${toTime}`
           : `ל-${hebDayLabel(toDateIso)} בשעה ${toTime}`;
         const body =
-          `היי ${firstName(appt.customer.name)}, עדכון לגבי התור שלך ב-${await shopDisplayName(businessId)} — ` +
+          `${hey(appt.customer.name)}, עדכון לגבי התור שלך ב-${await shopDisplayName(businessId)} — ` +
           `הוא הועבר ${when}. נתראה!`;
         const res = await sendMessage({
           businessId,
@@ -485,7 +488,7 @@ export async function execOwnerTool(
           businessId,
           customerPhone: appt.customer.phone,
           kind: "appointment_moved",
-          body: `היי ${firstName(appt.customer.name)}, עדכון לגבי התור שלך ב-${await shopDisplayName(businessId)} — הוא הועבר ${when}. נתראה!`,
+          body: `${hey(appt.customer.name)}, עדכון לגבי התור שלך ב-${await shopDisplayName(businessId)} — הוא הועבר ${when}. נתראה!`,
         });
         notified = res.ok;
       }
@@ -585,12 +588,12 @@ export async function execOwnerTool(
 
       let notified = false;
       if (customer.phone) {
-        const res = await sendMessage({
-          businessId,
-          customerPhone: customer.phone,
-          kind: "confirmation",
-          body: `היי ${firstName(customer.name)}, נקבע לך תור ב-${await shopDisplayName(businessId)} ל-${hebDayLabel(date)} בשעה ${time} — ${service.name} אצל ${staff.name}. נתראה!`,
-        });
+        const biz = await prisma.business.findUnique({ where: { id: businessId }, select: { settings: true, messagingProvider: true } });
+        let body = `${hey(customer.name)}, נקבע לך תור ב-${await shopDisplayName(businessId)} ל-${hebDayLabel(date)} בשעה ${time} — ${service.name} אצל ${staff.name}. נתראה!`;
+        if (biz && isUnofficialLine(biz)) body += "\n\n" + STAFF_BOOKED_ASK;
+        const hoursAhead = (appointmentInstant(appt.date, appt.startTime).getTime() - Date.now()) / 3_600_000;
+        if (biz && confirmationsEnabled(biz.settings) && hoursAhead > 0 && hoursAhead < 27) body = oneAsk(withConfirmAsk(body), CONFIRM_ASK_LINE);
+        const res = await sendMessage({ businessId, appointmentId: appt.id, customerPhone: customer.phone, kind: "confirmation", body });
         notified = res.ok;
       }
       return `נקבע: ${customer.name} | ${date} ${time}–${endTime} | ${service.name} אצל ${staff.name} | ${eff.price}₪. אישור ללקוח: ${customer.phone ? (notified ? "נשלח" : "נכשל") : "אין טלפון"}. id=${appt.id}`;
@@ -618,7 +621,7 @@ export async function execOwnerTool(
       if (notifyCustomer && appt.customer.phone) {
         const dateIso = new Date(appt.date).toISOString().slice(0, 10);
         const body =
-          `היי ${firstName(appt.customer.name)}, התור שלך ב-${await shopDisplayName(businessId)} ל-${hebDayLabel(dateIso)} ` +
+          `${hey(appt.customer.name)}, התור שלך ב-${await shopDisplayName(businessId)} ל-${hebDayLabel(dateIso)} ` +
           `בשעה ${appt.startTime} בוטל${reason ? ` (${reason})` : ""}. ` +
           `מוזמן לתאם תור חדש מתי שנוח לך.`;
         const res = await sendMessage({
@@ -1013,11 +1016,11 @@ export async function execOwnerTool(
         targetDate = new Date(`${newDateIso}T00:00:00.000Z`);
         targetStartTime = newTime;
         msgKind = "move_proposal";
-        body = `היי ${firstName(appt.customer.name)}, רצינו לבדוק — אפשר להעביר את התור שלך ב-${await shopDisplayName(businessId)} ל-${hebDayLabel(newDateIso)} בשעה ${newTime}? עני/ה כן או לא 🙏`;
+        body = `${hey(appt.customer.name)}, רצינו לבדוק — אפשר להעביר את התור שלך ב-${await shopDisplayName(businessId)} ל-${hebDayLabel(newDateIso)} בשעה ${newTime}? עני/ה כן או לא 🙏`;
       } else if (type === "cancel") {
         const reason = ((input.reason as string) || "").trim();
         msgKind = "cancel_proposal";
-        body = `היי ${firstName(appt.customer.name)}, לגבי התור שלך ב-${await shopDisplayName(businessId)} ל-${hebDayLabel(curDateIso)} בשעה ${appt.startTime}${reason ? ` — ${reason}` : ""}. צריך לבטל אותו — בסדר מצידך? כן/לא 🙏`;
+        body = `${hey(appt.customer.name)}, לגבי התור שלך ב-${await shopDisplayName(businessId)} ל-${hebDayLabel(curDateIso)} בשעה ${appt.startTime}${reason ? ` — ${reason}` : ""}. צריך לבטל אותו — בסדר מצידך? כן/לא 🙏`;
       } else {
         const candId = (input.swap_with_appointment_id as string) || "";
         if (!candId) return "שגיאה: לסוג swap צריך swap_with_appointment_id.";
@@ -1029,7 +1032,7 @@ export async function execOwnerTool(
         candidateAppointmentId = cand.id;
         customerPhone = cand.customer.phone; // the CANDIDATE is the one asked
         msgKind = "swap_proposal";
-        body = `היי ${firstName(cand.customer.name)}, אפשר להעביר את שעת התור שלך ב-${await shopDisplayName(businessId)} מ-${cand.startTime} ל-${appt.startTime}? כן/לא 🙏`;
+        body = `${hey(cand.customer.name)}, אפשר להעביר את שעת התור שלך ב-${await shopDisplayName(businessId)} מ-${cand.startTime} ל-${appt.startTime}? כן/לא 🙏`;
       }
 
       if (!customerPhone) return "שגיאה: ללקוח אין מספר טלפון לשליחת הבקשה.";

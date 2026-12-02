@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { telHref } from "@/lib/messaging/phone";
+import { hey } from "@/lib/messaging/names";
 import { pickFriendSource } from "@/lib/referral";
 import { israeliHoliday } from "@/lib/israeli-holidays";
 import { insightsSummaryLine, usualLine } from "@/lib/customer-insights";
@@ -2261,9 +2262,9 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
   // Build template messages with the customer/staff/time info already filled in
   const apptDateLabel = new Date(appt.date).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
   const quickTemplates = [
-    `היי ${appt.customer.name}, רק לאשר שהתור שלך ב${apptDateLabel} ב-${appt.startTime} עדיין רלוונטי? 🙏`,
-    `היי ${appt.customer.name}, אני מאחר/ת בכמה דקות, מתנצל/ת על העיכוב 🙏`,
-    `היי ${appt.customer.name}, התור הקרוב מתחיל בעוד 10 דקות. נתראה בקרוב! ✂️`,
+    `${hey(appt.customer.name)}, רק לאשר שהתור שלך ב${apptDateLabel} ב-${appt.startTime} עדיין רלוונטי? 🙏`,
+    `${hey(appt.customer.name)}, אני מאחר/ת בכמה דקות, מתנצל/ת על העיכוב 🙏`,
+    `${hey(appt.customer.name)}, התור הקרוב מתחיל בעוד 10 דקות. נתראה בקרוב! ✂️`,
   ];
 
   useEffect(() => {
@@ -4024,7 +4025,7 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
   // for 24h so the bot won't talk over the manager's reply).
   function openMessage(w: WaitlistEntry) {
     setMsgTarget(w);
-    setMsgText(`היי ${w.customer.name.split(" ")[0]}, `);
+    setMsgText(`${hey(w.customer.name)}, `);
     setMsgError("");
   }
   async function sendWaitlistMessage() {
