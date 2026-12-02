@@ -22,6 +22,10 @@ import { refreshReminders } from "@/lib/reminders-sweep";
 import { sendMessage, firstName, hey } from "@/lib/messaging";
 import { STAFF_BOOKED_ASK, oneAsk } from "@/lib/messaging/line-policy";
 import { isUnofficialLine } from "@/lib/messaging/line";
+import { isOfficial } from "@/lib/msg-flow";
+
+/** Official WhatsApp sends at once; an unofficial line is paced to avoid a ban. */
+const businessIsOfficial = async (id: string) => isOfficial((await prisma.business.findUnique({ where: { id }, select: { messagingProvider: true } })) ?? {});
 import { confirmationsEnabled, withConfirmAsk, CONFIRM_ASK_LINE } from "@/lib/confirmations";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 import { getBusinessNow, timeToMinutes, minutesToTime, appointmentInstant } from "@/lib/utils";
@@ -658,11 +662,12 @@ export async function execOwnerTool(
       }
       if (byPhone.size === 0) return "אין לקוחות עם תור היום — לא נשלח כלום.";
 
-      // Ban-safe drip: stagger ~1/min, drained by the drip-queue cron.
-      const INTERVAL_SEC = 60;
+      // Ban-safe drip on an unofficial line: ~1/min, drained by the drip-queue cron.
+      const official = await businessIsOfficial(businessId);
+      const INTERVAL_SEC = official ? 0 : 60;
       const now = Date.now();
       const rows = Array.from(byPhone.entries()).map(([phone, name], i) => {
-        const jitterMs = Math.floor((Math.random() * 20 - 10) * 1000);
+        const jitterMs = official ? 0 : Math.floor((Math.random() * 20 - 10) * 1000);
         return {
           businessId,
           customerPhone: phone,
@@ -776,7 +781,8 @@ export async function execOwnerTool(
         resolved.set(wp[0].phone as string, wp[0].name);
       }
       if (resolved.size === 0) return `לא זוהה אף לקוח. ${problems.join("; ")}`;
-      const INTERVAL_SEC = 60;
+      const official = await businessIsOfficial(businessId);
+      const INTERVAL_SEC = official ? 0 : 60;
       const now = Date.now();
       const rows = Array.from(resolved.entries()).map(([phone, name], i) => ({
         businessId,
@@ -784,7 +790,7 @@ export async function execOwnerTool(
         kind: "agent_broadcast",
         body: message.replace(/\{name\}/g, firstName(name)),
         status: "scheduled",
-        scheduledFor: new Date(now + i * INTERVAL_SEC * 1000 + Math.floor((Math.random() * 20 - 10) * 1000)),
+        scheduledFor: new Date(now + i * INTERVAL_SEC * 1000 + (official ? 0 : Math.floor((Math.random() * 20 - 10) * 1000))),
       }));
       await prisma.messageLog.createMany({ data: rows });
       const etaMin = Math.ceil((resolved.size * INTERVAL_SEC) / 60);

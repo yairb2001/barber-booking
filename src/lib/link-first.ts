@@ -22,6 +22,7 @@ import { getRootBusinessId } from "@/lib/tenant";
 import { getBusinessNow } from "@/lib/utils";
 import { DEFAULT_GREETING_TEMPLATE, DEFAULT_NUDGE_TEMPLATE, DEFAULT_REGREET_DAYS } from "@/lib/link-first-defaults";
 import { isPhoneLikeName } from "@/lib/agent/followup-shared";
+import { isOfficial } from "@/lib/msg-flow";
 
 /**
  * Resolve the name to address the customer with (owner's rule):
@@ -324,21 +325,21 @@ export async function runLinkNudges(): Promise<{ checked: number; sent: number }
 
   let sent = 0;
   const seen = new Set<string>();
-  // Anti-blast: at most ONE proactive nudge per business per run. Others stay
-  // candidates for the next pass (~2 min later), so a backlog drips out slowly
-  // instead of firing a burst that WhatsApp could flag.
+  // Anti-blast on an unofficial line: at most ONE proactive nudge per business
+  // per run. Others stay candidates for the next pass (~2 min later), so a
+  // backlog drips out instead of a burst WhatsApp could flag. Official: no limit.
   const nudgedBusinesses = new Set<string>();
   for (const g of greetings) {
     const key = `${g.businessId}|${g.customerPhone}`;
     if (seen.has(key)) continue; // one nudge per phone per run
     seen.add(key);
-    if (nudgedBusinesses.has(g.businessId)) continue;
 
     const biz = await prisma.business.findUnique({
       where: { id: g.businessId },
-      select: { id: true, slug: true, settings: true },
+      select: { id: true, slug: true, settings: true, messagingProvider: true },
     });
     if (!biz || !isLinkFirstEnabled(biz.settings)) continue; // toggled off since
+    if (!isOfficial(biz) && nudgedBusinesses.has(biz.id)) continue;
 
     const phone = g.customerPhone; // stored normalized (972…)
     const localPhone = phone.startsWith("972") ? "0" + phone.slice(3) : phone;

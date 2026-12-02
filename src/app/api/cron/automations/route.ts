@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { enqueueMessage, firstName } from "@/lib/messaging";
 import { getBusinessNow } from "@/lib/utils";
+import { isOfficial } from "@/lib/msg-flow";
 
 // Ban-safety: never blast every due customer at once (same reasoning as
 // broadcast — see src/app/api/admin/messaging/broadcast/route.ts). Enqueue
@@ -201,11 +202,10 @@ export async function GET(req: NextRequest) {
         .replace(/\{\{business\}\}/g,    auto.business.name)
         .replace(/\{\{booking_url\}\}/g, bookingUrl);
 
-      // Ban-safety: enqueue with a staggered scheduledFor instead of sending
-      // inline. The drip-queue cron drains this at a safe pace and (see
-      // deliverMessageLog) mirrors it into the conversation thread once it
-      // actually goes out, so a later reply still has context.
-      const scheduledFor = new Date(now.getTime() + i * REENGAGE_INTERVAL_SEC * 1000);
+      // Enqueued, not sent inline: the drip-queue cron drains it and (see
+      // deliverMessageLog) mirrors it into the conversation thread once it goes
+      // out. Ban-safety stagger on an unofficial line; official sends at once.
+      const scheduledFor = new Date(now.getTime() + i * (isOfficial(auto.business) ? 0 : REENGAGE_INTERVAL_SEC) * 1000);
       enqueueMessage({
         businessId: auto.businessId,
         customerPhone: customer.phone,
