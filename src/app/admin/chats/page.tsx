@@ -1,6 +1,7 @@
 "use client";
 import { AlarmClock, Phone, Ban, Inbox } from "lucide-react";
 import { useVocab } from "@/components/VocabProvider";
+import { OpenerPicker } from "@/components/chats/OpenerPicker";
 
 import { useEffect, useRef, useState, useCallback, Fragment } from "react";
 import { useRouter } from "next/navigation";
@@ -64,17 +65,6 @@ type ChatDetail = {
   messages: ChatMessage[];
 };
 
-/** Official WhatsApp openers (templates in src/lib/messaging/meta-templates.ts). */
-const OPENERS = [
-  { name: "chator_open_hey", label: "מה קורה?" },
-  { name: "chator_open_hi", label: "יש לי משהו בשבילך" },
-  { name: "chator_open_appt", label: "לגבי התור שלך" },
-  { name: "chator_open_back", label: "מזמן לא ראינו אותך" },
-] as const;
-const OPENER_ERROR: Record<string, string> = {
-  no_upcoming_appointment: "אין ללקוח תור קרוב",
-  window_closed: "החלון סגור. שלחו פתיח",
-};
 
 // Chat-list timestamp, WhatsApp-style: the time today, "אתמול" yesterday, the
 // weekday within the last week, and a date for anything older — so a row shows
@@ -257,17 +247,6 @@ export default function ChatsPage() {
     finally { setVoiceBusy(false); }
   }
   const [voiceOpen, setVoiceOpen] = useState(false);   // recording / preview takes over the composer row
-
-  async function sendOpener(name: string) {
-    if (!selId || sending) return;
-    setSending(true); setError("");
-    try {
-      const res = await fetch(`/api/admin/chats/${selId}/opener`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) setError(String(data.error || "").startsWith("template_not_approved") ? "הפתיח עוד לא אושר במטא" : OPENER_ERROR[data.error] || "שגיאה בשליחה");
-      else { fetchDetail(selId); fetchList(); }
-    } finally { setSending(false); }
-  }
 
   async function send() {
     if ((!selId && !virtualThread) || !draft.trim() || sending) return;
@@ -665,17 +644,7 @@ export default function ChatsPage() {
               {detail?.window && (detail.window.openUntil ? (
                 <p className="text-[11px] text-emerald-700 mb-1.5">החלון פתוח עוד {Math.max(1, Math.round((new Date(detail.window.openUntil).getTime() - Date.now()) / 3_600_000))} שעות: אפשר לכתוב חופשי</p>
               ) : (
-                <div className="mb-2 space-y-2">
-                  <p className="text-xs text-slate-600">הלקוח לא כתב ב־24 השעות האחרונות. שלחו פתיח, וכשהוא עונה אפשר לכתוב חופשי.</p>
-                  <div className="flex flex-wrap gap-2">
-                    {OPENERS.map(o => (
-                      <button key={o.name} onClick={() => sendOpener(o.name)} disabled={sending}
-                        className="border border-teal-600 text-teal-700 hover:bg-teal-50 disabled:opacity-40 rounded-full px-3 py-1.5 text-xs font-semibold transition">
-                        {o.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                selId && <OpenerPicker convId={selId} onSent={() => { fetchDetail(selId); fetchList(); }} />
               ))}
               {!(detail?.window && !detail.window.openUntil) && <div className="flex gap-2 items-end">
                 {!voiceOpen && (

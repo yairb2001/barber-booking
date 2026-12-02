@@ -203,10 +203,25 @@ export async function sendOfficial(log: Log, biz: Biz, parts: string[]): Promise
   return p.sendTemplate(log.customerPhone, t);
 }
 
+export type OpenerVars = { customer: string; sender: string; when?: string };
+const openerParams = (biz: { name: string }, name: Opener, v: OpenerVars) => [v.customer, v.sender, biz.name, ...(name === "chator_open_appt" ? [v.when || "הקרוב"] : [])];
+
+/** An opener's text as the customer will see it. */
+export const fillOpener = (biz: { name: string }, name: Opener, v: OpenerVars) => {
+  const params = openerParams(biz, name, v);
+  return TEMPLATES[name].body!.replace(/\{\{(\d+)\}\}/g, (_, i) => params[Number(i) - 1] ?? "");
+};
+
+/** Which openers Meta has approved for the business. */
+export async function approvedOpeners(businessId: string): Promise<Set<string>> {
+  const rows = await prisma.whatsAppTemplate.findMany({ where: { businessId, name: { in: [...OPENERS] }, language: TEMPLATE_LANGUAGE, status: "APPROVED" }, select: { name: true } });
+  return new Set(rows.map(r => r.name));
+}
+
 /** Fill an opener's text (for the chat thread) and send it. */
-export async function sendOpener(biz: Biz, phone: string, name: Opener, v: { customer: string; sender: string; when?: string }): Promise<SendResult & { text: string }> {
-  const params = [v.customer, v.sender, biz.name, ...(name === "chator_open_appt" ? [v.when || "הקרוב"] : [])];
-  const text = TEMPLATES[name].body!.replace(/\{\{(\d+)\}\}/g, (_, i) => params[Number(i) - 1] ?? "");
+export async function sendOpener(biz: Biz, phone: string, name: Opener, v: OpenerVars): Promise<SendResult & { text: string }> {
+  const params = openerParams(biz, name, v);
+  const text = fillOpener(biz, name, v);
   if (!(await approved(biz.id, name))) return { ok: false, error: `template_not_approved:${name}`, text };
   const r = await new MetaCloudProvider(biz.id).sendTemplate(phone, { name, language: TEMPLATE_LANGUAGE, params, buttons: TEMPLATES[name].buttons?.map(b => b.payload) });
   return { ...r, text };
