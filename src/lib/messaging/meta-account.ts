@@ -106,9 +106,11 @@ export async function connectWithToken(businessId: string, token: string): Promi
     `${META_APP_ID}|${secret}`, "GET", `debug_token?input_token=${encodeURIComponent(token)}`,
   );
   if (!dbg.ok || !dbg.data?.data?.is_valid) return { ok: false, error: "האסימון לא תקין" };
-  const wabas = dbg.data.data.granular_scopes?.find(s => s.scope === "whatsapp_business_management")?.target_ids ?? [];
+  const wabas = await wabasOf(token, dbg.data.data.granular_scopes ?? []);
+  const seen: string[] = [];
   for (const wabaId of wabas) {
     const nums = await graph<{ data?: { id: string; display_phone_number?: string }[] }>(token, "GET", `${wabaId}/phone_numbers?fields=id,display_phone_number`);
+    seen.push(`${wabaId}:${nums.ok ? nums.data?.data?.length ?? 0 : nums.error}`);
     // The test number (+1 555…) never serves customers.
     const n = nums.data?.data?.find(x => !/^\+?1\s?555/.test(x.display_phone_number ?? ""));
     if (!n) continue;
@@ -123,5 +125,22 @@ export async function connectWithToken(businessId: string, token: string): Promi
     await refreshHealth(businessId);
     return { ok: true };
   }
-  return { ok: false, error: "לא נמצא מספר אמיתי בחשבון שהאסימון מכסה" };
+  // Safe to show: account ids and number counts, never the token.
+  return { ok: false, error: `לא נמצא מספר אמיתי בחשבון שהאסימון מכסה (${seen.join(", ") || "לא נמצא אף חשבון"})` };
+}
+
+/**
+ * The WhatsApp accounts a token reaches: the ids debug_token lists under either
+ * WhatsApp scope, plus the accounts owned by or shared with the token's businesses.
+ */
+async function wabasOf(token: string, scopes: { scope: string; target_ids?: string[] }[]): Promise<string[]> {
+  const ids = new Set(scopes.filter(s => s.scope.startsWith("whatsapp_business")).flatMap(s => s.target_ids ?? []));
+  const biz = await graph<{ data?: { id: string }[] }>(token, "GET", "me/businesses?fields=id");
+  for (const { id } of biz.data?.data ?? []) {
+    for (const edge of ["owned_whatsapp_business_accounts", "client_whatsapp_business_accounts"]) {
+      const r = await graph<{ data?: { id: string }[] }>(token, "GET", `${id}/${edge}?fields=id`);
+      for (const w of r.data?.data ?? []) ids.add(w.id);
+    }
+  }
+  return Array.from(ids);
 }
