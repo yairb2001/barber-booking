@@ -110,6 +110,7 @@ export default function OfficialWhatsAppPage() {
   const [openReason, setOpenReason] = useState<string | null>(null);
   const [confirmSwitch, setConfirmSwitch] = useState(false);
   const [secret, setSecret] = useState("");
+  const [token, setToken] = useState("");
 
   const load = useCallback((refresh = false) => {
     fetch(`/api/admin/whatsapp/meta${refresh ? "?refresh=1" : ""}`).then(r => r.json()).then(setData).catch(() => setMsg({ ok: false, text: "לא הצלחנו לטעון. נסו לרענן." }));
@@ -198,6 +199,18 @@ export default function OfficialWhatsAppPage() {
                         className="bg-teal-600 hover:bg-teal-700 text-white rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50">שמירה</button>
                     </div>
                     <p className="text-[11px] text-neutral-400">אחרי השמירה הסוד לא מוצג שוב.</p>
+                  </form>
+                )}
+                {data.canManage && data.secretSet && (
+                  <form className="space-y-2 pt-3 border-t border-neutral-100" onSubmit={e => { e.preventDefault(); act("connect_token", { token }, "המספר חובר. ההודעות עדיין יוצאות בחיבור הרגיל עד שמעבירים.").then(() => setToken("")); }}>
+                    <label htmlFor="meta-token" className="text-xs text-neutral-600 block">או: אסימון של משתמש מערכת מהתיק העסקי שלך</label>
+                    <div className="flex gap-2">
+                      <input id="meta-token" type="password" autoComplete="off" dir="ltr" value={token} onChange={e => setToken(e.target.value)}
+                        placeholder="EAA…" className="flex-1 min-w-0 border border-neutral-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                      <button type="submit" disabled={token.trim().length < 50 || !!busy}
+                        className="bg-teal-600 hover:bg-teal-700 text-white rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50">חיבור</button>
+                    </div>
+                    <p className="text-[11px] text-neutral-400">המערכת מוצאת לבד את המספר שבחשבון. האסימון לא מוצג שוב.</p>
                   </form>
                 )}
                 {!data.canManage && !data.signup.configId && (

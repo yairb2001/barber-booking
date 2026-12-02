@@ -92,3 +92,36 @@ export async function costLastDays(businessId: string, days = 30): Promise<Cost 
   }
   return out;
 }
+
+/**
+ * Connect without Embedded Signup (until Chator is an approved Tech Provider):
+ * the owner adds the number in his own portfolio and pastes a system-user token.
+ * The token says which WhatsApp account it covers (debug_token); its real number
+ * is subscribed and registered like the signup path. The token is only stored.
+ */
+export async function connectWithToken(businessId: string, token: string): Promise<{ ok: boolean; error?: string }> {
+  const secret = await metaAppSecret();
+  if (!secret) return { ok: false, error: "meta_app_not_configured" };
+  const dbg = await graph<{ data?: { is_valid?: boolean; granular_scopes?: { scope: string; target_ids?: string[] }[] } }>(
+    `${META_APP_ID}|${secret}`, "GET", `debug_token?input_token=${encodeURIComponent(token)}`,
+  );
+  if (!dbg.ok || !dbg.data?.data?.is_valid) return { ok: false, error: "האסימון לא תקין" };
+  const wabas = dbg.data.data.granular_scopes?.find(s => s.scope === "whatsapp_business_management")?.target_ids ?? [];
+  for (const wabaId of wabas) {
+    const nums = await graph<{ data?: { id: string; display_phone_number?: string }[] }>(token, "GET", `${wabaId}/phone_numbers?fields=id,display_phone_number`);
+    // The test number (+1 555…) never serves customers.
+    const n = nums.data?.data?.find(x => !/^\+?1\s?555/.test(x.display_phone_number ?? ""));
+    if (!n) continue;
+    const sub = await graph(token, "POST", `${wabaId}/subscribed_apps`);
+    if (!sub.ok) return { ok: false, error: `subscribe: ${sub.error}` };
+    const reg = await graph(token, "POST", `${n.id}/register`, { messaging_product: "whatsapp", pin: pinFor(n.id) });
+    if (!reg.ok) return { ok: false, error: `register: ${reg.error}` };
+    await prisma.business.update({
+      where: { id: businessId },
+      data: { metaWabaId: wabaId, metaPhoneNumberId: n.id, metaAccessToken: token, metaOnBizApp: false, metaConnectedAt: new Date() },
+    });
+    await refreshHealth(businessId);
+    return { ok: true };
+  }
+  return { ok: false, error: "לא נמצא מספר אמיתי בחשבון שהאסימון מכסה" };
+}

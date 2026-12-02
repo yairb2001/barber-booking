@@ -6,7 +6,7 @@ import { TEMPLATES, TEMPLATE_LANGUAGE, submitMissingTemplates, syncTemplates } f
 import { USD_ILS } from "@/lib/fx";
 import { EvolutionProvider } from "@/lib/messaging/evolution";
 import { META_APP_ID, META_CONFIG_ID, metaAppSecret, saveMetaAppSecret } from "@/lib/messaging/meta-cloud";
-import { connectFromSignup, costLastDays, refreshHealth } from "@/lib/messaging/meta-account";
+import { connectFromSignup, connectWithToken, costLastDays, refreshHealth } from "@/lib/messaging/meta-account";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   if (guard) return guard;
   const biz = await getSessionBusiness(req, SELECT);
   if (!biz) return NextResponse.json({ error: "No business" }, { status: 400 });
-  const b = (await req.json().catch(() => ({}))) as { action?: string; code?: string; wabaId?: string; phoneNumberId?: string; onBizApp?: boolean; to?: string; secret?: string };
+  const b = (await req.json().catch(() => ({}))) as { action?: string; code?: string; wabaId?: string; phoneNumberId?: string; onBizApp?: boolean; to?: string; secret?: string; token?: string };
 
   if (b.action === "connect") {
     if (!b.code || !b.wabaId || !b.phoneNumberId) return NextResponse.json({ error: "missing signup data" }, { status: 400 });
@@ -67,6 +67,13 @@ export async function POST(req: NextRequest) {
   }
 
   if (!(await isPlatformStaff(req))) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+
+  if (b.action === "connect_token") {
+    const t = String(b.token ?? "").trim();
+    if (t.length < 50) return NextResponse.json({ error: "זה לא נראה כמו אסימון של מטא" }, { status: 400 });
+    const r = await connectWithToken(biz.id, t);
+    return NextResponse.json(r, { status: r.ok ? 200 : 502 });
+  }
 
   if (b.action === "set_secret") {
     const v = String(b.secret ?? "").trim();
