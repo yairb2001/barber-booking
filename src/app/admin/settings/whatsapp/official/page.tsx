@@ -60,7 +60,7 @@ type FBLogin = (cb: (r: { authResponse?: { code?: string } }) => void, o: Record
 declare global { interface Window { FB?: { init: (o: Record<string, unknown>) => void; login: FBLogin }; fbAsyncInit?: () => void } }
 
 /** Load Meta's SDK once and open Embedded Signup; resolves with the code and the chosen number. */
-function embeddedSignup(appId: string, configId: string): Promise<{ code: string; wabaId: string; phoneNumberId: string; onBizApp: boolean }> {
+function embeddedSignup(appId: string, configId: string, bizApp: boolean): Promise<{ code: string; wabaId: string; phoneNumberId: string; onBizApp: boolean }> {
   return new Promise((resolve, reject) => {
     let session: { wabaId?: string; phoneNumberId?: string; onBizApp?: boolean } = {};
     const onMsg = (e: MessageEvent) => {
@@ -83,7 +83,7 @@ function embeddedSignup(appId: string, configId: string): Promise<{ code: string
         const code = r.authResponse?.code;
         if (code && session.wabaId && session.phoneNumberId) resolve({ code, wabaId: session.wabaId, phoneNumberId: session.phoneNumberId, onBizApp: !!session.onBizApp });
         else reject(new Error("החיבור לא הושלם"));
-      }, { config_id: configId, response_type: "code", override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: "3" } });
+      }, { config_id: configId, response_type: "code", override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: "3", ...(bizApp ? { featureType: "whatsapp_business_app_onboarding" } : {}) } });
     };
     if (window.FB) return open();
     window.fbAsyncInit = open;
@@ -119,11 +119,12 @@ export default function OfficialWhatsAppPage() {
     } finally { setBusy(null); setConfirmSwitch(false); }
   }
 
-  async function connect() {
+  /** bizApp: the number stays in the WhatsApp Business app on the phone (coexistence); else a fresh number, API only. */
+  async function connect(bizApp: boolean) {
     if (!data?.signup.appId || !data.signup.configId) return;
     setMsg(null);
     try {
-      const s = await embeddedSignup(data.signup.appId, data.signup.configId);
+      const s = await embeddedSignup(data.signup.appId, data.signup.configId, bizApp);
       await act("connect", s, "המספר חובר. ההודעות עדיין יוצאות בחיבור הרגיל עד שמעבירים.");
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : "החיבור לא הושלם" });
@@ -170,9 +171,13 @@ export default function OfficialWhatsAppPage() {
                 <p className="text-sm text-neutral-600 leading-relaxed">
                   כניסה עם פייסבוק, בחירת המספר של העסק והוספת כרטיס אשראי במטא. אפליקציית וואטסאפ ביזנס נשארת בטלפון, והלקוחות לא מרגישים שינוי.
                 </p>
-                <button onClick={connect} disabled={!data.signup.appId || !data.signup.configId || !!busy}
+                <button onClick={() => connect(true)} disabled={!data.signup.appId || !data.signup.configId || !!busy}
                   className="w-full sm:w-auto bg-teal-600 hover:bg-teal-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold transition disabled:opacity-50">
                   {busy === "connect" ? "מחבר..." : "חיבור עם מטא"}
+                </button>
+                <button onClick={() => connect(false)} disabled={!data.signup.appId || !data.signup.configId || !!busy}
+                  className="block text-xs text-neutral-500 hover:text-neutral-800 underline underline-offset-2 disabled:opacity-50">
+                  מספר חדש שאין עליו וואטסאפ
                 </button>
                 {data.canManage && !data.secretSet && (
                   <form className="space-y-2 pt-3 border-t border-neutral-100" onSubmit={e => { e.preventDefault(); act("set_secret", { secret }, "הסוד נשמר. הכפתור פעיל.").then(() => setSecret("")); }}>
