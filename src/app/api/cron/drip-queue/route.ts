@@ -48,6 +48,7 @@ import { tickAutomations, scanTimeTriggers } from "@/lib/crm/automations";
 import { remindUpcomingCalls } from "@/lib/crm/notify";
 import { getDayOfWeekISO } from "@/lib/utils";
 import { twoHourOnlyIfNoReply, answered24hReminder } from "@/lib/confirmations";
+import { waitlistNight } from "@/lib/messaging/line-policy";
 
 // "הגיע הזמן לתור" — once a day inside the 10:00–10:59 window (Israel), never
 // on Saturday. Keyed by date so a warm instance runs it once; a second
@@ -106,6 +107,10 @@ const MIN_SEND_GAP_MS = 30 * 1000;
 /** Messages per business per run (kept at 1 — the real throttle is the time
  *  gate above; this just avoids sending two in a single invocation). */
 const RATE_PER_BUSINESS = 1;
+/** Rows claimed per unofficial business per run: still one send, but a row the
+ *  line holds back (customer mid-conversation) no longer blocks the ones behind
+ *  it (2.12.2026: a held row kept a 2h reminder an hour late). */
+const CANDIDATES_PER_BUSINESS = 3;
 /** Official WhatsApp businesses send this many per run (bounded only by the run time). */
 const OFFICIAL_RATE_PER_BUSINESS = 20;
 
@@ -265,9 +270,11 @@ export async function GET(req: NextRequest) {
   const perBusinessCount = new Map<string, number>();
   let throttled = 0;
   const selected = due.filter((row) => {
+    // Waitlist offers wait for 09:00: not even a candidate before then.
+    if (waitlistNight(row.kind, israelMinutes)) return false;
     if (!businessAllowed(row.businessId)) { throttled++; return false; }
     const c = perBusinessCount.get(row.businessId) || 0;
-    if (c >= (official.has(row.businessId) ? OFFICIAL_RATE_PER_BUSINESS : RATE_PER_BUSINESS)) { throttled++; return false; }
+    if (c >= (official.has(row.businessId) ? OFFICIAL_RATE_PER_BUSINESS : CANDIDATES_PER_BUSINESS)) { throttled++; return false; }
     perBusinessCount.set(row.businessId, c + 1);
     return true;
   });
@@ -352,6 +359,12 @@ export async function GET(req: NextRequest) {
         skipped++;
         continue;
       }
+      // "In two hours" must be true: a 2h reminder held up past 90 min before the slot is dropped.
+      if (row.kind === "reminder_2h" && appointmentInstant(appt.date, appt.startTime).getTime() - now.getTime() < 90 * 60_000) {
+        await prisma.messageLog.update({ where: { id: row.id }, data: { status: "skipped", error: "too_late_for_2h" } });
+        skipped++;
+        continue;
+      }
       // Opt-in: the 2h reminder only for whoever didn't answer the 24h one
       // (an answer means he is in the conversation already).
       if (row.kind === "reminder_2h" && twoHourOnlyIfNoReply(await settingsOf(row.businessId))
@@ -368,6 +381,10 @@ export async function GET(req: NextRequest) {
     if (step && (!entry || entry.status !== "waiting" || !(await waitlistEntryLive(entry, row.id)))) {
       await prisma.messageLog.update({ where: { id: row.id }, data: { status: "skipped", error: "waitlist_not_waiting" } });
       skipped++;
+      continue;
+    }
+    if (step && toDeliver.some(r => r.businessId === row.businessId) && !official.has(row.businessId)) {
+      await release(row.id);
       continue;
     }
     if (step) {
@@ -401,7 +418,11 @@ export async function GET(req: NextRequest) {
   const businessById = new Map(businesses.map((b) => [b.id, b]));
 
   let sent = 0, failed = 0;
+  const sentFrom = new Map<string, number>(); // business → rows that went out (or failed) this run
   for (const row of toDeliver) {
+    const limit = official.has(row.businessId) ? OFFICIAL_RATE_PER_BUSINESS : RATE_PER_BUSINESS;
+    if ((sentFrom.get(row.businessId) ?? 0) >= limit) { await release(row.id); continue; }
+    sentFrom.set(row.businessId, (sentFrom.get(row.businessId) ?? 0) + 1);
     const business = businessById.get(row.businessId);
     if (!business) {
       await prisma.messageLog.update({
@@ -415,7 +436,7 @@ export async function GET(req: NextRequest) {
       const result = await deliverMessageLog(row, business);
       // Automated messages stay out of the chats screen; the agent reads them
       // from the message log (automatedContext, line-policy.ts).
-      if (result.deferred) throttled++;
+      if (result.deferred) { throttled++; sentFrom.set(row.businessId, (sentFrom.get(row.businessId) ?? 1) - 1); }
       else if (result.ok) sent++; else failed++;
     } catch (err) {
       console.error("[drip-queue] send failed:", err);
@@ -428,6 +449,11 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({ ok: true, processed: claimed.length, sent, failed, skipped, throttled });
+}
+
+/** A claimed row this run won't send: back to the queue, untouched. */
+async function release(id: string): Promise<void> {
+  await prisma.messageLog.updateMany({ where: { id, status: "sending" }, data: { status: "scheduled" } }).catch(() => {});
 }
 
 /** Piggyback scans driven by the every-minute drip trigger, so they run without a

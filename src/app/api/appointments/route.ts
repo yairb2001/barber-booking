@@ -510,7 +510,7 @@ export async function POST(request: NextRequest) {
       ? `🎉 הבאת ${referralCount} חברים — מגיעה לך ${giftLabel}! דבר/י איתנו 💈`
       : `הבאת *${referralCount}* מתוך *${goal}* — עוד ${remaining} ${remaining === 1 ? "חבר" : "חברים"} ו${giftLabel} עליך! 💈`;
     const thankYouBody =
-      `שלום ${referrerRecord.name} 🙌\n\n` +
+      `${firstName(referrerRecord.name) ? `שלום ${firstName(referrerRecord.name)}` : "שלום"} 🙌\n\n` +
       `${customer.name} קבע תור ב*${business.name}* ✂️ והזכיר את שמך כמי שהמליץ!\n\n` +
       `תודה על ההמלצה — אנחנו מעריכים אותך 🤩\n` +
       progressLine;

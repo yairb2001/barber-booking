@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { telHref } from "@/lib/messaging/phone";
+import { hey } from "@/lib/messaging/names";
 import { pickFriendSource } from "@/lib/referral";
 import { israeliHoliday } from "@/lib/israeli-holidays";
 import { insightsSummaryLine, usualLine } from "@/lib/customer-insights";
@@ -12,7 +13,7 @@ import NotificationsBell from "./NotificationsBell";
 import ClosureWizard from "./ClosureWizard";
 import ClosureCard from "./ClosureCard";
 import { useVocab } from "@/components/VocabProvider";
-import { History, Phone, MessageCircle, EyeOff, Pencil, X, Lock, Coffee, ChevronRight, ChevronLeft, Plus, Zap, Search, Clock, Eye, RefreshCw, Settings2, Star, TriangleAlert, Check, Scissors, Smartphone , MoreHorizontal , UsersRound } from "lucide-react";
+import { History, Phone, MessageCircle, Pencil, X, Lock, Coffee, ChevronRight, ChevronLeft, Plus, Zap, Search, Clock, Eye, EyeOff, RefreshCw, Settings2, Star, TriangleAlert, Check, Scissors, Smartphone, MoreHorizontal, UsersRound, Repeat, Pin, Camera, ShoppingBag, HandCoins, ArrowLeftRight, Timer } from "lucide-react";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const DEFAULT_HOUR_HEIGHT = 64;
@@ -35,9 +36,6 @@ const TapGuardCtx = React.createContext<React.MutableRefObject<number> | null>(n
 // starts a scroll/pan gesture, fires pointercancel, and the drag dies mid-move
 // ("stuck", can't cross into other days/barbers, calendar still scrolls).
 const DragActiveCtx = React.createContext<boolean>(false);
-// Business feature: appointment confirmations ("reply 1"). When on, upcoming
-// appointments without confirmedAt render with a dashed border.
-const ConfirmationsCtx = React.createContext<boolean>(false);
 /** Opt-in per business (settings.hideAppointments): a barber can take a past
  *  appointment off the calendar grid. Visual only — every count still includes it. */
 const HideApptsCtx = React.createContext<boolean>(false);
@@ -833,10 +831,8 @@ function ApptBlock({ appt, colorClass, onClick, onLongPress, isMoving, swapState
 
   // Gray out the whole block for a customer who has no-showed ("הבריז") before.
   const flaked = !!appt.customerNoShows;
-  const confirmationsOn = React.useContext(ConfirmationsCtx);
-  // Unconfirmed = confirmations feature on, appointment still ahead, no "1" yet.
-  const unconfirmed = confirmationsOn && !appt.confirmedAt && !appt.status.startsWith("cancelled") && appt.status !== "no_show";
-  const blockColor = (flaked ? "bg-neutral-200 text-neutral-700 border-neutral-300" : colorClass) + (unconfirmed ? " border-dashed border-2" : "");
+  // The calendar block looks the same whether or not the customer confirmed (Yair 2.12.2026); the card itself shows it.
+  const blockColor = flaked ? "bg-neutral-200 text-neutral-700 border-neutral-300" : colorClass;
   if (swapState.kind === "swap-mode-primary") {
     ringClass = "ring-2 ring-slate-900 ring-offset-1";
     badge = { text: "המקור", cls: "bg-teal-600 text-white" };
@@ -2261,9 +2257,9 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
   // Build template messages with the customer/staff/time info already filled in
   const apptDateLabel = new Date(appt.date).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
   const quickTemplates = [
-    `היי ${appt.customer.name}, רק לאשר שהתור שלך ב${apptDateLabel} ב-${appt.startTime} עדיין רלוונטי? 🙏`,
-    `היי ${appt.customer.name}, אני מאחר/ת בכמה דקות, מתנצל/ת על העיכוב 🙏`,
-    `היי ${appt.customer.name}, התור הקרוב מתחיל בעוד 10 דקות. נתראה בקרוב! ✂️`,
+    `${hey(appt.customer.name)}, רק לאשר שהתור שלך ב${apptDateLabel} ב-${appt.startTime} עדיין רלוונטי? 🙏`,
+    `${hey(appt.customer.name)}, אני מאחר/ת בכמה דקות, מתנצל/ת על העיכוב 🙏`,
+    `${hey(appt.customer.name)}, התור הקרוב מתחיל בעוד 10 דקות. נתראה בקרוב! ✂️`,
   ];
 
   useEffect(() => {
@@ -3014,29 +3010,19 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           </button>
         </div>
         {moreOpen && (<>
-        {hideApptsOn && (apptStarted || isHidden) && (
-          <div className="px-4 py-2 border-b border-neutral-100">
-            {/* Icon only (owner, 15.10.2026): 🙈 hides, 👁 (amber) brings it back. */}
-            <button onClick={toggleHidden} disabled={hiding}
-              title={isHidden ? "בטל הסתרה" : "הסתר מהיומן"} aria-label={isHidden ? "בטל הסתרה" : "הסתר מהיומן"}
-              className={`w-10 h-10 flex items-center justify-center rounded-lg border text-lg transition disabled:opacity-50 ${isHidden ? "border-amber-300 bg-amber-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
-              {hiding ? "…" : isHidden ? <Eye size={18} aria-hidden /> : <EyeOff size={18} aria-hidden />}
-            </button>
-          </div>
-        )}
         <div className="px-4 py-2 border-b border-neutral-100">
           {appt.recurringId ? (
             <button onClick={() => setShowCancelRecurring(v => !v)}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">ניהול תור קבוע</button>
+              className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition"><Repeat size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />ניהול תור קבוע</button>
           ) : (
             <button onClick={() => { setShowRecurring(v => !v); setRecurError(null); }}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">הפוך לתור קבוע</button>
+              className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition"><Repeat size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />הפוך לתור קבוע</button>
           )}
         </div>
         <div className="px-4 py-2 border-b border-neutral-100">
           <button onClick={() => setNoteOpen(noteOpen === "perm" ? null : "perm")}
-            className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            {permNote ? "ערוך הערה קבועה" : "הוסף הערה קבועה"}
+            className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+            <Pin size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />{permNote ? "ערוך הערה קבועה" : "הוסף הערה קבועה"}
           </button>
           {noteOpen === "perm" && (
             <div className="mt-2">
@@ -3123,8 +3109,8 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
         {/* Staff note */}
         <div className="px-4 py-2 border-b border-neutral-100">
           <button onClick={() => setNoteOpen(noteOpen === "staff" ? null : "staff")}
-            className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            {staffNote.trim() ? "ערוך הערה פנימית" : "הוסף הערה פנימית"}
+            className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+            <Lock size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />{staffNote.trim() ? "ערוך הערה פנימית" : "הוסף הערה פנימית"}
           </button>
           {noteOpen === "staff" && (
             <div className="mt-2">
@@ -3147,15 +3133,15 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           <input ref={storyFileRef} type="file" accept="image/*" capture="environment" className="hidden"
             onChange={e => { const file = e.target.files?.[0]; if (file) addStory(file); e.currentTarget.value = ""; }} />
           <button type="button" onClick={() => storyFileRef.current?.click()} disabled={storyBusy}
-            className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50">
-            {storyBusy ? "מעלה…" : storyDone ? "נוסף לסטורי" : "הוסף לסטורי"}
+            className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50">
+            <Camera size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />{storyBusy ? "מעלה…" : storyDone ? "נוסף לסטורי" : "הוסף לסטורי"}
           </button>
         </div>
 
         {/* Product sales — קנה מוצר */}
         <div className="px-4 py-2 border-b border-neutral-100">
-          <button type="button" onClick={() => setShowProducts(v => !v)} className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            קנה מוצר{savedSoldItems.length > 0 ? ` (${savedSoldItems.reduce((s, i) => s + i.quantity, 0)})` : ""}
+          <button type="button" onClick={() => setShowProducts(v => !v)} className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+            <ShoppingBag size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />קנה מוצר{savedSoldItems.length > 0 ? ` (${savedSoldItems.reduce((s, i) => s + i.quantity, 0)})` : ""}
           </button>
 
           {showProducts && (
@@ -3203,8 +3189,8 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
 
         {/* Tip — טיפ. Measured separately; never part of turnover or commissions. */}
         <div className="px-4 py-2 border-b border-neutral-100">
-          <button type="button" onClick={() => setShowTip(v => !v)} className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-            טיפ{savedTip != null ? ` (₪${savedTip})` : ""}
+          <button type="button" onClick={() => setShowTip(v => !v)} className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+            <HandCoins size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />טיפ{savedTip != null ? ` (₪${savedTip})` : ""}
           </button>
 
           {showTip && (
@@ -3345,8 +3331,8 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           {proposalsAsPrimary.length === 0 && !proposalAsCandidate && (
             <button
               onClick={() => onEnterSwapMode(appt.id)}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-              החלף / העבר תור
+              className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+              <ArrowLeftRight size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />החלף / העבר תור
             </button>
           )}
         </div>
@@ -3388,12 +3374,23 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           ) : (
             <button
               onClick={() => setShowDelayInput(true)}
-              className="w-full text-right py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition">
-              עדכון עיכוב
+              className="w-full flex items-center gap-2.5 text-right py-2.5 px-3 rounded-lg border border-neutral-200 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition">
+              <Timer size={16} strokeWidth={1.75} className="text-teal-700 shrink-0" aria-hidden />עדכון עיכוב
             </button>
           )}
         </div>
 
+        {hideApptsOn && (apptStarted || isHidden) && (
+          <div className="px-4 py-2 border-b border-neutral-100">
+            {/* Hide from the calendar (owner, 15.10.2026), at the bottom of "עוד פעולות" (Yair, 1.12.2026):
+                a small eye button: crossed eye hides, the eye (amber) brings it back. */}
+            <button onClick={toggleHidden} disabled={hiding}
+              title={isHidden ? "בטל הסתרה" : "הסתר מהיומן"} aria-label={isHidden ? "בטל הסתרה" : "הסתר מהיומן"}
+              className={`w-10 h-10 flex items-center justify-center rounded-lg border transition disabled:opacity-50 ${isHidden ? "border-amber-300 bg-amber-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
+              {hiding ? "…" : isHidden ? <Eye size={18} className="text-amber-700" aria-hidden /> : <EyeOff size={18} className="text-neutral-700" aria-hidden />}
+            </button>
+          </div>
+        )}
         </>)}
 
         {/* Actions */}
@@ -3440,8 +3437,8 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           ) : (
             <button
               onClick={() => setShowQuickMsg(true)}
-              className="block w-full py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-medium text-center hover:bg-emerald-600 transition">
-              שלח הודעה מהירה
+              className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-emerald-500 text-white text-[13px] font-medium hover:bg-emerald-600 transition">
+              <MessageCircle size={16} aria-hidden />שלח הודעה מהירה
             </button>
           )}
           <a href={`https://wa.me/${cleanPhone}`} target="_blank"
@@ -4023,7 +4020,7 @@ function DayPanel({ date, staffId, onClose, onRefresh }: { date: string; staffId
   // for 24h so the bot won't talk over the manager's reply).
   function openMessage(w: WaitlistEntry) {
     setMsgTarget(w);
-    setMsgText(`היי ${w.customer.name.split(" ")[0]}, `);
+    setMsgText(`${hey(w.customer.name)}, `);
     setMsgError("");
   }
   async function sendWaitlistMessage() {
@@ -6225,7 +6222,7 @@ export default function AdminCalendar() {
         {/* calendar can't slide out from under the finger mid-move.          */}
         <div ref={gridRef} className="flex-1 overflow-y-auto overflow-x-auto"
           style={(dragMove || breakDrag) ? { touchAction: "none", overscrollBehavior: "contain" } : undefined}>
-          <ConfirmationsCtx.Provider value={confirmationsOn}><HideApptsCtx.Provider value={hideApptsOn}>
+          <HideApptsCtx.Provider value={hideApptsOn}>
           <DragActiveCtx.Provider value={dragMove !== null || breakDrag !== null}>
           <TapGuardCtx.Provider value={tapGuardUntil}>
           <HHCtx.Provider value={hourHeight}>
@@ -6515,7 +6512,7 @@ export default function AdminCalendar() {
           </HHCtx.Provider>
           </TapGuardCtx.Provider>
           </DragActiveCtx.Provider>
-          </HideApptsCtx.Provider></ConfirmationsCtx.Provider>
+          </HideApptsCtx.Provider>
         </div>
       </div>
     );

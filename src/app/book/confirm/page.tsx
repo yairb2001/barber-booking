@@ -965,6 +965,9 @@ function ConfirmPageContent() {
                 <p className="text-[11px] text-amber-600 mt-1">יש להזין שם פרטי ושם משפחה</p>
               )}
             </div>
+            {/* WhatsApp verification: the customer's message books it */}
+            {waMode && <WaVerify slug={slug} businessId={businessId || undefined} purpose="book" name={name.trim()} draft={bookingDraft()}
+              ready={nameValid && !!staffId && !!serviceId && !!date && !!time} onDone={onWaVerified} />}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 הערה לתור <span className="text-slate-300 font-normal">(אופציונלי)</span>
@@ -1210,11 +1213,8 @@ function ConfirmPageContent() {
           </div>
         )}
 
-        {/* Submit: with WhatsApp verification the customer's message books it */}
-        {waMode ? (
-          <WaVerify slug={slug} businessId={businessId || undefined} purpose="book" name={name.trim()} draft={bookingDraft()}
-            ready={nameValid && !!staffId && !!serviceId && !!date && !!time} onDone={onWaVerified} />
-        ) : <button onClick={() => handleSubmit()}
+        {/* Submit (with WhatsApp verification the button sits under the name) */}
+        {!waMode && <button onClick={() => handleSubmit()}
           disabled={submitting || !phone || !nameValid || !(otpVerified || testMode)}
           className="w-full text-[14px] font-bold tracking-[0.15em] uppercase py-4 rounded-full text-white shadow-md transition-all active:scale-[0.99] disabled:opacity-40"
           style={{ background: "var(--brand)" }}>

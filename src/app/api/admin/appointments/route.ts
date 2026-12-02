@@ -6,12 +6,12 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession, getEffectivePermissions, getSessionBusiness } from "@/lib/session";
 import { sendMessage, confirmationText, hasFeature, applyTemplate, firstName, cancelLine, formatBusinessName, DEFAULT_WALK_IN_TEMPLATE, DEFAULT_FIRST_BOOKING_TEMPLATE, mirrorToConversation } from "@/lib/messaging";
-import { confirmationsEnabled, withConfirmAsk } from "@/lib/confirmations";
+import { confirmationsEnabled, withConfirmAsk, CONFIRM_ASK_LINE } from "@/lib/confirmations";
 import { customerManageLink } from "@/lib/customer-link";
 import { timeToMinutes, appointmentInstant } from "@/lib/utils";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 import { isUnofficialLine } from "@/lib/messaging/line";
-import { withStaffBookedAsk } from "@/lib/messaging/line-policy";
+import { withStaffBookedAsk, oneAsk } from "@/lib/messaging/line-policy";
 
 export async function GET(req: NextRequest) {
   const t0 = Date.now(); const marks: string[] = []; const mark = (l: string) => marks.push(`${l};dur=${Date.now() - t0}`);
@@ -390,7 +390,7 @@ export async function POST(req: NextRequest) {
     // will never get the 24h reminder (and its "reply 1" ask), so ask here.
     if (confirmationsEnabled(business.settings)) {
       const hoursAhead = (appointmentInstant(appointment.date, appointment.startTime).getTime() - Date.now()) / 3_600_000;
-      if (hoursAhead > 0 && hoursAhead < 27) msgBody = withConfirmAsk(msgBody);
+      if (hoursAhead > 0 && hoursAhead < 27) msgBody = oneAsk(withConfirmAsk(msgBody), CONFIRM_ASK_LINE);
     }
 
     notifyTasks.push(sendMessage({

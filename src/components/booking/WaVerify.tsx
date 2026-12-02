@@ -21,6 +21,12 @@ type Started = { id: string; nonce: string; link: string; qrSvg: string };
 /** What the message is bound to: a new code only when these change (not on every note keystroke). */
 const coreOf = (d?: Record<string, unknown>) => d && { staffId: d.staffId, serviceId: d.serviceId, date: d.date, startTime: d.startTime };
 
+/** On a phone, open the WhatsApp app itself instead of the wa.me web page. */
+function appLink(link: string) {
+  const m = link.match(/^https:\/\/wa\.me\/(\d+)\?text=(.*)$/);
+  return m ? `whatsapp://send?phone=${m[1]}&text=${m[2]}` : link;
+}
+
 export function WaVerify({ slug, businessId, purpose, name, draft, ready, label = "אישור בוואטסאפ", onDone }: {
   slug: string | null;
   businessId?: string;
@@ -36,6 +42,7 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
   const [started, setStarted] = useState<Started | null>(null);
   const [waiting, setWaiting] = useState(false); // tapped: polling for the message
   const [error, setError] = useState("");
+  const [callPhone, setCallPhone] = useState(""); // the business line is down: call instead
   const [desktop, setDesktop] = useState(false);
   const [round, setRound] = useState(0); // a new message after the old one expired
   const doneRef = useRef(onDone);
@@ -60,7 +67,8 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
       }).catch(() => null);
       const d = await res?.json().catch(() => null);
       if (!live) return;
-      if (res?.ok && d?.link) { prevRef.current = d; setStarted(d); }
+      if (res?.ok && d?.link) { prevRef.current = d; setCallPhone(""); setStarted(d); }
+      else if (d?.callPhone) setCallPhone(d.callPhone);
       else setError(d?.error || "משהו השתבש, רענן את הדף ונסה שוב");
     }, 600);
     return () => { live = false; clearTimeout(t); };
@@ -92,25 +100,47 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [polling, started, slug]);
 
+  // The note sits under the button, so it may be typed after the tap: keep the
+  // prepared message's draft in sync until the customer's message arrives.
+  const draftJson = JSON.stringify(draft ?? null);
+  useEffect(() => {
+    if (purpose !== "book" || !started) return;
+    const t = setTimeout(() => pushDraft(false), 800);
+    return () => clearTimeout(t);
+  }, [draftJson, started]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function pushDraft(keepalive: boolean) {
+    if (!started) return;
+    void fetch(apiWithSlug("/api/otp/wa/start", slug), {
+      method: "POST", headers: { "Content-Type": "application/json" }, keepalive,
+      body: JSON.stringify({ update: { id: started.id, nonce: started.nonce }, draft: draftRef.current }),
+    }).catch(() => {});
+  }
+
   function onTap(e: React.MouseEvent) {
     if (!started) { e.preventDefault(); return; }
     setError(""); setWaiting(true);
     // The final note / referral onto the prepared message (the link opens meanwhile).
-    if (purpose === "book") {
-      void fetch(apiWithSlug("/api/otp/wa/start", slug), {
-        method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
-        body: JSON.stringify({ update: { id: started.id, nonce: started.nonce }, draft: draftRef.current }),
-      }).catch(() => {});
-    }
+    if (purpose === "book") pushDraft(true);
   }
 
   const disabled = !started;
+  if (callPhone) return (
+    <div className="space-y-2">
+      <p className="text-[13px] text-center" style={{ color: "var(--text-muted, #6b7280)" }}>הוואטסאפ שלנו לא זמין כרגע. מתקשרים ונקבע יחד.</p>
+      <a href={`tel:${callPhone}`}
+        className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl font-bold text-white text-[15px] active:scale-[0.98] transition-transform"
+        style={{ background: "var(--brand, #0a1633)" }}>
+        התקשרו לקביעת תור
+      </a>
+    </div>
+  );
   return (
     <div className="space-y-2">
       {error && <p className="text-[12px] text-center" style={{ color: "#dc2626" }}>{error}</p>}
       <a
-        href={started?.link || undefined}
-        target="_blank"
+        href={(started && (desktop ? started.link : appLink(started.link))) || undefined}
+        target={desktop ? "_blank" : undefined}
         rel="noopener noreferrer"
         aria-disabled={disabled}
         onClick={onTap}
@@ -119,7 +149,7 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
         {ready && !started && !error ? "מכין הודעה…" : label}
       </a>
       <p className="text-[12px] text-center" style={{ color: "var(--text-muted, #6b7280)" }}>
-        {waiting ? "מחכים להודעה שלך בוואטסאפ… המסך יתעדכן לבד." : "ייפתח וואטסאפ עם הודעה מוכנה. רק לוחצים שליחה."}
+        {waiting ? "מחכים להודעה שלך בוואטסאפ… המסך יתעדכן לבד." : purpose === "book" ? "לוחצים לשליחה והתור מאושר" : "ייפתח וואטסאפ עם הודעה מוכנה. רק לוחצים שליחה."}
       </p>
       {desktop && started && (
         <div className="flex flex-col items-center gap-1 pt-2">

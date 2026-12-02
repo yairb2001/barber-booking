@@ -13,7 +13,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { refreshReminders } from "@/lib/reminders-sweep";
-import { sendMessage, swapConfirmationText, appointmentMovedText, firstName } from "@/lib/messaging";
+import { sendMessage, swapConfirmationText, appointmentMovedText, firstName, hey } from "@/lib/messaging";
 import { timeToMinutes } from "@/lib/utils";
 import { writeChecked, SlotRefused } from "@/lib/availability/guard";
 import { shapeOfBooking } from "@/lib/availability/shape";
@@ -131,7 +131,7 @@ export async function executeApprovedProposal(proposalId: string): Promise<ExecR
       return { ok: false, error: "לא ניתן היה לבטל את התור", status: 409 };
     }
     const text =
-      `היי ${firstName(p.customer.name)}, התור שלך ב-${business.name} ל-${hebDate(p.date)} ` +
+      `${hey(p.customer.name)}, התור שלך ב-${business.name} ל-${hebDate(p.date)} ` +
       `בשעה ${p.startTime} בוטל. מוזמן/ת לתאם תור חדש מתי שנוח 🙏`;
     await recordInConversationByPhone(business.id, p.customer.phone, text);
     try {

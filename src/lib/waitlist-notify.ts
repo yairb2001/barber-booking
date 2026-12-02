@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { checkSlot, writeChecked, SlotRefused } from "@/lib/availability/guard";
 import { strictServices } from "@/lib/agent/availability";
 import { shapeOf, bookingRecord } from "@/lib/availability/shape";
-import { enqueueMessage, sendMessage, applyTemplate, firstName, formatBusinessName, DEFAULT_WAITLIST_NOTIFY_TEMPLATE } from "@/lib/messaging";
+import { enqueueMessage, sendMessage, applyTemplate, firstName, hey, formatBusinessName, DEFAULT_WAITLIST_NOTIFY_TEMPLATE } from "@/lib/messaging";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 import { parseYesNo } from "@/lib/agent/appointment-swap";
 import { computeDayAvailability } from "@/lib/agent/availability";
@@ -440,7 +440,7 @@ async function autoBookWaitlistEntry(
   const dateLabel = dayStart.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://barber-booking-indol.vercel.app";
   const body =
-    `היי ${firstName(entry.customer.name)}, התפנה מקום ותפסנו אותו בשבילך 🎉\n` +
+    `${hey(entry.customer.name)}, התפנה מקום ותפסנו אותו בשבילך 🎉\n` +
     `📅 ${dateLabel}\n🕒 ${startTime}\n💈 ${svc.name} אצל ${appt.staff.name}${business.address ? `\n📍 ${business.address}` : ""}\n\n` +
     `אם זה לא מתאים לך — אפשר לבטל כאן והמקום יעבור לבא בתור:\n${baseUrl}/book/my-appointments`;
   await sendMessage({ businessId: business.id, appointmentId: appt.id, customerPhone: entry.customer.phone, kind: "waitlist_notify", body }).catch(console.error);
@@ -539,9 +539,9 @@ export function sendWaitlistEntryNotification(
     // swap offer, not a second booking. Written in code (never by the model) so
     // the wording can't drift, and only for entries the agent registered.
     body = opts?.existingAppointment
-      ? `היי ${firstName(entry.customer.name)}, שאלת על ${dateLabel}${staffLine} ולא היה מקום אז — ${openLabel}. ` +
+      ? `${hey(entry.customer.name)}, שאלת על ${dateLabel}${staffLine} ולא היה מקום אז — ${openLabel}. ` +
         `יש לך תור ${opts.existingAppointment} — רוצה שאחליף לזה?`
-      : `היי ${firstName(entry.customer.name)}, שאלת אצלנו על ${entry.service.name}${staffLine} ב${dateLabel} ולא היה מקום — ` +
+      : `${hey(entry.customer.name)}, שאלת אצלנו על ${entry.service.name}${staffLine} ב${dateLabel} ולא היה מקום — ` +
         `${openLabel}. רוצה שאתפוס לך?`;
   } else {
     // Render the owner's editable template (or the built-in default).

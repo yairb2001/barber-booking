@@ -3,6 +3,8 @@ import { getBusinessNow } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { shortenOwnLinks } from "@/lib/short-links";
 import { isUnofficialLine } from "@/lib/messaging/line";
+import { firstName } from "@/lib/messaging/names";
+export { firstName, hey } from "@/lib/messaging/names";
 import { REPLY_KINDS, withLineLock, lineGate, deferToQueue, varyPhrasing, waitlistNight } from "@/lib/messaging/line-policy";
 import { DEFAULT_RHYTHM_TEMPLATE, DEFAULT_RHYTHM_SECOND_TEMPLATE, DEFAULT_RHYTHM_SECOND_TAKEN_TEMPLATE, DEFAULT_RHYTHM_NEW_TEMPLATE } from "@/lib/automations/rhythm-templates";
 import { DEFAULT_CALL_NEW_MISSED_TEMPLATE, DEFAULT_CALL_NEW_ANSWERED_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_UPCOMING_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_TEMPLATE } from "@/lib/automations/call-templates";
@@ -23,9 +25,6 @@ import { deliverInstagramLog, isInstagramKey } from "./instagram";
  * greet them by first name only ("אבי"). Trims and takes the first whitespace
  * token; falls back to the whole string if there's nothing to split.
  */
-export function firstName(fullName: string): string {
-  return (fullName || "").trim().split(/\s+/)[0] || (fullName || "").trim();
-}
 
 /**
  * Format a business name for display inside a message.
@@ -110,6 +109,8 @@ export function applyTemplate(
   template: string,
   vars: Record<string, string>
 ): string {
+  // An empty name takes its separator with it: "{{name}}, שלום" → "שלום", "שלום {{name}} 👋" → "שלום 👋".
+  if (vars.name === "") template = template.replace(/^\{\{name\}\},?[ \t]*/gm, "").replace(/[ \t]+\{\{name\}\}/g, "");
   return template
     .replace(/\{\{(\w+)\}\}/g, (_, key) => vars[key] ?? "")
     // An instruction the owner never replaced ("[כתוב כאן הנחיות הגעה…]") is not
@@ -1373,3 +1374,4 @@ export async function mirrorToConversation(businessId: string, phone: string, bo
     console.error("[messaging] mirrorToConversation failed", err);
   }
 }
+

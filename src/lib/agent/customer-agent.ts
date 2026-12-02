@@ -2346,8 +2346,8 @@ async function loadCustomerContext(businessId: string, phone: string, isFirstTur
 
   const fname = firstName(customer.name);
   const greeting = isFirstTurn
-    ? `זו ההודעה הראשונה בשיחה הזו — חובה לפתוח בברכה אישית חמה וקצרה בשמו, בשפה שהוא כתב בה ("היי ${fname}, מה קורה?" או "היי ${fname}, מה שלומך?"; באנגלית "Hey ${fname}!") ואז להמשיך באותה הודעה ישר למה שביקש. אל תדלג על הברכה.`
-    : `זו כבר לא ההודעה הראשונה בשיחה — אל תפתח שוב בברכה ("היי ${fname}...") ואל תכתוב "מה נוכל לעזור לך היום", פשוט המשך ענייני בדיוק מאיפה שהשיחה נמצאת.`;
+    ? `זו ההודעה הראשונה בשיחה הזו — ${fname ? `חובה לפתוח בברכה אישית חמה וקצרה בשמו, בשפה שהוא כתב בה ("היי ${fname}, מה קורה?" או "היי ${fname}, מה שלומך?"; באנגלית "Hey ${fname}!")` : `חובה לפתוח בברכה חמה וקצרה בלי שם (אין לנו את שמו; לא לכתוב את המספר שלו), בשפה שהוא כתב בה ("היי, מה קורה?"; באנגלית "Hey!")`} ואז להמשיך באותה הודעה ישר למה שביקש. אל תדלג על הברכה.`
+    : `זו כבר לא ההודעה הראשונה בשיחה — אל תפתח שוב בברכה ("היי...") ואל תכתוב "מה נוכל לעזור לך היום", פשוט המשך ענייני בדיוק מאיפה שהשיחה נמצאת.`;
   const parts = [
     `מי שמתכתב איתך עכשיו הוא ${fname}, לקוח שכבר רשום אצלנו. פנה אליו בשם הפרטי בלבד (${fname}) — לעולם לא בשם המלא או בשם משפחה — ואל תשאל אותו איך קוראים לו. ${greeting}`,
   ];
@@ -2422,11 +2422,11 @@ async function loadCustomerContext(businessId: string, phone: string, isFirstTur
         .then(g => { const total = g.reduce((s2, x) => s2 + x._count._all, 0); const w = g.find(x => x.staffId === staffId)?._count._all ?? 0; return total > 0 && w / total >= 0.7; })
         .catch(() => false);
       parts.push(
-        `⚠️ מצב מיוחד — סגירת יומן: ${closureProposal.primary.staff.name} נאלץ לבטל ללקוח את התור של יום ${origDate} בשעה ${closureProposal.primary.startTime} (${svc.name}), ושלח לו בעצמו הודעה בגוף ראשון ("זה ${firstName(closureProposal.primary.staff.name)}...") עם שתי חלופות: ${optText || "(אין)"}. ` +
+        `⚠️ מצב מיוחד — סגירת יומן: ${closureProposal.primary.staff.name} נאלץ לבטל ללקוח את התור של יום ${origDate} בשעה ${closureProposal.primary.startTime} (${svc.name}), ושלח לו בעצמו הודעה בגוף ראשון ("זה ${firstName(closureProposal.primary.staff.name) || closureProposal.primary.staff.name}...") עם שתי חלופות: ${optText || "(אין)"}. ` +
         `התור המקורי כבר מבוטל במערכת — זה צפוי, אל תגיד ללקוח "אין לך תור" ואל תנסה להזיז אותו (request_appointment_move לא יעבוד). ` +
         `כדי לקבוע לו מחדש — book_appointment רגיל: serviceId=${svc.id} (${svc.name}), staffId=${staffId} (${closureProposal.primary.staff.name}) אלא אם הוא ביקש ספר אחר. השם שלו כבר ידוע, אל תבקש שם. ` +
         `שתי החלופות שהוצעו לו שמורות עבורו ומופיעות פנויות — אם הוא בוחר אחת מהן, קבע אותה מיד. ` +
-        `אתה ממשיך את אותה שיחה **בקול של ${firstName(closureProposal.primary.staff.name)}** (גוף ראשון, "אני אסדר לך"), מתנצל פעם אחת בלבד ולא מסביר למה. ` +
+        `אתה ממשיך את אותה שיחה **בקול של ${firstName(closureProposal.primary.staff.name) || closureProposal.primary.staff.name}** (גוף ראשון, "אני אסדר לך"), מתנצל פעם אחת בלבד ולא מסביר למה. ` +
         `אם הוא מבקש שעה/יום/ספר אחר — מצא לו (get_available_slots / find_next_available) וקבע עם book_appointment. ` +
         (loyaltyRule
           ? `הלקוח קבוע אצל ${closureProposal.primary.staff.name} — הצע רק אצלו, אלא אם הלקוח מבקש במפורש ספר אחר. `
