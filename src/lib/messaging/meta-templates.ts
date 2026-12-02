@@ -37,7 +37,7 @@ export const TEMPLATES: Record<string, Def> = {
   },
   chator_booked: {
     name: "chator_booked", category: "UTILITY", label: "אישור תור",
-    body: "היי {{1}}, התור שלך ב{{2}} נקבע: {{3}} בשעה {{4}} אצל {{5}}.\nלפרטים, הזזה או ביטול: {{6}}\nנתראה!",
+    body: "היי {{1}}, התור שלך ב{{2}} נקבע בהצלחה.\nמתי: {{3}} בשעה {{4}}\nאצל: {{5}}\nכאן אפשר לראות את הפרטים, להזיז או לבטל: {{6}}\nאם משהו משתנה, פשוט עדכנו אותנו. נתראה!",
     example: ["דני", "דומיננט", "יום ג׳ 3.12", "14:30", "אבי", "https://app.dominantbarber.com/s/abc123"],
   },
   chator_moved: {
@@ -70,7 +70,7 @@ export const TEMPLATES: Record<string, Def> = {
   // closed; the customer's tap or reply opens the free 24h window for anything else.
   chator_open_hey: {
     name: "chator_open_hey", category: "MARKETING", label: "פתיח: מה קורה?",
-    body: "היי {{1}}, זה {{2}} מ{{3}}, מה קורה?",
+    body: "היי {{1}}, זה {{2}} מ{{3}}, מה קורה?\nאפשר לענות לי כאן ישירות, אני רואה את ההודעות.",
     example: ["דני", "אוריה", "דומיננט"],
   },
   chator_open_hi: {
