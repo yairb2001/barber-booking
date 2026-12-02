@@ -36,9 +36,6 @@ const TapGuardCtx = React.createContext<React.MutableRefObject<number> | null>(n
 // starts a scroll/pan gesture, fires pointercancel, and the drag dies mid-move
 // ("stuck", can't cross into other days/barbers, calendar still scrolls).
 const DragActiveCtx = React.createContext<boolean>(false);
-// Business feature: appointment confirmations ("reply 1"). When on, upcoming
-// appointments without confirmedAt render with a dashed border.
-const ConfirmationsCtx = React.createContext<boolean>(false);
 /** Opt-in per business (settings.hideAppointments): a barber can take a past
  *  appointment off the calendar grid. Visual only — every count still includes it. */
 const HideApptsCtx = React.createContext<boolean>(false);
@@ -834,10 +831,8 @@ function ApptBlock({ appt, colorClass, onClick, onLongPress, isMoving, swapState
 
   // Gray out the whole block for a customer who has no-showed ("הבריז") before.
   const flaked = !!appt.customerNoShows;
-  const confirmationsOn = React.useContext(ConfirmationsCtx);
-  // Unconfirmed = confirmations feature on, appointment still ahead, no "1" yet.
-  const unconfirmed = confirmationsOn && !appt.confirmedAt && !appt.status.startsWith("cancelled") && appt.status !== "no_show";
-  const blockColor = (flaked ? "bg-neutral-200 text-neutral-700 border-neutral-300" : colorClass) + (unconfirmed ? " border-dashed border-2" : "");
+  // The calendar block looks the same whether or not the customer confirmed (Yair 2.12.2026); the card itself shows it.
+  const blockColor = flaked ? "bg-neutral-200 text-neutral-700 border-neutral-300" : colorClass;
   if (swapState.kind === "swap-mode-primary") {
     ringClass = "ring-2 ring-slate-900 ring-offset-1";
     badge = { text: "המקור", cls: "bg-teal-600 text-white" };
@@ -6227,7 +6222,7 @@ export default function AdminCalendar() {
         {/* calendar can't slide out from under the finger mid-move.          */}
         <div ref={gridRef} className="flex-1 overflow-y-auto overflow-x-auto"
           style={(dragMove || breakDrag) ? { touchAction: "none", overscrollBehavior: "contain" } : undefined}>
-          <ConfirmationsCtx.Provider value={confirmationsOn}><HideApptsCtx.Provider value={hideApptsOn}>
+          <HideApptsCtx.Provider value={hideApptsOn}>
           <DragActiveCtx.Provider value={dragMove !== null || breakDrag !== null}>
           <TapGuardCtx.Provider value={tapGuardUntil}>
           <HHCtx.Provider value={hourHeight}>
@@ -6517,7 +6512,7 @@ export default function AdminCalendar() {
           </HHCtx.Provider>
           </TapGuardCtx.Provider>
           </DragActiveCtx.Provider>
-          </HideApptsCtx.Provider></ConfirmationsCtx.Provider>
+          </HideApptsCtx.Provider>
         </div>
       </div>
     );
