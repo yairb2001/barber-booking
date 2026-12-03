@@ -16,6 +16,12 @@ export function outboundOtpEnabled(b: { settings: string | null; messagingProvid
   try { return JSON.parse(b.settings || "{}").outboundOtp === true; } catch { return false; }
 }
 
+/** Booking without any phone check: the customer types a name and a phone and books
+ *  (Business.settings.noPhoneVerify, Yair 3.12.2026: no code and no call). */
+export function phoneVerifyOff(b: { settings: string | null }): boolean {
+  try { return JSON.parse(b.settings || "{}").noPhoneVerify === true; } catch { return false; }
+}
+
 const OTP_TOKEN_TTL = 60 * 30; // 30 minutes: enough to finish the booking
 
 export function mintOtpToken(phone: string, businessId: string): Promise<string> {

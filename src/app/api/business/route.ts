@@ -4,7 +4,7 @@ import { resolveTheme, previewTheme, THEME_PREVIEW_COOKIE } from "@/lib/themes";
 import { fallbackBusiness } from "@/lib/tenant";
 import { getReferralConfig, getReferralFriendSource, getReferralSources } from "@/lib/referral";
 import { formatCancellationPolicyMessage } from "@/lib/cancellation-policy";
-import { outboundOtpEnabled } from "@/lib/otp-session";
+import { outboundOtpEnabled, phoneVerifyOff } from "@/lib/otp-session";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +90,8 @@ export async function GET(req: NextRequest) {
     testMode: !business.activatedAt,
     // The old code we WhatsApp to the typed phone; off → the customer sends us the code (1.12.2026).
     outboundOtp: outboundOtpEnabled(business),
+    // No phone check at all: name and phone are enough to book (3.12.2026).
+    noPhoneVerify: phoneVerifyOff(business),
     cancellationPolicyText: undefined, // raw override — resolved message exposed instead
     cancellationPolicyMessage: formatCancellationPolicyMessage(business.minCancellationHours, business.cancellationPolicyText),
     referral,      // resolved referral config (enabled/goal/giftLabel/friendSource)

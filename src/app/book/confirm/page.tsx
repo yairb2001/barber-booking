@@ -391,7 +391,9 @@ function ConfirmPageContent() {
   // The old code we send to a typed phone (Business.settings.outboundOtp). Off →
   // the customer types only a name and sends us the code (WaVerify, 1.12.2026).
   const [outboundOtp, setOutboundOtp] = useState(false);
-  const waMode = !outboundOtp && !otpVerified && !testMode;
+  // The business turned the phone check off: name and phone book directly (3.12.2026).
+  const [noVerify, setNoVerify] = useState(false);
+  const waMode = !noVerify && !outboundOtp && !otpVerified && !testMode;
   // Phone that the session/link verified. The "phone changed → reset OTP"
   // effect below must NOT fire for this value — on a fresh device the session
   // fills the phone field itself, which used to wipe the verification it had
@@ -458,6 +460,7 @@ function ConfirmPageContent() {
       if (biz?.id) setBusinessId(biz.id);
       if (biz?.testMode) setTestMode(true);
       if (biz?.outboundOtp) setOutboundOtp(true);
+      if (biz?.noPhoneVerify) setNoVerify(true);
       if (biz?.name) setBusinessName(biz.name);
       if (biz?.address) setBusinessAddress(biz.address);
       if (biz?.cancellationPolicyMessage) setPolicyMessage(biz.cancellationPolicyMessage);
@@ -620,7 +623,7 @@ function ConfirmPageContent() {
   async function handleSubmit(existingDecision?: "additional" | "cancel") {
     if (!phone || !name) { setError("נא למלא טלפון ושם"); return; }
     if (!nameValid) { setError("נא להזין שם פרטי ושם משפחה"); return; }
-    if (!otpVerified && !testMode) { setError(g("נדרש אימות טלפון — שלח קוד אימות", "נדרש אימות טלפון — שלחי קוד אימות")); return; }
+    if (!otpVerified && !testMode && !noVerify) { setError(g("נדרש אימות טלפון — שלח קוד אימות", "נדרש אימות טלפון — שלחי קוד אימות")); return; }
     setSubmitting(true); setError(""); setExistingAppts(null);
     try {
       const res = await fetch(apiWithSlug("/api/appointments", slug), {
@@ -980,7 +983,7 @@ function ConfirmPageContent() {
           </div>
 
           {/* OTP section (none in test mode; with WhatsApp verification only the "verified" line) */}
-          {!testMode && (outboundOtp || otpVerified) && <div className="mt-4 pt-4 border-t border-slate-100">
+          {!testMode && !noVerify && (outboundOtp || otpVerified) && <div className="mt-4 pt-4 border-t border-slate-100">
             {!otpVerified ? (
               <>
                 {!otpSent ? (
@@ -1215,13 +1218,13 @@ function ConfirmPageContent() {
 
         {/* Submit (with WhatsApp verification the button sits under the name) */}
         {!waMode && <button onClick={() => handleSubmit()}
-          disabled={submitting || !phone || !nameValid || !(otpVerified || testMode)}
+          disabled={submitting || !phone || !nameValid || !(otpVerified || testMode || noVerify)}
           className="w-full text-[14px] font-bold tracking-[0.15em] uppercase py-4 rounded-full text-white shadow-md transition-all active:scale-[0.99] disabled:opacity-40"
           style={{ background: "var(--brand)" }}>
           {submitting ? "קובע תור..." : "קביעת תור!"}
         </button>}
 
-        {!waMode && !otpVerified && !testMode && phone && name && (
+        {!waMode && !otpVerified && !testMode && !noVerify && phone && name && (
           <p className="text-center text-[11px] text-slate-400">נדרש אימות טלפון לפני קביעת התור</p>
         )}
       </div>

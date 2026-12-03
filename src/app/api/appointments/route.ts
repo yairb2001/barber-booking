@@ -16,6 +16,7 @@ import { getReferralConfig, getReferralFriendSource } from "@/lib/referral";
 import { notifyWaitlistForCancellation } from "@/lib/waitlist-notify";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 import { jwtVerify } from "jose";
+import { phoneVerifyOff } from "@/lib/otp-session";
 
 
 // Returns the businessId the OTP was verified for, or null if the token is
@@ -84,11 +85,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ id: "test", test: true, staff: { name: testOf.name }, service: { name: svc?.name ?? "" } });
   }
 
-  // Verify OTP token — required for all customer-facing bookings
-  if (!otpToken) {
-    return NextResponse.json({ error: "נדרש אימות זהות — שלח קוד אימות" }, { status: 401 });
+  // Verify OTP token: required, unless the business turned the phone check off
+  // (settings.noPhoneVerify, 3.12.2026); then the staff's own business stands in.
+  let tokenBusinessId: string | null = null;
+  if (otpToken) tokenBusinessId = await verifyOtpToken(otpToken, canonicalPhone);
+  else {
+    const own = await prisma.staff.findUnique({ where: { id: staffId }, select: { business: { select: { id: true, settings: true } } } });
+    if (!own || !phoneVerifyOff(own.business)) {
+      return NextResponse.json({ error: "נדרש אימות זהות — שלח קוד אימות" }, { status: 401 });
+    }
+    tokenBusinessId = own.business.id;
   }
-  const tokenBusinessId = await verifyOtpToken(otpToken, canonicalPhone);
   if (!tokenBusinessId) {
     return NextResponse.json({ error: "קוד אימות לא תקף — בקש קוד חדש" }, { status: 401 });
   }
