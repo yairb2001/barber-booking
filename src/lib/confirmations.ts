@@ -37,6 +37,8 @@ export function withConfirmAsk(body: string): string {
 
 /** The ask at the end of a 24h reminder: confirm-or-cancel when confirmations are on, else cancel only. */
 export function withReminderAsk(body: string, biz: { settings: string | null; messagingProvider: string | null }, confirmedAt: Date | null): string {
+  // No links in what we start (4.12.2026): the ask also stands for the removed manage link.
+  if (waNoProactiveLinks(biz) && isUnofficialLine(biz)) return hasApptAsk(body) ? body : body.trimEnd() + "\n\n" + APPT_ASKS[0];
   if (confirmationsEnabled(biz.settings)) return confirmedAt ? body : withConfirmAsk(body);
   // The reply-ask is there to turn reminders into conversations: unofficial lines only.
   if (!isUnofficialLine(biz) || body.includes(REMINDER_CANCEL_LINE)) return body;
@@ -57,6 +59,8 @@ import { sendMessage } from "@/lib/messaging";
 import { cancelByCustomer } from "@/lib/appointments/cancel-by-customer";
 import { phoneVariants } from "@/lib/messaging/phone";
 import { isUnofficialLine } from "@/lib/messaging/line";
+import { waNoProactiveLinks } from "@/lib/messaging/wa-safety-settings";
+import { APPT_ASKS, hasApptAsk } from "@/lib/messaging/wa-links";
 
 type ApptForReply = { id: string; date: Date; startTime: string; confirmedAt: Date | null; staff: { name: string }; customer: { phone: string } };
 const APPT_INCLUDE = { staff: { select: { name: true } }, customer: { select: { phone: true } } } as const;
@@ -72,13 +76,14 @@ export async function handleConfirmReply(biz: { id: string; settings: string | n
   if (!action) return false;
   // "ביטול" is the reminder-ask word only; with confirmations on, "2" stays the one cancel answer.
   if (confirmationsEnabled(biz.settings) && text.trim().startsWith("ביטול")) return false;
-  const appt = confirmationsEnabled(biz.settings)
-    ? await nextAppointment(biz.id, phone)
-    : await reminderJustAnswered(biz.id, phone);
+  // The message he answers first (a reminder or confirmation that asked "1 / 2"),
+  // then, with confirmations on, his next appointment.
+  const appt = (await askJustAnswered(biz.id, phone))
+    ?? (confirmationsEnabled(biz.settings) ? await nextAppointment(biz.id, phone) : null);
   if (!appt) return false; // nothing this answers → the agent answers normally
 
   if (action === "confirm") {
-    if (confirmationsEnabled(biz.settings) && !appt.confirmedAt) await prisma.appointment.update({ where: { id: appt.id }, data: { confirmedAt: new Date() } });
+    if (!appt.confirmedAt) await prisma.appointment.update({ where: { id: appt.id }, data: { confirmedAt: new Date() } });
     await sendMessage({
       businessId: biz.id, appointmentId: appt.id, customerPhone: appt.customer.phone, kind: "manual",
       body: `תודה! התור שלך ב${dateLabelOf(appt.date)} בשעה ${appt.startTime} אצל ${appt.staff.name} מאושר ✔\nנתראה!`,
@@ -106,15 +111,16 @@ async function nextAppointment(businessId: string, phone: string): Promise<ApptF
   });
 }
 
-/** Confirmations off: only when the last thing we sent this phone is a 24h reminder with the ask, sent in the last 24h. */
-async function reminderJustAnswered(businessId: string, phone: string): Promise<ApptForReply | null> {
+/** Only when the last thing we sent this phone asked "1 / 2" about an appointment, in the last 24h. */
+async function askJustAnswered(businessId: string, phone: string): Promise<ApptForReply | null> {
   const last = await prisma.messageLog.findFirst({
     where: { businessId, customerPhone: { in: phoneVariants(phone) }, status: { in: ["sent", "delivered", "read"] } },
     orderBy: [{ sentAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
     select: { kind: true, body: true, appointmentId: true, sentAt: true, createdAt: true },
   });
-  if (!last || last.kind !== "reminder_24h" || !last.appointmentId) return null;
-  if (!(last.body || "").includes(REMINDER_CANCEL_LINE)) return null; // an older reminder never asked
+  if (!last?.appointmentId) return null;
+  const body = last.body || "";
+  if (!body.includes(REMINDER_CANCEL_LINE) && !body.includes(CONFIRM_ASK_LINE) && !hasApptAsk(body)) return null; // it never asked
   const sentAt = last.sentAt ?? last.createdAt;
   if (Date.now() - sentAt.getTime() > 24 * 3_600_000) return null;
   // Nothing else in the chat since the reminder but this reply: a list the owner

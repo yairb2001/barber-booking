@@ -49,6 +49,7 @@ import { remindUpcomingCalls } from "@/lib/crm/notify";
 import { getDayOfWeekISO } from "@/lib/utils";
 import { twoHourOnlyIfNoReply, answered24hReminder } from "@/lib/confirmations";
 import { waitlistNight } from "@/lib/messaging/line-policy";
+import { reminder24hAt } from "@/lib/reminder-timing";
 
 // "הגיע הזמן לתור" — once a day inside the 10:00–10:59 window (Israel), never
 // on Saturday. Keyed by date so a warm instance runs it once; a second
@@ -143,14 +144,17 @@ let lastDemoSalesAgentRun = 0;
 const APPOINTMENT_REMINDER_KINDS = new Set(["reminder_24h", "reminder_2h"]);
 const REMINDER_OFFSET_MS: Record<string, number> = { reminder_24h: 24 * 3_600_000, reminder_2h: 2 * 3_600_000 };
 
-/** A reminder is built for one slot: scheduledFor = slot − 24h/2h. If the
+/** A reminder is built for one slot: scheduledFor = slot − 24h/2h (or the
+ *  evening before, reminder-timing.ts). If the
  *  appointment's slot no longer gives that time (±10 min) the appointment moved.
  *  Exception: a reminder enqueued late (slot already < 24h/2h away) is clamped
  *  to "now" — recognised by scheduledFor ≈ its own createdAt — and is fine. */
-function reminderIsStale(row: { kind: string; scheduledFor: Date | null; createdAt: Date }, appt: { date: Date; startTime: string }): boolean {
+function reminderIsStale(row: { kind: string; scheduledFor: Date | null; createdAt: Date }, appt: { date: Date; startTime: string }, settingsRaw: string | null): boolean {
   const offset = REMINDER_OFFSET_MS[row.kind];
   if (!offset || !row.scheduledFor) return false;
-  const expected = appointmentInstant(appt.date, appt.startTime).getTime() - offset;
+  const expected = row.kind === "reminder_24h"
+    ? reminder24hAt(appt.date, appt.startTime, settingsRaw).getTime()
+    : appointmentInstant(appt.date, appt.startTime).getTime() - offset;
   const at = row.scheduledFor.getTime();
   if (Math.abs(at - expected) <= 10 * 60_000) return false;
   const clampedToNow = Math.abs(at - row.createdAt.getTime()) < 2 * 60_000 && expected < at;
@@ -321,11 +325,11 @@ export async function GET(req: NextRequest) {
         .map((r) => r.appointmentId as string),
     ),
   );
-  const apptById = new Map<string, { status: string; date: Date; startTime: string; customer: { phone: string } }>();
+  const apptById = new Map<string, { status: string; date: Date; startTime: string; confirmedAt: Date | null; customer: { phone: string } }>();
   if (reminderApptIds.length > 0) {
     const appts = await prisma.appointment.findMany({
       where: { id: { in: reminderApptIds } },
-      select: { id: true, status: true, date: true, startTime: true, customer: { select: { phone: true } } },
+      select: { id: true, status: true, date: true, startTime: true, confirmedAt: true, customer: { select: { phone: true } } },
     });
     for (const a of appts) apptById.set(a.id, a);
   }
@@ -353,7 +357,7 @@ export async function GET(req: NextRequest) {
       // Moved since it was enqueued → the text names the old slot. Safety net
       // behind refreshReminders(): drop the row and enqueue a fresh one below.
       // ...or it is someone else's now (a swap or another customer put on it): never to the one who had it.
-      if (reminderIsStale(row, appt) || phoneKey(row.customerPhone) !== phoneKey(appt.customer.phone)) {
+      if (reminderIsStale(row, appt, await settingsOf(row.businessId)) || phoneKey(row.customerPhone) !== phoneKey(appt.customer.phone)) {
         await prisma.messageLog.delete({ where: { id: row.id } }).catch(() => {});
         staleApptIds.push(row.appointmentId);
         skipped++;
@@ -366,9 +370,9 @@ export async function GET(req: NextRequest) {
         continue;
       }
       // Opt-in: the 2h reminder only for whoever didn't answer the 24h one
-      // (an answer means he is in the conversation already).
+      // (an answer means he is in the conversation already; "1" stamps confirmedAt).
       if (row.kind === "reminder_2h" && twoHourOnlyIfNoReply(await settingsOf(row.businessId))
-          && await answered24hReminder(row.businessId, row.appointmentId, appt.customer.phone)) {
+          && (appt.confirmedAt || await answered24hReminder(row.businessId, row.appointmentId, appt.customer.phone))) {
         await prisma.messageLog.update({ where: { id: row.id }, data: { status: "skipped", error: "answered_24h_reminder" } });
         skipped++;
         continue;

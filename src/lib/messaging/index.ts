@@ -6,6 +6,8 @@ import { isUnofficialLine } from "@/lib/messaging/line";
 import { firstName } from "@/lib/messaging/names";
 export { firstName, hey } from "@/lib/messaging/names";
 import { REPLY_KINDS, withLineLock, lineGate, deferToQueue, varyPhrasing, waitlistNight } from "@/lib/messaging/line-policy";
+import { markProactive } from "@/lib/messaging/wa-gate";
+import { withoutProactiveLinks } from "@/lib/messaging/wa-links";
 import { DEFAULT_RHYTHM_TEMPLATE, DEFAULT_RHYTHM_SECOND_TEMPLATE, DEFAULT_RHYTHM_SECOND_TAKEN_TEMPLATE, DEFAULT_RHYTHM_NEW_TEMPLATE } from "@/lib/automations/rhythm-templates";
 import { DEFAULT_CALL_NEW_MISSED_TEMPLATE, DEFAULT_CALL_NEW_ANSWERED_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_UPCOMING_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_TEMPLATE } from "@/lib/automations/call-templates";
 import type { MessageKind, MessagingProvider, SendResult } from "./types";
@@ -355,16 +357,18 @@ export async function deliverMessageLog(
   if (!isInstagramKey(log.customerPhone) && isUnofficialLine(business) && !REPLY_KINDS.has(log.kind)) {
     return withLineLock(business.id, async () => {
       const gate = await lineGate(business, log);
-      if (gate === "defer") {
+      if (gate.action === "defer") {
         await deferToQueue(log.id);
         return { ok: true, deferred: true };
       }
-      if (gate === "skip") {
-        await prisma.messageLog.update({ where: { id: log.id }, data: { status: "skipped", error: "never_wrote" } });
-        return { ok: false, error: "never_wrote" };
+      if (gate.action === "skip") {
+        await prisma.messageLog.update({ where: { id: log.id }, data: { status: "skipped", error: gate.reason } });
+        return { ok: false, error: gate.reason };
       }
-      // The log keeps the phrasing that really went out.
-      const body = varyPhrasing(log.body, log.kind, business);
+      if (gate.proactive) await markProactive(log.id);
+      // No links in what we start to a phone outside its 24h window (wa-links.ts),
+      // and the log keeps the phrasing that really went out.
+      const body = varyPhrasing(gate.noLinks ? withoutProactiveLinks(log.body, log.kind) : log.body, log.kind, business);
       if (body !== log.body) await prisma.messageLog.update({ where: { id: log.id }, data: { body } }).catch(() => {});
       return deliverNow({ ...log, body }, business);
     });

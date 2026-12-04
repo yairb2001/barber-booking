@@ -13,6 +13,7 @@ import {
 import { getBusinessNow, addDaysISO, appointmentInstant } from "@/lib/utils";
 import { withReminderAsk } from "@/lib/confirmations";
 import { customerManageLink } from "@/lib/customer-link";
+import { reminder24hAt } from "@/lib/reminder-timing";
 import { isOfficial } from "@/lib/msg-flow";
 
 export const dynamic = "force-dynamic";
@@ -114,8 +115,8 @@ export async function GET(req: NextRequest) {
       }));
       body = withReminderAsk(body, appt.business, appt.confirmedAt);
 
-      // Fire exactly 24h before the appointment instant.
-      const scheduledFor = new Date(appointmentInstant(appt.date, appt.startTime).getTime() - 24 * 60 * 60 * 1000);
+      // 24h before the appointment instant, or the evening before (reminder-timing.ts).
+      const scheduledFor = reminder24hAt(appt.date, appt.startTime, appt.business.settings);
 
       await enqueueMessage({
         businessId:    appt.businessId,

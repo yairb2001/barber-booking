@@ -13,6 +13,8 @@
 import { prisma } from "@/lib/prisma";
 import { phoneVariants } from "@/lib/messaging/phone";
 import { isUnofficialLine } from "@/lib/messaging/line";
+import { inboundGate, dailyCapGate, gapFor, inWindow, countsTowardCap } from "@/lib/messaging/wa-gate";
+import { waNoProactiveLinks } from "@/lib/messaging/wa-safety-settings";
 
 /** Answers to a customer who just wrote: never spaced, never held. */
 export const REPLY_KINDS = new Set([
@@ -54,26 +56,35 @@ async function lastInboundAt(businessId: string, phone: string): Promise<Date | 
   return m?.createdAt ?? null;
 }
 
-/** "send" now, "defer" (back to the queue) or "skip" (not to him at all). Call inside withLineLock. */
-export async function lineGate(business: { id: string; messagingProvider: string | null }, log: { id: string; kind: string; customerPhone: string }): Promise<"send" | "defer" | "skip"> {
-  if (!isUnofficialLine(business) || REPLY_KINDS.has(log.kind)) return "send";
+/** "send" also says whether to drop its links (wa-links.ts) and whether it counts toward the daily cap. */
+export type LineVerdict = { action: "send"; noLinks: boolean; proactive: boolean } | { action: "defer" } | { action: "skip"; reason: string };
+
+/** Send now, "defer" (back to the queue) or "skip" (not to him at all, with the reason). Call inside withLineLock. */
+export async function lineGate(business: { id: string; messagingProvider: string | null }, log: { id: string; kind: string; customerPhone: string; appointmentId?: string | null }): Promise<LineVerdict> {
+  if (!isUnofficialLine(business) || REPLY_KINDS.has(log.kind)) return { action: "send", noLinks: false, proactive: false };
   const now = Date.now();
   const row = await prisma.messageLog.findUnique({ where: { id: log.id }, select: { createdAt: true, scheduledFor: true } });
   const due = (row?.scheduledFor ?? row?.createdAt ?? new Date()).getTime();
   const inboundAt = await lastInboundAt(business.id, log.customerPhone);
-  if (!inboundAt && WROTE_ONLY_KINDS.has(log.kind)) return "skip";
+  if (!inboundAt && WROTE_ONLY_KINDS.has(log.kind)) return { action: "skip", reason: "never_wrote" };
   const inbound = inboundAt?.getTime() ?? 0;
+  // The anti-ban settings of 4.12.2026 (wa-gate.ts): who may get it at all, and the daily cap.
+  const biz = (await prisma.business.findUnique({ where: { id: business.id }, select: { settings: true } })) ?? { settings: null };
+  const answersHim = inWindow(inboundAt, now);
+  const blocked = await inboundGate(biz, log, phoneVariants(log.customerPhone), business.id, inboundAt) ?? await dailyCapGate(biz, log, business.id, answersHim);
+  if (blocked) return { action: "skip", reason: blocked };
+  const sendIt = { action: "send", noLinks: !answersHim && waNoProactiveLinks(biz), proactive: countsTowardCap(biz, log.kind, answersHim) } as const;
 
   if (HOLD_KINDS.has(log.kind)) {
-    if (now - inbound < ACTIVE_MS && now - due < MAX_HOLD_MS) return "defer";
+    if (now - inbound < ACTIVE_MS && now - due < MAX_HOLD_MS) return { action: "defer" };
   } else if (now - inbound < JUST_WROTE_MS) {
-    return "send"; // a confirmation / notice right after he wrote is an answer
+    return sendIt; // a confirmation / notice right after he wrote is an answer
   }
   const recent = await prisma.messageLog.findFirst({
-    where: { businessId: business.id, id: { not: log.id }, kind: { notIn: Array.from(REPLY_KINDS) }, sentAt: { gte: new Date(now - GAP_MS) } },
+    where: { businessId: business.id, id: { not: log.id }, kind: { notIn: Array.from(REPLY_KINDS) }, sentAt: { gte: new Date(now - gapFor(biz, log.id, GAP_MS, answersHim)) } },
     select: { id: true },
   });
-  return recent ? "defer" : "send";
+  return recent ? { action: "defer" } : sendIt;
 }
 
 /** Back to the drip queue; it retries every minute. A reminder keeps its scheduledFor (its staleness check relies on it). */

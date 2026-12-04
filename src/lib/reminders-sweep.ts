@@ -22,6 +22,7 @@ import { appointmentInstant } from "@/lib/utils";
 import { withReminderAsk } from "@/lib/confirmations";
 import { customerManageLink } from "@/lib/customer-link";
 import { getMsgFlow } from "@/lib/msg-flow";
+import { reminder24hAt } from "@/lib/reminder-timing";
 
 const CANCELLED = ["cancelled_by_customer", "cancelled_by_staff", "no_show"];
 /** The same phone however it was written (972…, 05…). */
@@ -99,7 +100,7 @@ export async function sweepReminders(now = new Date(), opts: { appointmentIds?: 
 
     // 24h
     if (hasFeature(appt.business.features, "reminder_24h") && !has.has(`${appt.id}:reminder_24h`)) {
-      const sendAt = start - 24 * H;
+      const sendAt = reminder24hAt(appt.date, appt.startTime, appt.business.settings).getTime();
       const bookedAt = appt.createdAt.getTime();
       if (sendAt > now.getTime() - grace && sendAt >= bookedAt + 3 * H) {
         const priorVisits = await prisma.appointment.count({
