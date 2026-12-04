@@ -698,6 +698,14 @@ function ConfirmPageContent() {
         setSubmitting(false);
         return;
       }
+      // His WhatsApp message already made a booking (one message, one booking):
+      // the WhatsApp step comes back right here, with the slot and his name kept.
+      if (data.waVerify) {
+        setOtpVerified(false); setOtpToken("");
+        setError("כדי לקבוע תור נוסף, שלחו לנו הודעה בוואטסאפ");
+        setSubmitting(false);
+        return;
+      }
       setError(data.error || "שגיאה בקביעת התור");
       setSubmitting(false);
       return;
@@ -717,6 +725,8 @@ function ConfirmPageContent() {
 
   // Navigate to the success screen for a freshly-booked appointment.
   function goToSuccess(appointment: BookedAppt, p = phone, n = name) {
+    // The page stays mounted for the next booking: its WhatsApp message is used up.
+    if (everyBookingRef.current) { setOtpVerified(false); setOtpToken(""); }
     router.push(
       publicHref(slug, `/book/confirm?success=true&appointmentId=${appointment.id}&nc=${appointment.newCustomer ? 1 : 0}` +
       `&staffId=${staffId}&serviceId=${serviceId}` +
