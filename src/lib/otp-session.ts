@@ -7,25 +7,30 @@ import { NextResponse } from "next/server";
 import { SignJWT } from "jose";
 import { authSecret } from "@/lib/jwt-secret";
 import { prisma } from "@/lib/prisma";
+import { waVerifyEveryBooking } from "@/lib/messaging/wa-safety-settings";
 
 /** The old flow: we WhatsApp a code to the typed phone. Only with
  *  Business.settings.outboundOtp (1.12.2026). On official WhatsApp too the
  *  customer sends the code: no paid authentication message, and his message
  *  opens the free 24h window for the confirmation that follows (Yair, 1.12). */
 export function outboundOtpEnabled(b: { settings: string | null; messagingProvider: string | null }): boolean {
+  if (waVerifyEveryBooking(b)) return false; // the customer always writes first
   try { return JSON.parse(b.settings || "{}").outboundOtp === true; } catch { return false; }
 }
 
 /** Booking without any phone check: the customer types a name and a phone and books
  *  (Business.settings.noPhoneVerify, Yair 3.12.2026: no code and no call). */
 export function phoneVerifyOff(b: { settings: string | null }): boolean {
+  if (waVerifyEveryBooking(b)) return false; // every booking needs his WhatsApp message
   try { return JSON.parse(b.settings || "{}").noPhoneVerify === true; } catch { return false; }
 }
 
 const OTP_TOKEN_TTL = 60 * 30; // 30 minutes: enough to finish the booking
 
-export function mintOtpToken(phone: string, businessId: string): Promise<string> {
-  return new SignJWT({ phone, businessId, type: "otp" })
+/** wv: the WhatsApp verification (WaVerification.id) this token came from; with
+ *  settings.waVerifyEveryBooking only such a token books, and only once. */
+export function mintOtpToken(phone: string, businessId: string, wv?: string): Promise<string> {
+  return new SignJWT({ phone, businessId, type: "otp", ...(wv ? { wv } : {}) })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${OTP_TOKEN_TTL}s`)

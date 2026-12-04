@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   }
   // The answer is only good for a while after the message (one booking flow).
   if (!row.verifiedAt || Date.now() - row.verifiedAt.getTime() > 30 * 60_000) return NextResponse.json({ status: "expired" });
-  const token = await mintOtpToken(row.phone, row.businessId);
+  const token = await mintOtpToken(row.phone, row.businessId, row.id);
   const res = NextResponse.json({
     status: stuck ? "verified" : row.status, // "verified" | "booked"
     token,

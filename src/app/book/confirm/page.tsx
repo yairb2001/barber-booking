@@ -393,6 +393,9 @@ function ConfirmPageContent() {
   const [outboundOtp, setOutboundOtp] = useState(false);
   // The business turned the phone check off: name and phone book directly (3.12.2026).
   const [noVerify, setNoVerify] = useState(false);
+  // Every booking from a fresh WhatsApp message (settings.waVerifyEveryBooking,
+  // 4.12.2026): the session cookie fills name and phone but never verifies.
+  const everyBookingRef = useRef(false);
   const waMode = !noVerify && !outboundOtp && !otpVerified && !testMode;
   // Phone that the session/link verified. The "phone changed → reset OTP"
   // effect below must NOT fire for this value — on a fresh device the session
@@ -461,6 +464,10 @@ function ConfirmPageContent() {
       if (biz?.testMode) setTestMode(true);
       if (biz?.outboundOtp) setOutboundOtp(true);
       if (biz?.noPhoneVerify) setNoVerify(true);
+      if (biz?.waVerifyEveryBooking) {
+        everyBookingRef.current = true;
+        setOtpVerified(false); setOtpToken(""); setAutoVerified(false); // the cookie may have answered first
+      }
       if (biz?.name) setBusinessName(biz.name);
       if (biz?.address) setBusinessAddress(biz.address);
       if (biz?.cancellationPolicyMessage) setPolicyMessage(biz.cancellationPolicyMessage);
@@ -509,9 +516,11 @@ function ConfirmPageContent() {
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (data?.ok && data.token) {
-          setOtpVerified(true);
-          setOtpToken(data.token);
-          setAutoVerified(true);
+          if (!everyBookingRef.current) {
+            setOtpVerified(true);
+            setOtpToken(data.token);
+            setAutoVerified(true);
+          }
           // Pre-fill phone from session if localStorage didn't have it
           if (data.phone) { sessionPhoneRef.current = data.phone; setPhone(prev => prev || data.phone); }
           // Phone is the identity → always use the originally registered name,

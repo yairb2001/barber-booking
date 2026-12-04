@@ -132,7 +132,7 @@ async function consume(businessId: string, phone972: string, code: string): Prom
     return;
   }
 
-  const res = await bookFromDraft(businessId, row.draft as Record<string, unknown>, row.name || "", phone972)
+  const res = await bookFromDraft(businessId, row.id, row.draft as Record<string, unknown>, row.name || "", phone972)
     .catch((e): Awaited<ReturnType<typeof bookFromDraft>> => { console.error("[wa-verify] booking", e); return { ok: false, status: 500, body: {} }; });
   if (res.ok) {
     await prisma.waVerification.update({ where: { id: row.id }, data: { status: "booked", result: res.body as Prisma.InputJsonValue } });
@@ -151,9 +151,9 @@ async function consume(businessId: string, phone972: string, code: string): Prom
 }
 
 /** The same booking the page would have made, through the same route and checks. */
-async function bookFromDraft(businessId: string, draft: Record<string, unknown>, name: string, phone972: string): Promise<{ ok: boolean; status: number; body: Record<string, unknown> }> {
+async function bookFromDraft(businessId: string, verificationId: string, draft: Record<string, unknown>, name: string, phone972: string): Promise<{ ok: boolean; status: number; body: Record<string, unknown> }> {
   // Minted for THIS business: a draft naming another shop's barber is refused by the route.
-  const otpToken = await mintOtpToken(phone972, businessId);
+  const otpToken = await mintOtpToken(phone972, businessId, verificationId);
   const req = new NextRequest("http://internal/api/appointments", {
     method: "POST",
     // Per-phone rate-limit bucket: these all arrive from our own server.

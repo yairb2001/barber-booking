@@ -17,20 +17,23 @@ import { notifyWaitlistForCancellation } from "@/lib/waitlist-notify";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 import { jwtVerify } from "jose";
 import { phoneVerifyOff } from "@/lib/otp-session";
+import { waVerifyEveryBooking } from "@/lib/messaging/wa-safety-settings";
+import { waVerificationUsable, markWaVerificationUsed } from "@/lib/wa-verify-use";
 
 
 // Returns the businessId the OTP was verified for, or null if the token is
 // invalid / for a different phone. The caller MUST also check this businessId
 // matches the staff being booked — otherwise one OTP (verified on the
 // attacker's own phone at any shop) could book against any staff of any tenant.
-async function verifyOtpToken(token: string, phone: string): Promise<string | null> {
+async function verifyOtpToken(token: string, phone: string): Promise<{ businessId: string; wv: string | null } | null> {
   try {
     const { payload } = await jwtVerify(token, authSecret());
     if (payload.type !== "otp") return null;
     // The phone in the token must match (after normalizing)
     const normalizedPhone = phone.replace(/\D/g, "").replace(/^0/, "972");
     if (payload.phone !== normalizedPhone) return null;
-    return typeof payload.businessId === "string" ? payload.businessId : null;
+    if (typeof payload.businessId !== "string") return null;
+    return { businessId: payload.businessId, wv: typeof payload.wv === "string" ? payload.wv : null };
   } catch {
     return null;
   }
@@ -88,8 +91,12 @@ export async function POST(request: NextRequest) {
   // Verify OTP token: required, unless the business turned the phone check off
   // (settings.noPhoneVerify, 3.12.2026); then the staff's own business stands in.
   let tokenBusinessId: string | null = null;
-  if (otpToken) tokenBusinessId = await verifyOtpToken(otpToken, canonicalPhone);
-  else {
+  let tokenWv: string | null = null; // the WhatsApp message this token came from
+  if (otpToken) {
+    const t = await verifyOtpToken(otpToken, canonicalPhone);
+    tokenBusinessId = t?.businessId ?? null;
+    tokenWv = t?.wv ?? null;
+  } else {
     const own = await prisma.staff.findUnique({ where: { id: staffId }, select: { business: { select: { id: true, settings: true } } } });
     if (!own || !phoneVerifyOff(own.business)) {
       return NextResponse.json({ error: "נדרש אימות זהות — שלח קוד אימות" }, { status: 401 });
@@ -137,6 +144,12 @@ export async function POST(request: NextRequest) {
   // source is the (owner-renamable) "friend" source.
   const business = await prisma.business.findUnique({ where: { id: staff.businessId } });
   const friendSource = getReferralFriendSource(business?.settings ?? null);
+  // Every booking from his own fresh WhatsApp message (settings.waVerifyEveryBooking,
+  // 4.12.2026): a token from the session cookie or a link is not enough.
+  const everyBooking = !!business && waVerifyEveryBooking(business);
+  if (everyBooking && !(await waVerificationUsable(tokenWv, staff.businessId, canonicalPhone))) {
+    return NextResponse.json({ error: "כדי לקבוע תור צריך לאשר בוואטסאפ. רענן את הדף ולחץ על אישור בוואטסאפ.", waVerify: true }, { status: 401 });
+  }
 
   // Find or create customer. Match BOTH stored formats (0... and 972...) so an
   // existing customer saved in the other format is found — never re-created as a
@@ -367,6 +380,7 @@ export async function POST(request: NextRequest) {
     if (e instanceof SlotRefused) return NextResponse.json({ error: verdictText(e.verdict) }, { status: 409 });
     throw e;
   }
+  if (everyBooking && tokenWv) await markWaVerificationUsed(tokenWv);
   // The visitor's confirm-screen hold has done its job.
   if (webHoldKey) await releaseHolds({ holderKey: webHoldKey });
 

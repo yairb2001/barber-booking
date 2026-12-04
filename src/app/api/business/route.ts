@@ -5,6 +5,7 @@ import { fallbackBusiness } from "@/lib/tenant";
 import { getReferralConfig, getReferralFriendSource, getReferralSources } from "@/lib/referral";
 import { formatCancellationPolicyMessage } from "@/lib/cancellation-policy";
 import { outboundOtpEnabled, phoneVerifyOff } from "@/lib/otp-session";
+import { waVerifyEveryBooking } from "@/lib/messaging/wa-safety-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +93,8 @@ export async function GET(req: NextRequest) {
     outboundOtp: outboundOtpEnabled(business),
     // No phone check at all: name and phone are enough to book (3.12.2026).
     noPhoneVerify: phoneVerifyOff(business),
+    // Every booking needs the customer's own WhatsApp message, the cookie never verifies (4.12.2026).
+    waVerifyEveryBooking: waVerifyEveryBooking(business),
     cancellationPolicyText: undefined, // raw override — resolved message exposed instead
     cancellationPolicyMessage: formatCancellationPolicyMessage(business.minCancellationHours, business.cancellationPolicyText),
     referral,      // resolved referral config (enabled/goal/giftLabel/friendSource)
