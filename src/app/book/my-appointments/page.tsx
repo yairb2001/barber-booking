@@ -109,7 +109,7 @@ export default function MyAppointmentsPage() {
   useEffect(() => {
     fetch(apiWithSlug("/api/business", slug)).then(r => r.json()).then(biz => {
       if (biz?.cancellationPolicyMessage) setPolicyMessage(biz.cancellationPolicyMessage);
-      if (biz?.outboundOtp) setOutboundOtp(true);
+      if (biz?.outboundOtp || biz?.loginOtp) setOutboundOtp(true);
     }).catch(() => {});
   }, [slug]);
 
@@ -156,7 +156,7 @@ export default function MyAppointmentsPage() {
       const res = await fetch(apiWithSlug("/api/otp/send", slug), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: loginPhone }),
+        body: JSON.stringify({ phone: loginPhone, purpose: "login" }),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));

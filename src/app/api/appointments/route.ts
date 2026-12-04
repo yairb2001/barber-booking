@@ -380,7 +380,7 @@ export async function POST(request: NextRequest) {
     if (e instanceof SlotRefused) return NextResponse.json({ error: verdictText(e.verdict) }, { status: 409 });
     throw e;
   }
-  if (everyBooking && tokenWv) await markWaVerificationUsed(tokenWv);
+  if (everyBooking && tokenWv) await markWaVerificationUsed(tokenWv, appointment.id);
   // The visitor's confirm-screen hold has done its job.
   if (webHoldKey) await releaseHolds({ holderKey: webHoldKey });
 

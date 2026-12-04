@@ -9,6 +9,11 @@
  *     30 days (or whose booking came from his own message).
  *   • waPacing: 20 to 90 seconds between two messages we start, and a daily cap
  *     (waDailyCap, default 150).
+ *   • waStrictLine (a new number, 4.12.2026): to customers only the reminders and
+ *     confirmation of an appointment booked from his own WhatsApp message, and
+ *     answers to what he just wrote; everything else we start is skipped. No
+ *     links in any of it.
+ *   • waLoginOtp: "התורים שלי" may send a short code (never the booking).
  * They act on unofficial lines only; on the official API they change nothing.
  */
 type WithSettings = { settings: string | null };
@@ -21,6 +26,8 @@ export const waVerifyEveryBooking = (b: WithSettings): boolean => read(b).waVeri
 export const waNoProactiveLinks = (b: WithSettings): boolean => read(b).waNoProactiveLinks === true;
 export const waInboundOnly = (b: WithSettings): boolean => read(b).waInboundOnly === true;
 export const waPacing = (b: WithSettings): boolean => read(b).waPacing === true;
+export const waStrictLine = (b: WithSettings): boolean => read(b).waStrictLine === true;
+export const waLoginOtp = (b: WithSettings): boolean => read(b).waLoginOtp === true;
 
 export const DEFAULT_DAILY_CAP = 150;
 export function waDailyCap(b: WithSettings): number {

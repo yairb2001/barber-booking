@@ -2,9 +2,9 @@
  *  reminder-timing, the "1 / 2" parser). No DB, no sends:
  *  npx tsx scripts/test-wa-safety.ts */
 import { stripLinks, withoutProactiveLinks, hasApptAsk } from "../src/lib/messaging/wa-links";
-import { mayReach, paceGapMs, inWindow, gapFor, countsTowardCap } from "../src/lib/messaging/wa-gate";
+import { mayReach, paceGapMs, inWindow, gapFor, countsTowardCap, strictVerdict } from "../src/lib/messaging/wa-gate";
 import { waVerifyEveryBooking, waDailyCap } from "../src/lib/messaging/wa-safety-settings";
-import { phoneVerifyOff, outboundOtpEnabled } from "../src/lib/otp-session";
+import { phoneVerifyOff, outboundOtpEnabled, loginOtpEnabled } from "../src/lib/otp-session";
 import { usable } from "../src/lib/wa-verify-use";
 import { parseConfirmReply } from "../src/lib/confirmations";
 import { reminder24hAt } from "../src/lib/reminder-timing";
@@ -35,6 +35,15 @@ eq("wrote 10 days ago: reached", mayReach({ now, lastInboundAt: daysAgo(10), boo
 eq("wrote 31 days ago: not reached", mayReach({ now, lastInboundAt: daysAgo(31), bookedAt: null, inboundBeforeBooking: false }), false);
 eq("never wrote: not reached", mayReach({ now, lastInboundAt: null, bookedAt: daysAgo(40), inboundBeforeBooking: false }), false);
 eq("booked from his own message 40 days ago: reached", mayReach({ now, lastInboundAt: daysAgo(40), bookedAt: daysAgo(40), inboundBeforeBooking: true }), true);
+
+// ── Strict new line ──
+eq("reminder of a WhatsApp booking goes", strictVerdict("reminder_24h", false, true), null);
+eq("reminder of any other booking is skipped", strictVerdict("reminder_24h", false, false), "not_booked_via_wa");
+eq("2h reminder of an old booking is skipped", strictVerdict("reminder_2h", false, false), "not_booked_via_wa");
+eq("waitlist, win-back, nudges, broadcasts, staff notices are skipped", ["waitlist_notify", "reengage", "rhythm_nudge", "post_every_visit", "referral_thankyou", "broadcast", "agent_followup", "appointment_moved"].map(k => strictVerdict(k, false, false)), Array(8).fill("strict_line_blocked"));
+eq("the answer to his '2' goes", strictVerdict("appointment_cancelled", true, false), null);
+eq("owner reports and typed messages go", [strictVerdict("report_daily", false, false), strictVerdict("manual", false, false)], [null, null]);
+eq("login code only with waLoginOtp, booking code never", [loginOtpEnabled({ ...S({ waVerifyEveryBooking: true, waLoginOtp: true }), messagingProvider: "evolution" }), outboundOtpEnabled({ ...S({ waVerifyEveryBooking: true, waLoginOtp: true }), messagingProvider: "evolution" }), loginOtpEnabled({ ...S({}), messagingProvider: "evolution" })], [true, false, false]);
 
 // ── Pacing and cap ──
 const gaps = ["a", "b1", "c2c", "d3d3", "e4e4e"].map(paceGapMs);

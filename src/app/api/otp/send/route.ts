@@ -3,7 +3,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { sendMessage } from "@/lib/messaging";
 import { resolveBusiness } from "@/lib/tenant";
-import { outboundOtpEnabled } from "@/lib/otp-session";
+import { outboundOtpEnabled, loginOtpEnabled } from "@/lib/otp-session";
 
 const OTP_TTL_MINUTES = 10;
 
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   // Per-IP: 6 codes / 10 min (per-phone limit below still applies).
   const limited = rateLimit(req, "otp-send", { max: 6, windowMs: 10 * 60_000 });
   if (limited) return limited;
-  const { phone, businessId: reqBusinessId } = await req.json();
+  const { phone, businessId: reqBusinessId, purpose } = await req.json();
   if (!phone) return NextResponse.json({ error: "phone required" }, { status: 400 });
 
   // Normalize phone — strip non-digits, handle leading 0 → Israeli 972 prefix
@@ -33,7 +33,8 @@ export async function POST(req: NextRequest) {
   if (!business) return NextResponse.json({ error: "business not found" }, { status: 400 });
   // Codes to numbers that never wrote to us got DOMINANT restricted (1.12.2026):
   // the customer sends the code instead (/api/otp/wa/start). Kept as a fallback flag.
-  if (!outboundOtpEnabled(business)) {
+  // "התורים שלי" (purpose "login") may have its own switch, settings.waLoginOtp.
+  if (!(purpose === "login" ? loginOtpEnabled(business) : outboundOtpEnabled(business))) {
     return NextResponse.json({ error: "האימות עובר עכשיו דרך הודעה שלך אלינו בוואטסאפ. רענן את הדף ונסה שוב.", reason: "outbound_otp_off" }, { status: 410 });
   }
 
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
 
   // Send WhatsApp message — check the result so a disconnected WhatsApp
   // surfaces an error to the customer instead of silently "succeeding".
-  const body = `קוד האימות שלך ב-${business.name} הוא: *${code}*\n\nהקוד תקף ל-${OTP_TTL_MINUTES} דקות.`;
+  const body = `קוד האימות שלך: *${code}*\nבתוקף ${OTP_TTL_MINUTES} דקות.`;
   const result = await sendMessage({
     businessId: business.id,
     customerPhone: normalized,

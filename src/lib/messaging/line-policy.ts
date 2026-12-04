@@ -13,8 +13,8 @@
 import { prisma } from "@/lib/prisma";
 import { phoneVariants } from "@/lib/messaging/phone";
 import { isUnofficialLine } from "@/lib/messaging/line";
-import { inboundGate, dailyCapGate, gapFor, inWindow, countsTowardCap } from "@/lib/messaging/wa-gate";
-import { waNoProactiveLinks } from "@/lib/messaging/wa-safety-settings";
+import { inboundGate, dailyCapGate, gapFor, inWindow, countsTowardCap, strictGate, EXEMPT_KINDS } from "@/lib/messaging/wa-gate";
+import { waNoProactiveLinks, waStrictLine } from "@/lib/messaging/wa-safety-settings";
 
 /** Answers to a customer who just wrote: never spaced, never held. */
 export const REPLY_KINDS = new Set([
@@ -71,9 +71,13 @@ export async function lineGate(business: { id: string; messagingProvider: string
   // The anti-ban settings of 4.12.2026 (wa-gate.ts): who may get it at all, and the daily cap.
   const biz = (await prisma.business.findUnique({ where: { id: business.id }, select: { settings: true } })) ?? { settings: null };
   const answersHim = inWindow(inboundAt, now);
-  const blocked = await inboundGate(biz, log, phoneVariants(log.customerPhone), business.id, inboundAt) ?? await dailyCapGate(biz, log, business.id, answersHim);
+  const blocked = await strictGate(biz, log, business.id, now - inbound < JUST_WROTE_MS)
+    ?? await inboundGate(biz, log, phoneVariants(log.customerPhone), business.id, inboundAt)
+    ?? await dailyCapGate(biz, log, business.id, answersHim);
   if (blocked) return { action: "skip", reason: blocked };
-  const sendIt = { action: "send", noLinks: !answersHim && waNoProactiveLinks(biz), proactive: countsTowardCap(biz, log.kind, answersHim) } as const;
+  // A strict line sends no link to a customer at all, not even in an answer.
+  const noLinks = waStrictLine(biz) ? !EXEMPT_KINDS.has(log.kind) : !answersHim && waNoProactiveLinks(biz);
+  const sendIt = { action: "send", noLinks, proactive: countsTowardCap(biz, log.kind, answersHim) } as const;
 
   if (HOLD_KINDS.has(log.kind)) {
     if (now - inbound < ACTIVE_MS && now - due < MAX_HOLD_MS) return { action: "defer" };

@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { SignJWT } from "jose";
 import { authSecret } from "@/lib/jwt-secret";
 import { prisma } from "@/lib/prisma";
-import { waVerifyEveryBooking } from "@/lib/messaging/wa-safety-settings";
+import { waVerifyEveryBooking, waLoginOtp } from "@/lib/messaging/wa-safety-settings";
 
 /** The old flow: we WhatsApp a code to the typed phone. Only with
  *  Business.settings.outboundOtp (1.12.2026). On official WhatsApp too the
@@ -16,6 +16,12 @@ import { waVerifyEveryBooking } from "@/lib/messaging/wa-safety-settings";
 export function outboundOtpEnabled(b: { settings: string | null; messagingProvider: string | null }): boolean {
   if (waVerifyEveryBooking(b)) return false; // the customer always writes first
   try { return JSON.parse(b.settings || "{}").outboundOtp === true; } catch { return false; }
+}
+
+/** "התורים שלי" may get a code by WhatsApp (settings.waLoginOtp, 4.12.2026). The token it
+ *  earns signs in to manage appointments; with waVerifyEveryBooking it never books. */
+export function loginOtpEnabled(b: { settings: string | null; messagingProvider: string | null }): boolean {
+  return outboundOtpEnabled(b) || waLoginOtp(b);
 }
 
 /** Booking without any phone check: the customer types a name and a phone and books

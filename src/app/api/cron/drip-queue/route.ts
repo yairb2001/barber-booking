@@ -50,6 +50,7 @@ import { getDayOfWeekISO } from "@/lib/utils";
 import { twoHourOnlyIfNoReply, answered24hReminder } from "@/lib/confirmations";
 import { waitlistNight } from "@/lib/messaging/line-policy";
 import { reminder24hAt } from "@/lib/reminder-timing";
+import { waStrictLine } from "@/lib/messaging/wa-safety-settings";
 
 // "הגיע הזמן לתור" — once a day inside the 10:00–10:59 window (Israel), never
 // on Saturday. Keyed by date so a warm instance runs it once; a second
@@ -377,6 +378,13 @@ export async function GET(req: NextRequest) {
         skipped++;
         continue;
       }
+    }
+    // A strict new line offers no waitlist slots (line-policy would skip the
+    // message anyway): skipped here, before the cascade hands him the hold.
+    if (row.kind === "waitlist_notify" && !official.has(row.businessId) && waStrictLine({ settings: await settingsOf(row.businessId) })) {
+      await prisma.messageLog.update({ where: { id: row.id }, data: { status: "skipped", error: "strict_line_blocked" } });
+      skipped++;
+      continue;
     }
     // Waitlist in turns: this person's turn only starts if the slot is still
     // free — then the hold moves to him; otherwise nobody else is messaged.

@@ -13,6 +13,9 @@ const CHANGE = {
   waDailyCap: 80,
   reminderEveningBefore: true,
   reminder2hOnlyNoReply: true,
+  // A new number (4.12.2026): only reminders and confirmation of WhatsApp bookings, no links; "התורים שלי" gets a code.
+  waStrictLine: true,
+  waLoginOtp: true,
 };
 
 const prisma = new PrismaClient();

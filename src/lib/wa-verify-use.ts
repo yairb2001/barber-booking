@@ -25,7 +25,13 @@ export function usable(
   return !!row.verifiedAt && now - row.verifiedAt.getTime() <= FRESH_MS;
 }
 
-/** The appointment was made: this message books nothing else. */
-export async function markWaVerificationUsed(wv: string): Promise<void> {
-  await prisma.waVerification.updateMany({ where: { id: wv, status: { in: ["booking", "verified"] } }, data: { status: "booked" } });
+/** The appointment was made: this message books nothing else, and it records which appointment it made. */
+export async function markWaVerificationUsed(wv: string, appointmentId: string): Promise<void> {
+  await prisma.waVerification.updateMany({ where: { id: wv, status: { in: ["booking", "verified"] } }, data: { status: "booked", result: { id: appointmentId } } });
+}
+
+/** Was this appointment booked from the customer's own WhatsApp message? */
+export async function bookedViaWaVerify(businessId: string, appointmentId: string): Promise<boolean> {
+  const row = await prisma.waVerification.findFirst({ where: { businessId, status: "booked", result: { path: ["id"], equals: appointmentId } }, select: { id: true } });
+  return !!row;
 }

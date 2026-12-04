@@ -125,10 +125,11 @@ async function askJustAnswered(businessId: string, phone: string): Promise<ApptF
   if (Date.now() - sentAt.getTime() > 24 * 3_600_000) return null;
   // Nothing else in the chat since the reminder but this reply: a list the owner
   // typed on his phone ("1) שלישי 2) רביעי") is never logged as ours, but it is in the chat.
-  const since = await prisma.conversationMessage.findMany({
+  // The copy of our own message in the chat (the WhatsApp booking mirrors its confirmation) is not "something else".
+  const since = (await prisma.conversationMessage.findMany({
     where: { createdAt: { gt: sentAt }, conversation: { businessId, phone: { in: phoneVariants(phone) } } },
-    select: { role: true }, take: 3,
-  });
+    select: { role: true, content: true }, take: 4,
+  })).filter(m => !(m.role === "assistant" && m.content === body));
   if (since.length > 1 || since.some(m => m.role !== "user")) return null;
   return prisma.appointment.findFirst({
     where: { id: last.appointmentId, status: { in: ["pending", "confirmed"] } },

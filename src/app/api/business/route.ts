@@ -4,7 +4,7 @@ import { resolveTheme, previewTheme, THEME_PREVIEW_COOKIE } from "@/lib/themes";
 import { fallbackBusiness } from "@/lib/tenant";
 import { getReferralConfig, getReferralFriendSource, getReferralSources } from "@/lib/referral";
 import { formatCancellationPolicyMessage } from "@/lib/cancellation-policy";
-import { outboundOtpEnabled, phoneVerifyOff } from "@/lib/otp-session";
+import { outboundOtpEnabled, phoneVerifyOff, loginOtpEnabled } from "@/lib/otp-session";
 import { waVerifyEveryBooking } from "@/lib/messaging/wa-safety-settings";
 
 export const dynamic = "force-dynamic";
@@ -95,6 +95,8 @@ export async function GET(req: NextRequest) {
     noPhoneVerify: phoneVerifyOff(business),
     // Every booking needs the customer's own WhatsApp message, the cookie never verifies (4.12.2026).
     waVerifyEveryBooking: waVerifyEveryBooking(business),
+    // "התורים שלי" signs in with a code we send (4.12.2026); booking never does.
+    loginOtp: loginOtpEnabled(business),
     cancellationPolicyText: undefined, // raw override — resolved message exposed instead
     cancellationPolicyMessage: formatCancellationPolicyMessage(business.minCancellationHours, business.cancellationPolicyText),
     referral,      // resolved referral config (enabled/goal/giftLabel/friendSource)
