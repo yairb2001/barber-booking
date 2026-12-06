@@ -10,7 +10,8 @@ import { ICON_SIZES } from "@/lib/app-icon";
 export async function GET(req: Request, { params }: { params: { businessId: string; size: string } }) {
   const size = Number(params.size);
   const chator = size === 180 ? "/chator/apple-touch-icon.png" : size >= 512 ? "/chator/icon-512.png" : "/chator/icon-192.png";
-  const fallback = () => NextResponse.redirect(new URL(chator, req.url));
+  // A relative Location: behind the proxy req.url is the container's own address.
+  const fallback = () => new NextResponse(null, { status: 307, headers: { Location: chator } });
   if (!(ICON_SIZES as readonly number[]).includes(size)) return fallback();
   const b = await prisma.business.findUnique({ where: { id: params.businessId }, select: { logoUrl: true } }).catch(() => null);
   if (!b?.logoUrl) return fallback();
