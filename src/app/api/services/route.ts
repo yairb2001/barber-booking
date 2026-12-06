@@ -37,6 +37,12 @@ export async function GET(request: Request) {
       },
     });
 
+    // The words under a crossed-out price: "מחיר היכרות" unless the staff member's
+    // settings.priceTag says otherwise ("המחיר עד 31.12" before a price rise, 6.12.2026).
+    const staffRow = await prisma.staff.findFirst({ where: { id: staffId, businessId: resolvedBusinessId }, select: { settings: true } });
+    let priceTag: string | null = null;
+    try { const t = staffRow?.settings ? JSON.parse(staffRow.settings).priceTag : null; if (typeof t === "string" && t.trim()) priceTag = t.trim().slice(0, 40); } catch { /* no tag */ }
+
     const services = staffServices.map((ss) => ({
       ...ss.service,
       // Per-barber overrides win when set (same underlying service, personal label/note).
@@ -47,6 +53,7 @@ export async function GET(request: Request) {
       durationMinutes: ss.customDuration ?? ss.service.durationMinutes,
       customPrice: ss.customPrice,
       originalPrice: ss.originalPrice,
+      priceTag,
       customDuration: ss.customDuration,
       customName: ss.customName,
       customDescription: ss.customDescription,

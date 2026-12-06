@@ -17,6 +17,7 @@ type Service = {
   note: string | null;
   customPrice: number | null;
   originalPrice: number | null;
+  priceTag?: string | null;
   customDuration: number | null;
 };
 
@@ -200,7 +201,7 @@ function ChooseServicePageContent() {
                             <span className="text-[19px] font-semibold line-through" style={{ color: "var(--text-muted)" }}>₪{service.originalPrice}</span>
                             <span className="text-[22px] font-bold" style={{ color: "var(--brand)" }}>₪{price}</span>
                           </p>
-                          <p className="text-[11px] font-semibold mt-1" style={{ color: "var(--brand)" }}>מחיר היכרות</p>
+                          <p className="text-[11px] font-semibold mt-1" style={{ color: "var(--brand)" }}>{service.priceTag || "מחיר היכרות"}</p>
                         </>
                       ) : (
                         <p className="text-[22px] font-bold leading-none" style={{ color: "var(--brand)" }}>₪{price}</p>
