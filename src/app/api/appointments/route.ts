@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { minutesToTime, timeToMinutes, getBusinessNow, appointmentInstant } from "@/lib/utils";
 import { sendMessage, confirmationText, hasFeature, applyTemplate, firstName, cancelLine, formatBusinessName, DEFAULT_FIRST_BOOKING_TEMPLATE } from "@/lib/messaging";
 import { confirmationsEnabled, withConfirmAsk } from "@/lib/confirmations";
+import { reminderWillAsk } from "@/lib/day-before-reminder";
 import { customerManageLink } from "@/lib/customer-link";
 import { pushToStaff, pushToOwner } from "@/lib/native/push";
 import { notifyOwnerWeb, notifyStaffWeb } from "@/lib/native/web-push";
@@ -500,11 +501,10 @@ export async function POST(request: NextRequest) {
       msgKind = "confirmation";
     }
 
-    // Appointment confirmations: a booking made less than ~27h before the slot
-    // will never get the 24h reminder (and its "reply 1" ask), so ask here.
-    if (confirmationsEnabled(business.settings)) {
-      const hoursAhead = (appointmentInstant(appointment.date, startTime).getTime() - Date.now()) / 3_600_000;
-      if (hoursAhead > 0 && hoursAhead < 27) msgBody = withConfirmAsk(msgBody);
+    // Appointment confirmations: a booking the asking reminder won't reach
+    // (day-before-reminder.ts) asks here; the others leave it to the reminder.
+    if (confirmationsEnabled(business.settings) && !reminderWillAsk({ date: appointment.date, startTime, createdAt: appointment.createdAt }, business)) {
+      if (appointmentInstant(appointment.date, startTime).getTime() > Date.now()) msgBody = withConfirmAsk(msgBody);
     }
 
     notifyTasks.push(sendMessage({

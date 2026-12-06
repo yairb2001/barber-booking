@@ -8,6 +8,8 @@ import { phoneVerifyOff, outboundOtpEnabled, loginOtpEnabled } from "../src/lib/
 import { usable } from "../src/lib/wa-verify-use";
 import { parseConfirmReply } from "../src/lib/confirmations";
 import { reminder24hAt } from "../src/lib/reminder-timing";
+import { getsDayBeforeReminder } from "../src/lib/day-before-reminder";
+import { underHours } from "../src/lib/cancellation-policy";
 
 let failed = 0;
 const eq = (what: string, got: unknown, want: unknown) => {
@@ -80,6 +82,21 @@ const d = new Date("2026-12-10T00:00:00Z");
 eq("default: 24h before", reminder24hAt(d, "10:00", null).toISOString(), "2026-12-09T08:00:00.000Z");
 eq("evening before: an 08:00 slot at 18:00", reminder24hAt(d, "08:00", JSON.stringify({ reminderEveningBefore: true })).toISOString(), "2026-12-09T16:00:00.000Z");
 eq("evening before: a 22:00 slot at 19:30", reminder24hAt(d, "22:00", JSON.stringify({ reminderEveningBefore: true })).toISOString(), "2026-12-09T17:30:00.000Z");
+
+// ── The "1 / 2" ask lives in the reminder (6.12.2026) ──
+const conf = "היי נמרוד\nקבענו לך תור\nלצפייה או ביטול תור:\nhttps://app.dominantbarber.com/s/abc";
+eq("a confirmation whose reminder will ask: no ask", withoutProactiveLinks(conf, "confirmation", false), "היי נמרוד\nקבענו לך תור");
+eq("a confirmation the reminder won't reach: asks", hasApptAsk(withoutProactiveLinks(conf, "confirmation", true)), true);
+eq("the 2h reminder never asks 1 / 2", hasApptAsk(withoutProactiveLinks("עוד שעתיים התור שלך\nhttps://a.b/c", "reminder_2h")), false);
+eq("a bracketed link (DOMINANT's new-customer reminder) goes whole", stripLinks("שלום\n📍 *איך מגיעים אלינו:*\n[סרטון הסבר https://youtube.com/shorts/kP9?si=N5]\n\nמתרגשים"), "שלום\n\nמתרגשים");
+eq("a markdown link goes whole, with its label line", stripLinks("שלום\n📍 *איך מגיעים אלינו:*\n[סרטון הסבר](https://x.co/v)\n\nמתרגשים"), "שלום\n\nמתרגשים");
+const EV = { features: null, settings: JSON.stringify({ reminderEveningBefore: true }) };
+eq("booked a week ahead: the evening reminder asks", getsDayBeforeReminder({ date: new Date("2026-12-13T00:00:00Z"), startTime: "11:00", createdAt: new Date("2026-12-06T00:11:00Z") }, EV), true);
+eq("booked at 21:00 for tomorrow: it won't", getsDayBeforeReminder({ date: new Date("2026-12-08T00:00:00Z"), startTime: "12:00", createdAt: new Date("2026-12-07T19:00:00Z") }, EV), false);
+eq("booked at 10:00 for tomorrow: it will", getsDayBeforeReminder({ date: new Date("2026-12-08T00:00:00Z"), startTime: "12:00", createdAt: new Date("2026-12-07T08:00:00Z") }, EV), true);
+eq("booked today for today: it won't", getsDayBeforeReminder({ date: new Date("2026-12-06T00:00:00Z"), startTime: "18:15", createdAt: new Date("2026-12-06T14:15:00Z") }, EV), false);
+eq("reminders off: nothing asks", getsDayBeforeReminder({ date: new Date("2026-12-13T00:00:00Z"), startTime: "11:00", createdAt: new Date("2026-12-06T00:11:00Z") }, { ...EV, features: JSON.stringify({ reminder_24h: false }) }), false);
+eq("an hour reads as one word", [underHours(1), underHours(3)], ["משעה", "מ־3 שעות"]);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

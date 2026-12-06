@@ -57,13 +57,14 @@ export function parseConfirmReply(text: string): "confirm" | "cancel" | null {
 import { prisma } from "@/lib/prisma";
 import { sendMessage } from "@/lib/messaging";
 import { cancelByCustomer } from "@/lib/appointments/cancel-by-customer";
+import { lateCancelReply, notifyLateCancel } from "@/lib/appointments/late-cancel";
 import { phoneVariants } from "@/lib/messaging/phone";
 import { isUnofficialLine } from "@/lib/messaging/line";
 import { waNoProactiveLinks } from "@/lib/messaging/wa-safety-settings";
 import { APPT_ASKS, hasApptAsk } from "@/lib/messaging/wa-links";
 
-type ApptForReply = { id: string; date: Date; startTime: string; confirmedAt: Date | null; staff: { name: string }; customer: { phone: string } };
-const APPT_INCLUDE = { staff: { select: { name: true } }, customer: { select: { phone: true } } } as const;
+type ApptForReply = { id: string; staffId: string; date: Date; startTime: string; confirmedAt: Date | null; staff: { name: string }; customer: { phone: string; name: string } };
+const APPT_INCLUDE = { staff: { select: { name: true } }, customer: { select: { phone: true, name: true } } } as const;
 const dateLabelOf = (d: Date) => d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jerusalem" });
 
 /**
@@ -93,9 +94,11 @@ export async function handleConfirmReply(biz: { id: string; settings: string | n
 
   const res = await cancelByCustomer(appt.id);
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://barber-booking-indol.vercel.app";
+  // Too close to the slot: the appointment stays and the barber hears about it (6.12.2026).
+  if (!res.ok && res.policyBlocked) notifyLateCancel({ ...appt, customerName: appt.customer.name }, res.minHours ?? 0);
   const body = res.ok
     ? `התור שלך ב${dateLabelOf(appt.date)} בשעה ${appt.startTime} בוטל.\nלקביעת תור חדש: ${baseUrl}/book`
-    : `${res.error}.\nאפשר לדבר איתנו כאן ונסדר את זה.`;
+    : res.policyBlocked ? lateCancelReply(appt.staff.name) : `${res.error}.\nאפשר לדבר איתנו כאן ונסדר את זה.`;
   await sendMessage({ businessId: biz.id, appointmentId: appt.id, customerPhone: appt.customer.phone, kind: res.ok ? "appointment_cancelled" : "manual", body });
   return true;
 }

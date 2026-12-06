@@ -58,9 +58,9 @@ export function hoursUntilAppointment(apptDate: Date, startTime: string): number
  * decides whether cancelling/moving it right now should be blocked.
  *
  * Exception: if the appointment was originally BOOKED with less notice than
- * the policy requires (e.g. booked 1 hour before a 3-hour-minimum slot), the
- * customer never had a chance to give the required notice — cancelling it is
- * always allowed regardless of how close it now is.
+ * the policy requires (e.g. booked 2 hours before a 3-hour-minimum slot), the
+ * customer never had a chance to give the required notice, so he may still
+ * cancel, but only until an hour before (Yair 6.12.2026: "לבטל עד שעה לפני").
  */
 export async function checkCancellationWindow(opts: {
   businessId: string;
@@ -87,13 +87,22 @@ export async function checkCancellationWindow(opts: {
   }
 
   const hoursAtBooking = hoursBetween(opts.bookedAt, opts.apptDate, opts.startTime);
-  const wasBookedLastMinute = hoursAtBooking < minHours;
-  return { blocked: !wasBookedLastMinute, minHours };
+  if (hoursAtBooking < minHours) {
+    const lastMinute = Math.min(LATE_BOOKING_CUTOFF_HOURS, minHours);
+    return { blocked: hoursLeft < lastMinute, minHours: lastMinute };
+  }
+  return { blocked: true, minHours };
 }
 
+const LATE_BOOKING_CUTOFF_HOURS = 1;
+
+/** "משעה" / "מ־3 שעות", for "בפחות ___ לפני". */
+export const underHours = (hours: number) => (hours === 1 ? "משעה" : `מ־${hours} שעות`);
+
+// Shown to customers as is (the website's cancel screen), so no instructions to the agent in it.
 export const CANCELLATION_WINDOW_MESSAGE = (hours: number, shopPhone?: string | null) =>
-  `לא ניתן לבטל/להזיז תור בפחות מ-${hours} שעות לפני המועד. ביטול בטווח הזמן הזה מחויב במחיר מלא לפי המדיניות שלנו.` +
-  (shopPhone ? ` אבל תמיד אפשר להתקשר למספרה ל-${shopPhone} ולדבר ישירות עם הספר — ייתכן שהוא יאשר. הצע את זה ללקוח בכל פעם שאתה חוסם בקשה בגלל המדיניות.` : "");
+  `לא ניתן לבטל/להזיז תור בפחות ${underHours(hours)} לפני המועד. ביטול בטווח הזמן הזה מחויב במחיר מלא לפי המדיניות שלנו.` +
+  (shopPhone ? ` אפשר להתקשר למספרה ל-${shopPhone} ולדבר ישירות עם הספר.` : "");
 
 /** The number to give a customer who wants to talk to a barber directly. */
 export async function getShopPhone(businessId: string): Promise<string | null> {

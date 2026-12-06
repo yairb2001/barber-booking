@@ -27,6 +27,7 @@ import { isOfficial } from "@/lib/msg-flow";
 /** Official WhatsApp sends at once; an unofficial line is paced to avoid a ban. */
 const businessIsOfficial = async (id: string) => isOfficial((await prisma.business.findUnique({ where: { id }, select: { messagingProvider: true } })) ?? {});
 import { confirmationsEnabled, withConfirmAsk, CONFIRM_ASK_LINE } from "@/lib/confirmations";
+import { reminderWillAsk } from "@/lib/day-before-reminder";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 import { getBusinessNow, timeToMinutes, minutesToTime, appointmentInstant } from "@/lib/utils";
 import { computeDayAvailability, resolveStaffService } from "@/lib/agent/availability";
@@ -592,11 +593,11 @@ export async function execOwnerTool(
 
       let notified = false;
       if (customer.phone) {
-        const biz = await prisma.business.findUnique({ where: { id: businessId }, select: { settings: true, messagingProvider: true } });
+        const biz = await prisma.business.findUnique({ where: { id: businessId }, select: { settings: true, messagingProvider: true, features: true } });
         let body = `${hey(customer.name)}, נקבע לך תור ב-${await shopDisplayName(businessId)} ל-${hebDayLabel(date)} בשעה ${time} — ${service.name} אצל ${staff.name}. נתראה!`;
         if (biz && isUnofficialLine(biz)) body += "\n\n" + STAFF_BOOKED_ASK;
-        const hoursAhead = (appointmentInstant(appt.date, appt.startTime).getTime() - Date.now()) / 3_600_000;
-        if (biz && confirmationsEnabled(biz.settings) && hoursAhead > 0 && hoursAhead < 27) body = oneAsk(withConfirmAsk(body), CONFIRM_ASK_LINE);
+        const ahead = appointmentInstant(appt.date, appt.startTime).getTime() > Date.now();
+        if (biz && confirmationsEnabled(biz.settings) && ahead && !reminderWillAsk(appt, biz)) body = oneAsk(withConfirmAsk(body), CONFIRM_ASK_LINE);
         const res = await sendMessage({ businessId, appointmentId: appt.id, customerPhone: customer.phone, kind: "confirmation", body });
         notified = res.ok;
       }

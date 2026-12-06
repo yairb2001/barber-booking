@@ -15,7 +15,7 @@ import { notifyOwnerWeb, notifyStaffWeb } from "@/lib/native/web-push";
 
 export type CancelResult =
   | { ok: true; alreadyCancelled?: boolean; dateLabel: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; policyBlocked?: true; minHours?: number };
 
 export async function cancelByCustomer(appointmentId: string, opts: { skipPolicy?: boolean } = {}): Promise<CancelResult> {
   const appt = await prisma.appointment.findUnique({
@@ -35,7 +35,7 @@ export async function cancelByCustomer(appointmentId: string, opts: { skipPolicy
   }
   if (!opts.skipPolicy) {
     const policy = await checkCancellationWindow({ businessId: appt.businessId, staffId: appt.staffId, apptDate: appt.date, startTime: appt.startTime, bookedAt: appt.createdAt });
-    if (policy.blocked) return { ok: false, error: CANCELLATION_WINDOW_MESSAGE(policy.minHours) };
+    if (policy.blocked) return { ok: false, error: CANCELLATION_WINDOW_MESSAGE(policy.minHours), policyBlocked: true, minHours: policy.minHours };
   }
 
   await prisma.appointment.update({ where: { id: appt.id }, data: { status: "cancelled_by_customer", cancelledAt: new Date() } });

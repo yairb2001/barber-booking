@@ -8,6 +8,7 @@ export { firstName, hey } from "@/lib/messaging/names";
 import { REPLY_KINDS, withLineLock, lineGate, deferToQueue, varyPhrasing, waitlistNight } from "@/lib/messaging/line-policy";
 import { markProactive } from "@/lib/messaging/wa-gate";
 import { withoutProactiveLinks } from "@/lib/messaging/wa-links";
+import { confirmationAsks } from "@/lib/day-before-reminder";
 import { DEFAULT_RHYTHM_TEMPLATE, DEFAULT_RHYTHM_SECOND_TEMPLATE, DEFAULT_RHYTHM_SECOND_TAKEN_TEMPLATE, DEFAULT_RHYTHM_NEW_TEMPLATE } from "@/lib/automations/rhythm-templates";
 import { DEFAULT_CALL_NEW_MISSED_TEMPLATE, DEFAULT_CALL_NEW_ANSWERED_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_UPCOMING_TEMPLATE, DEFAULT_CALL_KNOWN_MISSED_TEMPLATE } from "@/lib/automations/call-templates";
 import type { MessageKind, MessagingProvider, SendResult } from "./types";
@@ -80,29 +81,7 @@ export function providerForBusiness(business: {
   return null;
 }
 
-/** Check if business has a feature enabled. */
-export function hasFeature(
-  features: string | null,
-  flag: "reminders" | "reminder_24h" | "reminder_2h" | "agent"
-): boolean {
-  if (!features) {
-    // Defaults: reminders=on, 24h=on, 2h=off, agent=off
-    return flag === "reminders" || flag === "reminder_24h";
-  }
-  try {
-    const f = JSON.parse(features) as Record<string, boolean>;
-    if (flag === "reminder_24h") {
-      // Fall back to legacy "reminders" key for backward compat
-      return f.reminder_24h ?? f.reminders ?? true;
-    }
-    if (flag === "reminder_2h") {
-      return f.reminder_2h ?? false;
-    }
-    return f[flag] ?? (flag === "reminders");
-  } catch {
-    return flag === "reminders" || flag === "reminder_24h";
-  }
-}
+export { hasFeature } from "@/lib/features";
 
 // ── Template engine ────────────────────────────────────────────────────────────
 
@@ -368,7 +347,7 @@ export async function deliverMessageLog(
       if (gate.proactive) await markProactive(log.id);
       // No links in what we start to a phone outside its 24h window (wa-links.ts),
       // and the log keeps the phrasing that really went out.
-      const body = varyPhrasing(gate.noLinks ? withoutProactiveLinks(log.body, log.kind) : log.body, log.kind, business);
+      const body = varyPhrasing(gate.noLinks ? withoutProactiveLinks(log.body, log.kind, await confirmationAsks(log.kind, log.appointmentId)) : log.body, log.kind, business);
       if (body !== log.body) await prisma.messageLog.update({ where: { id: log.id }, data: { body } }).catch(() => {});
       return deliverNow({ ...log, body }, business);
     });

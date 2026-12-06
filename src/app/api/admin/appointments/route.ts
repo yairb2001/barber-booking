@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getRequestSession, getEffectivePermissions, getSessionBusiness } from "@/lib/session";
 import { sendMessage, confirmationText, hasFeature, applyTemplate, firstName, cancelLine, formatBusinessName, DEFAULT_WALK_IN_TEMPLATE, DEFAULT_FIRST_BOOKING_TEMPLATE, mirrorToConversation } from "@/lib/messaging";
 import { confirmationsEnabled, withConfirmAsk, CONFIRM_ASK_LINE } from "@/lib/confirmations";
+import { reminderWillAsk } from "@/lib/day-before-reminder";
 import { customerManageLink } from "@/lib/customer-link";
 import { timeToMinutes, appointmentInstant } from "@/lib/utils";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
@@ -386,11 +387,10 @@ export async function POST(req: NextRequest) {
     // customer is asked to answer here instead (and to mark 👍).
     if (isUnofficialLine(business)) msgBody = withStaffBookedAsk(msgBody, cancelLink, cancelLine(cancelLink));
 
-    // Appointment confirmations: a booking made less than ~27h before the slot
-    // will never get the 24h reminder (and its "reply 1" ask), so ask here.
-    if (confirmationsEnabled(business.settings)) {
-      const hoursAhead = (appointmentInstant(appointment.date, appointment.startTime).getTime() - Date.now()) / 3_600_000;
-      if (hoursAhead > 0 && hoursAhead < 27) msgBody = oneAsk(withConfirmAsk(msgBody), CONFIRM_ASK_LINE);
+    // Appointment confirmations: a booking the asking reminder won't reach
+    // (day-before-reminder.ts) asks here; the others leave it to the reminder.
+    if (confirmationsEnabled(business.settings) && !reminderWillAsk(appointment, business)) {
+      if (appointmentInstant(appointment.date, appointment.startTime).getTime() > Date.now()) msgBody = oneAsk(withConfirmAsk(msgBody), CONFIRM_ASK_LINE);
     }
 
     notifyTasks.push(sendMessage({

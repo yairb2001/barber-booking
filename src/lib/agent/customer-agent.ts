@@ -70,7 +70,8 @@ import { looksLikeName, createConfirmProposal, handleIncomingForProposal, afterB
 import { existingFirst } from "@/lib/agent/existing-appointment";
 import { requestAppointmentMove, reportRunningLate } from "@/lib/agent/appointment-swap";
 import { getBusinessNow, addDaysISO, timeToMinutes, minutesToTime } from "@/lib/utils";
-import { checkCancellationWindow, CANCELLATION_WINDOW_MESSAGE, getShopPhone } from "@/lib/cancellation-policy";
+import { checkCancellationWindow, underHours } from "@/lib/cancellation-policy";
+import { lateCancelReply, notifyLateCancel } from "@/lib/appointments/late-cancel";
 import { DEMO_BUSINESS_ID } from "@/lib/demo-widget";
 import { unansweredRun, runConfirmsSlot } from "@/lib/agent/pending-confirmation";
 import { isUnofficialLine } from "@/lib/messaging/line";
@@ -1504,7 +1505,11 @@ export async function execTool(
             businessId: bizId, staffId: appt.staffId,
             apptDate: appt.date, startTime: appt.startTime, bookedAt: appt.createdAt,
           });
-          if (policy.blocked) return CANCELLATION_WINDOW_MESSAGE(policy.minHours, await getShopPhone(bizId));
+          // Too close to the slot (6.12.2026): the appointment stays, the barber hears about it.
+          if (policy.blocked) {
+            notifyLateCancel({ ...appt, customerName: appt.customer.name }, policy.minHours);
+            return `שגיאה: לא ביטלתי. התור נשאר, כי פחות ${underHours(policy.minHours)} לפני התור אי אפשר לבטל. ${appt.staff.name} כבר קיבל התראה שהלקוח ביקש לבטל. כתוב ללקוח בדיוק: "${lateCancelReply(appt.staff.name)}" ואל תציע להתקשר.`;
+          }
         }
 
         await prisma.appointment.update({
