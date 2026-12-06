@@ -19,6 +19,7 @@
  * names on both Business.settings and Staff.settings.
  */
 import webpush from "web-push";
+import { plainTitle } from "@/lib/native/notification-text";
 import { prisma } from "@/lib/prisma";
 import { ownerScopeAllows } from "@/lib/native/owner-scope";
 
@@ -108,7 +109,7 @@ async function sendToSubs(
   // dropping every notification. Confirmed by testing directly against Apple.
   webpush.setVapidDetails("mailto:yair9051@gmail.com", VAPID_PUBLIC_KEY, privateKey);
   const body = JSON.stringify({
-    title: payload.title,
+    title: plainTitle(payload.title),
     body: payload.body,
     url: payload.url || "/admin",
     tag: payload.tag,

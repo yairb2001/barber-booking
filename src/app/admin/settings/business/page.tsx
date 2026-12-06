@@ -20,6 +20,7 @@ export default function BusinessInfoPage() {
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [heroVideoUrl, setHeroVideoUrl] = useState("");
+  const [appIcon, setAppIcon] = useState(false); // the logo as the app's home-screen icon (src/lib/app-icon.ts)
   const [themeId, setThemeId] = useState<ThemeId>(DEFAULT_THEME);
   const [themeSaving, setThemeSaving] = useState(false);
 
@@ -32,6 +33,7 @@ export default function BusinessInfoPage() {
       });
       const s = data.settings || {};
       if (typeof s.heroVideoUrl === "string") setHeroVideoUrl(s.heroVideoUrl);
+      setAppIcon(s.appIconFromLogo === true);
       let resolvedTheme: ThemeId = DEFAULT_THEME;
       if (s.themePreset && s.themePreset in THEMES) resolvedTheme = s.themePreset as ThemeId;
       else if (s.theme === "dark") resolvedTheme = "onyx";
@@ -67,7 +69,7 @@ export default function BusinessInfoPage() {
     await fetch("/api/admin/business", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, settingsPatch: { heroVideoUrl } }),
+      body: JSON.stringify({ ...form, settingsPatch: { heroVideoUrl, appIconFromLogo: appIcon } }),
     });
     setSaving(false); setSaved(true); setTimeout(() => setSaved(false), 2000);
   }
@@ -156,6 +158,28 @@ export default function BusinessInfoPage() {
                       className="w-full border border-neutral-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-400" />
                   </div>
                 </div>
+              </div>
+
+              <div className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div className="flex items-start gap-3">
+                  {form.logoUrl && appIcon && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={form.logoUrl} alt="" className="w-12 h-12 rounded-[11px] object-contain bg-white border border-neutral-200 shrink-0" />
+                  )}
+                  <div>
+                    <p className="text-sm font-medium text-neutral-800">להשתמש בלוגו גם כאייקון של האפליקציה?</p>
+                    <p className="text-xs text-neutral-500 mt-0.5 leading-relaxed">
+                      {!form.logoUrl ? "קודם מעלים לוגו."
+                        : appIcon ? "אחרי השמירה: מוחקים את האפליקציה ממסך הבית, נכנסים שוב לניהול מהדפדפן ומוסיפים למסך הבית."
+                        : "האפליקציה של הניהול תופיע במסך הבית עם הלוגו ושם העסק, במקום הסמל של צ'אטור."}
+                    </p>
+                  </div>
+                </div>
+                <button type="button" role="switch" aria-checked={appIcon && !!form.logoUrl} aria-label="הלוגו כאייקון של האפליקציה"
+                  disabled={!form.logoUrl} onClick={() => setAppIcon(v => !v)}
+                  className={`relative w-12 h-7 rounded-full transition shrink-0 disabled:opacity-50 ${appIcon && form.logoUrl ? "bg-teal-600" : "bg-neutral-300"}`}>
+                  <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${appIcon && form.logoUrl ? "right-1" : "left-1"}`} />
+                </button>
               </div>
 
               <div>

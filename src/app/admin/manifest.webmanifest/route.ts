@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { appIdentity } from "@/lib/app-icon-server";
 
 // Admin-only manifest, served at /admin/manifest.webmanifest.
 //
@@ -17,11 +18,14 @@ import { NextResponse } from "next/server";
 // Home Screen" from inside the management area installs an app that opens
 // straight into /admin, while a customer installing from the storefront is
 // unaffected.
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const b = req.nextUrl.searchParams.get("b");
+  const app = b ? await appIdentity(b).catch(() => null) : null;
+  const name = app?.icon ? app.name : "Chator";
   return NextResponse.json(
     {
-      name: "Chator",
-      short_name: "Chator",
+      name,
+      short_name: name,
       description: "ממשק ניהול למספרה",
       lang: "he",
       dir: "rtl",
@@ -31,7 +35,10 @@ export async function GET() {
       orientation: "portrait",
       background_color: "#ffffff",
       theme_color: "#0d9488",
-      icons: [
+      icons: app?.icon ? [
+        { src: app.icon(192), sizes: "192x192", type: "image/png" },
+        { src: app.icon(512), sizes: "512x512", type: "image/png" },
+      ] : [
         { src: "/chator/icon-192.png", sizes: "192x192", type: "image/png" },
         { src: "/chator/icon-512.png", sizes: "512x512", type: "image/png" },
         { src: "/chator/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },

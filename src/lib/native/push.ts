@@ -23,6 +23,7 @@
  */
 
 import http2 from "node:http2";
+import { plainTitle } from "@/lib/native/notification-text";
 import { importPKCS8, SignJWT } from "jose";
 import { prisma } from "@/lib/prisma";
 import { ownerScopeAllows, parseSettingsObj } from "@/lib/native/owner-scope";
@@ -102,7 +103,7 @@ export async function sendApns(tokens: string[], payload: PushPayload): Promise<
 
   const body = JSON.stringify({
     aps: {
-      alert: { title: payload.title, body: payload.body },
+      alert: { title: plainTitle(payload.title), body: payload.body },
       sound: payload.sound ?? "default",
       ...(payload.badge != null ? { badge: payload.badge } : {}),
     },
