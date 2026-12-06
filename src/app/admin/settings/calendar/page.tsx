@@ -404,7 +404,7 @@ export default function CalendarBookingPage() {
             </p>
             {minCancellationHours > 0 && (
               <p className="text-xs text-neutral-400 mt-1">
-                חריג: אם לקוח קבע תור כשכבר היו פחות מ-{minCancellationHours} שעות עד המועד (הזמנה של רגע אחרון) — הוא עדיין יוכל לבטל אותו, כי לא הייתה לו אפשרות לתת התראה מראש.
+                חריג: אם לקוח קבע תור כשכבר היו פחות מ-{minCancellationHours} שעות עד המועד (הזמנה של רגע אחרון), הוא עדיין יוכל לבטל אותו עד שעה לפני המועד, כי לא הייתה לו אפשרות לתת התראה מראש.
               </p>
             )}
 

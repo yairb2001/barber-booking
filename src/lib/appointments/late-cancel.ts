@@ -10,6 +10,9 @@ import { underHours } from "@/lib/cancellation-policy";
 
 const firstName = (name: string | null | undefined) => (name ?? "").trim().split(/\s+/)[0] || "הספר";
 
+/** How the agent's cancel tool starts a refusal inside the window (the code-made flow answers it with lateCancelReply). */
+export const LATE_CANCEL_REFUSED = "שגיאה: לא ביטלתי.";
+
 export const lateCancelReply = (staffName: string | null | undefined) =>
   `כבר אי אפשר לבטל את התור דרך הצ'אט. אם קרה משהו, תכתוב לי כאן ואעדכן את ${firstName(staffName)}.`;
 

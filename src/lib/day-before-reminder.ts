@@ -9,6 +9,8 @@ import { hasFeature } from "@/lib/features";
 import { reminder24hAt } from "@/lib/reminder-timing";
 import { getMsgFlow } from "@/lib/msg-flow";
 import { appointmentInstant } from "@/lib/utils";
+import { waStrictLine } from "@/lib/messaging/wa-safety-settings";
+import { bookedViaWaVerify } from "@/lib/wa-verify-use";
 
 const H = 3_600_000;
 type Appt = { date: Date; startTime: string; createdAt: Date };
@@ -36,7 +38,9 @@ export async function confirmationAsks(kind: string, appointmentId: string | nul
   if (!BOOKED_KINDS.has(kind) || !appointmentId) return true;
   const a = await prisma.appointment.findUnique({
     where: { id: appointmentId },
-    select: { date: true, startTime: true, createdAt: true, business: { select: { features: true, settings: true, messagingProvider: true } } },
+    select: { businessId: true, date: true, startTime: true, createdAt: true, business: { select: { features: true, settings: true, messagingProvider: true } } },
   });
-  return !a || !reminderWillAsk(a, a.business);
+  if (!a || !reminderWillAsk(a, a.business)) return true;
+  // A strict line skips the reminders of an appointment not booked by his own message (wa-gate.ts).
+  return waStrictLine(a.business) && !(await bookedViaWaVerify(a.businessId, appointmentId));
 }

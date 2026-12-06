@@ -71,7 +71,7 @@ import { existingFirst } from "@/lib/agent/existing-appointment";
 import { requestAppointmentMove, reportRunningLate } from "@/lib/agent/appointment-swap";
 import { getBusinessNow, addDaysISO, timeToMinutes, minutesToTime } from "@/lib/utils";
 import { checkCancellationWindow, underHours } from "@/lib/cancellation-policy";
-import { lateCancelReply, notifyLateCancel } from "@/lib/appointments/late-cancel";
+import { LATE_CANCEL_REFUSED, lateCancelReply, notifyLateCancel } from "@/lib/appointments/late-cancel";
 import { DEMO_BUSINESS_ID } from "@/lib/demo-widget";
 import { unansweredRun, runConfirmsSlot } from "@/lib/agent/pending-confirmation";
 import { isUnofficialLine } from "@/lib/messaging/line";
@@ -1508,7 +1508,7 @@ export async function execTool(
           // Too close to the slot (6.12.2026): the appointment stays, the barber hears about it.
           if (policy.blocked) {
             notifyLateCancel({ ...appt, customerName: appt.customer.name }, policy.minHours);
-            return `שגיאה: לא ביטלתי. התור נשאר, כי פחות ${underHours(policy.minHours)} לפני התור אי אפשר לבטל. ${appt.staff.name} כבר קיבל התראה שהלקוח ביקש לבטל. כתוב ללקוח בדיוק: "${lateCancelReply(appt.staff.name)}" ואל תציע להתקשר.`;
+            return `${LATE_CANCEL_REFUSED} התור נשאר, כי פחות ${underHours(policy.minHours)} לפני התור אי אפשר לבטל. ${appt.staff.name} כבר קיבל התראה שהלקוח ביקש לבטל. כתוב ללקוח בדיוק: "${lateCancelReply(appt.staff.name)}" ואל תציע להתקשר.`;
           }
         }
 

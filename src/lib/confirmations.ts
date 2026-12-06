@@ -4,8 +4,8 @@
  * OFF by default. The owner turns it on in settings (Business.settings
  * .apptConfirmations = true). When on:
  *   • the 24h reminder ends with a one-line ask (below);
- *   • a booking made less than ~27h before the appointment gets the same ask on
- *     its confirmation message (the 24h reminder would never reach it);
+ *   • a booking the asking reminder won't reach gets the same ask on its
+ *     confirmation message (day-before-reminder.ts; the others don't ask there);
  *   • the WhatsApp webhook handles a bare "1" / "2" reply in pure code —
  *     no agent involved — and stamps Appointment.confirmedAt / cancels;
  *   • the calendar draws unconfirmed upcoming appointments with a dashed

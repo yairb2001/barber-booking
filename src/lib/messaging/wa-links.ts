@@ -37,7 +37,7 @@ export function stripLinks(body: string): string {
   for (const line of flat.split("\n")) {
     if (!hasUrl(line)) { out.push(line); continue; }
     const rest = line.replace(URL_RE, "").replace(/[ \t]{2,}/g, " ").trim();
-    if (rest && !/[:：]$/.test(rest)) { out.push(rest); continue; }
+    if (rest && !/[:：][*_]*$/.test(rest)) { out.push(rest); continue; }
     // "לצפייה או ביטול תור:" / "👇 קביעת תור:" above a bare link
     if (!rest && out.length && /[:：][*_]*\s*$/.test(out[out.length - 1])) out.pop();
   }

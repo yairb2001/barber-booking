@@ -24,6 +24,8 @@ import { randomUUID } from "crypto";
 import { loadDayContext, findUpsell } from "@/lib/availability/visit";
 import { prisma } from "@/lib/prisma";
 import { chatNotice } from "@/lib/booking-notice";
+import { checkCancellationWindow } from "@/lib/cancellation-policy";
+import { LATE_CANCEL_REFUSED, lateCancelReply, notifyLateCancel } from "@/lib/appointments/late-cancel";
 import { askedDays } from "@/lib/agent/talked-day";
 import { widerContext } from "@/lib/agent/wider-context";
 import { asksToCancel, cancelBesideNewTime, nameWithRequest, requestBesideYes, startsWithYes, wantsIfOpens } from "@/lib/agent/mixed-messages";
@@ -258,6 +260,12 @@ export async function maybeStartCancelFlow(p: { businessId: string; phone: strin
   if (cancelBesideNewTime(text, a.startTime)) {
     return { context: `בהודעה אחת הוא בוחר שעה לתור חדש וגם מבקש לבטל את התור ${dayLabelHe(a.date.toISOString().slice(0, 10))} בשעה ${a.startTime} אצל ${a.staff.name}. קודם התור החדש: propose_booking. את הביטול המערכת שואלת לבד אחרי שהחדש נקבע: אל תבטל ואל תשאל על הביטול עכשיו.` };
   }
+  // Too close to the slot (6.12.2026): no "לבטל?" question; the fixed answer, and the barber hears about it.
+  const policy = await checkCancellationWindow({ businessId: p.businessId, staffId: a.staffId, apptDate: a.date, startTime: a.startTime, bookedAt: a.createdAt });
+  if (policy.blocked) {
+    notifyLateCancel({ id: a.id, staffId: a.staffId, date: a.date, startTime: a.startTime, customerName: p.customer.name }, policy.minHours);
+    return { reply: lateCancelReply(a.staff.name) };
+  }
   const { question } = await createCancelProposal({ ...p, phone: normalizeIsraeliPhone(p.phone) }, a);
   const who = firstNameOf(p.customer.name) ? firstNameOf(p.customer.name) + ", " : "";
   return { reply: `${who}${question(langOf(text))}` };
@@ -272,7 +280,7 @@ export async function upcomingAppointments(businessId: string, customerId: strin
   return (await prisma.appointment.findMany({
     where: { businessId, customerId, date: { gte: new Date(nowBiz.date + "T00:00:00.000Z") }, status: { in: ["pending", "confirmed"] } },
     orderBy: [{ date: "asc" }, { startTime: "asc" }], take: 3,
-    select: { id: true, date: true, startTime: true, staff: { select: { name: true } }, service: { select: { name: true } } },
+    select: { id: true, date: true, startTime: true, staffId: true, createdAt: true, staff: { select: { name: true } }, service: { select: { name: true } } },
   })).filter(a => a.date.toISOString().slice(0, 10) !== nowBiz.date || Number(a.startTime.split(":")[0]) * 60 + Number(a.startTime.split(":")[1]) >= nowBiz.minutes);
 }
 
@@ -574,6 +582,8 @@ export async function handleIncomingForProposal(p: {
       const ok = p.sandbox || /✅|בוטל/.test(result);
       await prisma.bookingProposal.update({ where: { id: pending.id }, data: { status: ok ? "accepted" : "rejected", respondedAt: new Date() } });
       if (ok) return { reply: langOf(text) === "en" ? "Cancelled. If you want to book again, I'm here 👍" : widerContext(p.businessId) && await bookedJustNow(p.businessId, normalizeIsraeliPhone(p.phone)) ? "בוטל, והתור החדש נשאר 👍" : `בוטל. אם תרצה לקבוע מחדש, אני כאן 👍` };
+      // The window closed between the question and his yes: the tool already told the barber.
+      if (result.startsWith(LATE_CANCEL_REFUSED)) return { reply: lateCancelReply(cm.staffName) };
       return { context: `הלקוח אישר לבטל את ${what} אבל הביטול נכשל: "${result.slice(0, 160)}". הסבר בכנות ועזור.` };
     }
     if (cls === "no") {
