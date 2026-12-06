@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getRequestSession, getEffectivePermissions, getSessionBusiness } from "@/lib/session";
 import { canAccessConversation } from "@/lib/chat-access";
 import { providerForBusiness } from "@/lib/messaging";
+import { senderStaffId } from "@/lib/native/owner-scope";
 
 // POST /api/admin/chats/[id]/send-voice — a voice note recorded in the admin
 // (OGG/Opus from the browser) → our storage → WhatsApp as a native voice
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!result.ok) return NextResponse.json({ ok: false, error: result.error || "send failed" }, { status: 502 });
 
   const saved = await prisma.conversationMessage.create({
-    data: { conversationId: conv.id, role: "assistant", source: "admin", sentByStaffId: session.staffId ?? null, content: VOICE_LABEL, mediaUrl: blobUrl, mediaType: "audio", mediaMime: "audio/ogg" },
+    data: { conversationId: conv.id, role: "assistant", source: "admin", sentByStaffId: await senderStaffId(session), content: VOICE_LABEL, mediaUrl: blobUrl, mediaType: "audio", mediaMime: "audio/ogg" },
   });
   await prisma.conversation.update({
     where: { id: conv.id },

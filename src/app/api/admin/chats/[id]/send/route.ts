@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getRequestSession, getEffectivePermissions, getSessionBusiness } from "@/lib/session";
 import { canAccessConversation } from "@/lib/chat-access";
 import { sendMessage } from "@/lib/messaging";
+import { senderStaffId } from "@/lib/native/owner-scope";
 
 // POST /api/admin/chats/[id]/send
 // Body: { message: string }
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       conversationId: conv.id,
       role: "assistant",
       source: "admin",
-      sentByStaffId: session.staffId ?? null,
+      sentByStaffId: await senderStaffId(session),
       content: message.trim(),
     },
   });

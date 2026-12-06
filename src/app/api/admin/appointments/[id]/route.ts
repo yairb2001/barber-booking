@@ -8,6 +8,7 @@ import { refreshReminders } from "@/lib/reminders-sweep";
 import { notifyWaitlistForCancellation } from "@/lib/waitlist-notify";
 import { timeToMinutes, getBusinessNow } from "@/lib/utils";
 import { getRequestSession, getEffectivePermissions } from "@/lib/session";
+import { senderStaffId } from "@/lib/native/owner-scope";
 import { sendProactiveMessage, cancellationText, noShowText } from "@/lib/messaging";
 import { pushToOwner } from "@/lib/native/push";
 
@@ -337,7 +338,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
           startTime:    appointment.startTime,
         }, business.appointmentCancelledTemplate);
         sendProactiveMessage({
-          sentByStaffId: getRequestSession(req)?.staffId ?? null,
+          sentByStaffId: await senderStaffId(getRequestSession(req)),
           businessId:    before.businessId,
           appointmentId: appointment.id,
           customerPhone: appointment.customer.phone,
@@ -381,7 +382,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
           repeat:       noShowMessage === "repeat",
         }, noShowMessage === "repeat" ? business.appointmentNoShowRepeatTemplate : business.appointmentNoShowTemplate);
         sendProactiveMessage({
-          sentByStaffId: getRequestSession(req)?.staffId ?? null,
+          sentByStaffId: await senderStaffId(getRequestSession(req)),
           businessId:    before.businessId,
           appointmentId: appointment.id,
           customerPhone: appointment.customer.phone,

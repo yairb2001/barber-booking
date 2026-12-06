@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession } from "@/lib/session";
 import { sendProactiveMessage, appointmentMovedText } from "@/lib/messaging";
+import { senderStaffId } from "@/lib/native/owner-scope";
 
 /**
  * POST /api/admin/appointments/[id]/notify-moved
@@ -50,7 +51,7 @@ export async function POST(
   }, business.appointmentMovedTemplate);
 
   const result = await sendProactiveMessage({
-    sentByStaffId: getRequestSession(req)?.staffId ?? null,
+    sentByStaffId: await senderStaffId(session),
     businessId: business.id,
     appointmentId: appt.id,
     customerPhone: appt.customer.phone,

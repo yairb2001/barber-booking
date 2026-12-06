@@ -49,6 +49,17 @@ function phoneMatches(a: string | null | undefined, b: string | null | undefined
  * the same signal /api/admin/auth/login already uses to resolve "which
  * business does this phone belong to".
  */
+/**
+ * Who typed a manual message, so the customer's answer reaches them (chat-push.ts).
+ * A barber's session carries their id; the owner's carries none, so it is the
+ * owner's own barber row. Without it the owner was never "in the conversation"
+ * and an answer to him went to every barber (Yair, 6.12.2026).
+ */
+export async function senderStaffId(session: { businessId: string; staffId?: string | null } | null): Promise<string | null> {
+  if (!session) return null;
+  return session.staffId ?? await resolveOwnerStaffId(session.businessId).catch(() => null);
+}
+
 export async function resolveOwnerStaffId(businessId: string): Promise<string | null> {
   const byRole = await prisma.staff.findFirst({
     where: { businessId, role: "owner", isActive: true },

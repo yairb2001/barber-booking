@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession, getEffectivePermissions, getSessionBusiness } from "@/lib/session";
+import { senderStaffId } from "@/lib/native/owner-scope";
 import { canAccessConversation } from "@/lib/chat-access";
 import { OPENERS, TEMPLATES, approvedOpeners, fillOpener, sendOpener, type Opener, type OpenerVars } from "@/lib/messaging/meta-templates";
 import { phoneVariants } from "@/lib/messaging/phone";
@@ -42,7 +43,7 @@ async function context(req: NextRequest, id: string): Promise<Ctx | NextResponse
   return {
     business,
     conv,
-    staffId: session.staffId ?? null,
+    staffId: await senderStaffId(session),
     vars: { customer: firstName(customer?.name || conv.whatsappName || "") || "שלום", sender: firstName(sender?.name || business.name), when },
   };
 }

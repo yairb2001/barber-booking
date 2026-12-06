@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession, getSessionBusiness } from "@/lib/session";
 import { sendMessage } from "@/lib/messaging";
+import { senderStaffId } from "@/lib/native/owner-scope";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 
 // POST /api/admin/chats/send-quick
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
       role: "assistant",
       source: "admin",
       content: message.trim(),
-      sentByStaffId: session.staffId ?? null,
+      sentByStaffId: await senderStaffId(session),
     },
   });
   await prisma.conversation.update({

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession } from "@/lib/session";
 import { sendProactiveMessage } from "@/lib/messaging";
+import { senderStaffId } from "@/lib/native/owner-scope";
 
 // POST /api/admin/customers/[id]/message
 // Body: { message: string }
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest, ctx: { params: { id: string } }) {
   }
 
   const result = await sendProactiveMessage({
-    sentByStaffId: getRequestSession(req)?.staffId ?? null,
+    sentByStaffId: await senderStaffId(session),
     businessId: customer.businessId,
     customerPhone: customer.phone,
     kind: "manual",
