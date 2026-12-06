@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fallbackBusiness } from "@/lib/tenant";
-import { appIconOn, storefrontManifestIcons } from "@/lib/app-icon";
+import { chosenIcon, storefrontManifestIcons } from "@/lib/app-icon";
 
 // Web App Manifest for the CUSTOMER storefront (legacy root — no slug),
 // served at /manifest.webmanifest and referenced from the root layout's
@@ -25,7 +25,7 @@ import { appIconOn, storefrontManifestIcons } from "@/lib/app-icon";
 //   - src/app/[slug]/manifest.webmanifest/route.ts: a tenant's storefront → "/<slug>"
 export async function GET() {
   const b = await fallbackBusiness({ select: { id: true, name: true, logoUrl: true, settings: true } }).catch(() => null);
-  const name = b?.logoUrl && appIconOn(b.settings) ? b.name : "DOMINANT";
+  const name = b && chosenIcon(b) ? b.name : "DOMINANT";
   return NextResponse.json(
     {
       name,

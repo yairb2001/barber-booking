@@ -13,7 +13,7 @@ import ClientErrorListener from "@/components/ClientErrorListener";
 import { VocabProvider } from "@/components/VocabProvider";
 import { getServerTheme, getServerBusinessProfile } from "@/lib/server-theme";
 import { fallbackBusiness } from "@/lib/tenant";
-import { appIconOn, storefrontIcons } from "@/lib/app-icon";
+import { chosenIcon, storefrontIcons } from "@/lib/app-icon";
 
 // ─── Theme fonts (each theme picks one for display + one for body) ──
 const frank = Frank_Ruhl_Libre({
@@ -82,7 +82,7 @@ const BASE: Metadata = {
 // chose it (src/lib/app-icon.ts). /admin and /<slug> set their own icons.
 export async function generateMetadata(): Promise<Metadata> {
   const b = await fallbackBusiness({ select: { id: true, name: true, logoUrl: true, settings: true } }).catch(() => null);
-  if (!b?.logoUrl || !appIconOn(b.settings)) return BASE;
+  if (!b || !chosenIcon(b)) return BASE;
   return { ...BASE, appleWebApp: { capable: true, title: b.name, statusBarStyle: "default" }, icons: storefrontIcons(b) };
 }
 

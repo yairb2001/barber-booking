@@ -21,6 +21,7 @@ export default function BusinessInfoPage() {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [heroVideoUrl, setHeroVideoUrl] = useState("");
   const [appIcon, setAppIcon] = useState(false); // the logo as the app's home-screen icon (src/lib/app-icon.ts)
+  const [ownIcon, setOwnIcon] = useState(""); // settings.appIconUrl: a dedicated icon drawn instead of the logo
   const [themeId, setThemeId] = useState<ThemeId>(DEFAULT_THEME);
   const [themeSaving, setThemeSaving] = useState(false);
 
@@ -34,6 +35,7 @@ export default function BusinessInfoPage() {
       const s = data.settings || {};
       if (typeof s.heroVideoUrl === "string") setHeroVideoUrl(s.heroVideoUrl);
       setAppIcon(s.appIconFromLogo === true);
+      if (typeof s.appIconUrl === "string") setOwnIcon(s.appIconUrl);
       let resolvedTheme: ThemeId = DEFAULT_THEME;
       if (s.themePreset && s.themePreset in THEMES) resolvedTheme = s.themePreset as ThemeId;
       else if (s.theme === "dark") resolvedTheme = "onyx";
@@ -164,7 +166,7 @@ export default function BusinessInfoPage() {
                 <div className="flex items-start gap-3">
                   {form.logoUrl && appIcon && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={form.logoUrl} alt="" className="w-12 h-12 rounded-[11px] object-contain bg-white border border-neutral-200 shrink-0" />
+                    <img src={ownIcon || form.logoUrl} alt="" className="w-12 h-12 rounded-[11px] object-contain bg-white border border-neutral-200 shrink-0" />
                   )}
                   <div>
                     <p className="text-sm font-medium text-neutral-800">הלוגו גם כאייקון של האפליקציה?</p>
