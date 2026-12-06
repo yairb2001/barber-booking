@@ -5,10 +5,9 @@ import { apiWithSlug } from "@/lib/public-nav";
 
 /**
  * The booking flow's "הודעה חשובה" popup (src/lib/booking-notice.ts): the
- * business's general notice on the barbers screen, a barber's own when a
- * customer picks him, and both on the confirm screen when he skipped straight
- * there (a quick slot from the home page). Each text shows once per visit;
- * an edited text shows again.
+ * business's general notice on the barbers screen, and a barber's own once
+ * his service screen opens (or on the confirm screen when a quick slot skipped
+ * it). Each text shows once per visit; an edited text shows again.
  */
 export type NoticeItem = { key: string; title: string; text: string; avatarUrl?: string | null };
 export type Notices = { general: string | null; staff: Record<string, string> };
@@ -63,11 +62,10 @@ export function NoticePopup({ items, onDone, cta = "הבנתי" }: { items: Noti
 }
 
 /**
- * The confirm screen: whatever the customer hasn't seen yet in this visit, the
- * general notice and this barber's, in one popup (he may have skipped the
- * barbers screen with a quick slot).
+ * A barber's screen (service or confirm): whatever the customer hasn't seen yet
+ * in this visit, the general notice and this barber's, in one popup.
  */
-export function ConfirmNotices({ slug, staffId, staffName, avatarUrl }: { slug: string | null | undefined; staffId: string | null; staffName?: string | null; avatarUrl?: string | null }) {
+export function UnseenNotices({ slug, staffId, staffName, avatarUrl, cta }: { slug: string | null | undefined; staffId: string | null; staffName?: string | null; avatarUrl?: string | null; cta?: string }) {
   const notices = useBookingNotices(slug);
   // Decided once, when the notices arrive; titles follow the barber's details as they load.
   const [picked, setPicked] = useState<{ key: string; kind: "g" | "s"; text: string }[] | null>(null);
@@ -83,5 +81,5 @@ export function ConfirmNotices({ slug, staffId, staffName, avatarUrl }: { slug: 
   const items: NoticeItem[] = picked.map(p => p.kind === "g"
     ? { key: p.key, title: "הודעה מהמספרה", text: p.text }
     : { key: p.key, title: staffName ? `הודעה מ${staffName}` : "הודעה מהספר", text: p.text, avatarUrl });
-  return <NoticePopup items={items} onDone={() => { markSeen(picked.map(i => i.key)); setPicked([]); }} />;
+  return <NoticePopup items={items} cta={cta} onDone={() => { markSeen(picked.map(i => i.key)); setPicked([]); }} />;
 }

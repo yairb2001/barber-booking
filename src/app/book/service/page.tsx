@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useSlug, apiWithSlug, publicHref, useSmartBack } from "@/lib/public-nav";
 import { useVocab } from "@/components/VocabProvider";
+import { UnseenNotices } from "@/components/BookingNotice";
 
 type Service = {
   id: string;
@@ -115,6 +116,8 @@ function ChooseServicePageContent() {
 
   return (
     <div className="min-h-screen pb-24" dir="rtl" style={{ background: "var(--bg)" }}>
+
+      {!loading && <UnseenNotices slug={slug} staffId={staffId} staffName={staffInfo?.name} avatarUrl={staffInfo?.avatarUrl ?? null} cta="הבנתי, ממשיכים" />}
 
       {/* ── Sticky header ── */}
       <div className="sticky top-0 z-20 px-4 py-3"
