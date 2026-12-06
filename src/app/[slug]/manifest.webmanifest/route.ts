@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { storefrontManifestIcons } from "@/lib/app-icon";
 
 // Per-tenant customer manifest — /<slug>/manifest.webmanifest.
 //
@@ -20,7 +21,7 @@ export async function GET(
 ) {
   const biz = await prisma.business.findUnique({
     where: { slug: params.slug },
-    select: { name: true },
+    select: { id: true, name: true, logoUrl: true, settings: true },
   });
   const name = biz?.name || "DOMINANT";
 
@@ -37,11 +38,7 @@ export async function GET(
       orientation: "portrait",
       background_color: "#ffffff",
       theme_color: "#0d9488",
-      icons: [
-        { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-        { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-        { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-      ],
+      icons: storefrontManifestIcons(biz),
     },
     { headers: { "Content-Type": "application/manifest+json" } }
   );

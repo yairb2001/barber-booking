@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { fallbackBusiness } from "@/lib/tenant";
+import { appIconOn, storefrontManifestIcons } from "@/lib/app-icon";
 
 // Web App Manifest for the CUSTOMER storefront (legacy root — no slug),
 // served at /manifest.webmanifest and referenced from the root layout's
@@ -22,10 +24,12 @@ import { NextResponse } from "next/server";
 //   - src/app/admin/manifest.webmanifest/route.ts:  management area → "/admin"
 //   - src/app/[slug]/manifest.webmanifest/route.ts: a tenant's storefront → "/<slug>"
 export async function GET() {
+  const b = await fallbackBusiness({ select: { id: true, name: true, logoUrl: true, settings: true } }).catch(() => null);
+  const name = b?.logoUrl && appIconOn(b.settings) ? b.name : "DOMINANT";
   return NextResponse.json(
     {
-      name: "DOMINANT",
-      short_name: "DOMINANT",
+      name,
+      short_name: name.slice(0, 12),
       description: "זימון תורים - DOMINANT Barbershop",
       lang: "he",
       dir: "rtl",
@@ -35,11 +39,7 @@ export async function GET() {
       orientation: "portrait",
       background_color: "#ffffff",
       theme_color: "#0d9488",
-      icons: [
-        { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-        { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-        { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-      ],
+      icons: storefrontManifestIcons(b),
     },
     { headers: { "Content-Type": "application/manifest+json" } }
   );

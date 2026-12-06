@@ -167,11 +167,11 @@ export default function BusinessInfoPage() {
                     <img src={form.logoUrl} alt="" className="w-12 h-12 rounded-[11px] object-contain bg-white border border-neutral-200 shrink-0" />
                   )}
                   <div>
-                    <p className="text-sm font-medium text-neutral-800">להשתמש בלוגו גם כאייקון של האפליקציה?</p>
+                    <p className="text-sm font-medium text-neutral-800">הלוגו גם כאייקון של האפליקציה?</p>
                     <p className="text-xs text-neutral-500 mt-0.5 leading-relaxed">
                       {!form.logoUrl ? "קודם מעלים לוגו."
-                        : appIcon ? "אחרי השמירה: מוחקים את האפליקציה ממסך הבית, נכנסים שוב לניהול מהדפדפן ומוסיפים למסך הבית."
-                        : "האפליקציה של הניהול תופיע במסך הבית עם הלוגו ושם העסק, במקום הסמל של צ'אטור."}
+                        : appIcon ? "האפליקציה שלך והאפליקציה של הלקוחות יופיעו עם הלוגו. מי שכבר שמר אותה במסך הבית צריך למחוק ולהוסיף שוב."
+                        : "האפליקציה של הניהול, וגם זו שהלקוחות שומרים במסך הבית, יופיעו עם הלוגו ושם העסק."}
                     </p>
                   </div>
                 </div>

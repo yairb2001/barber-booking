@@ -18,3 +18,37 @@ export function appIconUrl(businessId: string, logoUrl: string, size: number): s
   for (let i = 0; i < logoUrl.length; i++) h = ((h << 5) + h + logoUrl.charCodeAt(i)) | 0;
   return `/api/app-icon/${businessId}/${size}?v=${(h >>> 0).toString(36)}`;
 }
+
+type IconBiz = { id: string; logoUrl: string | null; settings: string | null };
+const DEFAULT_ICONS = {
+  icon: [
+    { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+  ],
+  apple: "/apple-touch-icon.png",
+};
+
+/** The customers' app (the storefront on the home screen): the logo when the owner chose it, else the default icon. */
+export function storefrontIcons(b: IconBiz) {
+  if (!b.logoUrl || !appIconOn(b.settings)) return DEFAULT_ICONS;
+  return {
+    icon: [
+      { url: appIconUrl(b.id, b.logoUrl, 192), sizes: "192x192", type: "image/png" },
+      { url: appIconUrl(b.id, b.logoUrl, 512), sizes: "512x512", type: "image/png" },
+    ],
+    apple: appIconUrl(b.id, b.logoUrl, 180),
+  };
+}
+
+/** The same choice, for a storefront's manifest. */
+export function storefrontManifestIcons(b: IconBiz | null) {
+  if (!b?.logoUrl || !appIconOn(b.settings)) return [
+    { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ];
+  return [
+    { src: appIconUrl(b.id, b.logoUrl, 192), sizes: "192x192", type: "image/png" },
+    { src: appIconUrl(b.id, b.logoUrl, 512), sizes: "512x512", type: "image/png" },
+  ];
+}

@@ -2,6 +2,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { storefrontIcons } from "@/lib/app-icon";
 
 /**
  * Tenant guard for the public `/<slug>` storefront subtree.
@@ -17,7 +18,7 @@ import { prisma } from "@/lib/prisma";
  * the legacy DOMINANT root (no slug) and any number of slugged tenants.
  */
 const getBusiness = cache((slug: string) =>
-  prisma.business.findUnique({ where: { slug }, select: { id: true, name: true } })
+  prisma.business.findUnique({ where: { slug }, select: { id: true, name: true, logoUrl: true, settings: true } })
 );
 
 // Points "Add to Home Screen" at this tenant's own manifest (src/app/[slug]/manifest.ts)
@@ -37,6 +38,7 @@ export async function generateMetadata({
     description: `זימון תורים - ${biz.name}`,
     manifest,
     appleWebApp: { capable: true, title: biz.name, statusBarStyle: "default" },
+    icons: storefrontIcons(biz), // its logo or the default, never the root business's
   };
 }
 
