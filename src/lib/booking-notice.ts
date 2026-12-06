@@ -26,6 +26,14 @@ export function shownNotice(settings: string | Record<string, unknown> | null | 
   return n.on && n.text.trim() ? n.text.trim() : null;
 }
 
+/** The bot's version, said after booking (6.12.2026): settings.chatNotice, else the popup's text; only while the popup is on. */
+export function chatNotice(settings: string | null | undefined): string | null {
+  const shown = shownNotice(settings);
+  if (!shown) return null;
+  try { const c = JSON.parse(settings ?? "{}").chatNotice; if (typeof c === "string" && c.trim()) return c.trim(); } catch { /* the popup's */ }
+  return shown;
+}
+
 export function cleanNotice(input: unknown): Notice {
   const n = (input ?? {}) as Partial<Notice>;
   return { text: typeof n.text === "string" ? n.text.slice(0, NOTICE_MAX) : "", on: n.on === true };

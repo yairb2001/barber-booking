@@ -23,6 +23,7 @@ import { dayDistance } from "@/lib/day-distance";
 import { randomUUID } from "crypto";
 import { loadDayContext, findUpsell } from "@/lib/availability/visit";
 import { prisma } from "@/lib/prisma";
+import { chatNotice } from "@/lib/booking-notice";
 import { askedDays } from "@/lib/agent/talked-day";
 import { widerContext } from "@/lib/agent/wider-context";
 import { asksToCancel, cancelBesideNewTime, nameWithRequest, requestBesideYes, startsWithYes, wantsIfOpens } from "@/lib/agent/mixed-messages";
@@ -383,6 +384,21 @@ export async function createConfirmProposal(p: {
 // ("בשביל אחי" alone = one appointment for someone else — not a match.)
 const MULTI_ASK = /(^|[\s,])(2|שני|שתי)\s*תור|לשנינו|אחד (בשבילי|לי)|(^|\s)ו(גם )?(בשביל|ל)\s?(ה?אח|ה?בן|ה?ילד|אבא|חבר|אחי|בני)|(2|שני|שתי)\s*(ילדים|אנשים|ילדות)/;
 
+/** The barbers' "הודעה חשובה" (the site's popup), told in the chat once after booking with them (6.12.2026). */
+async function barberNotes(jobs: { staffId: string }[], conversationId: string | null, lang: Lang): Promise<string> {
+  const ids = Array.from(new Set(jobs.map(j => j.staffId).filter(Boolean)));
+  if (!ids.length) return "";
+  const rows = await prisma.staff.findMany({ where: { id: { in: ids } }, select: { name: true, settings: true } });
+  const out: string[] = [];
+  for (const r of rows) {
+    const text = chatNotice(r.settings);
+    if (!text) continue;
+    if (conversationId && await prisma.conversationMessage.count({ where: { conversationId, role: "assistant", content: { contains: text.slice(0, 40) } } })) continue;
+    out.push(`📌 ${lang === "en" ? `A note from ${firstNameOf(r.name)}` : `הודעה מ${firstNameOf(r.name)}`}:\n${text}`);
+  }
+  return out.length ? `\n\n${out.join("\n\n")}` : "";
+}
+
 /**
  * Book what the customer just confirmed — one appointment, or the whole group —
  * and say exactly what was booked. Never a partial "סגור": if any appointment
@@ -419,8 +435,9 @@ export async function bookConfirmedProposal(p: {
     return { booked: booked.length, context: `⚠️ הלקוח אישר ${jobs.length > 1 ? `${jobs.length} תורים` : "את התור"} ${dayLabelHe(dateISO)}. ${booked.length ? `נקבעו: ${booked.map(what).join(", ")}. ` : ""}לא נקבעו (השעה נתפסה ברגע האחרון): ${failed.map(f => what(f.job)).join(", ")}. אמור לו בדיוק מה נקבע ומה לא — אף פעם לא "סגור" כללי — והצע מיד חלופה פנויה למה שלא נקבע (בדוק עם הכלי), ואז propose_booking.` };
   }
   const lang = await convLang(pending.conversationId);
-  if (visit) return { booked: booked.length, reply: visitBookedMessage({ date: dateISO, items: booked, lang }) };
-  if (jobs.length > 1) return { booked: booked.length, reply: groupBookedMessage({ staffName: meta.staffName ?? "", date: dateISO, booked: booked.map(b => ({ name: b.name, startTime: b.startTime, staffName: b.staffName })), lang }) };
+  const notes = await barberNotes(booked, pending.conversationId, lang).catch(e => { console.error("[barber-notes]", e); return ""; });
+  if (visit) return { booked: booked.length, reply: visitBookedMessage({ date: dateISO, items: booked, lang }) + notes };
+  if (jobs.length > 1) return { booked: booked.length, reply: groupBookedMessage({ staffName: meta.staffName ?? "", date: dateISO, booked: booked.map(b => ({ name: b.name, startTime: b.startTime, staffName: b.staffName })), lang }) + notes };
   // No waitlist at this business → no "want me to let you know" line (16.10.2026).
   if (!meta.originalRequest && pending.conversationId && widerContext(pending.businessId)) {
     meta.originalRequest = (await recentlySaid(pending.conversationId)).map(wantsIfOpens).find(Boolean) ?? null;
@@ -433,7 +450,7 @@ export async function bookConfirmedProposal(p: {
     await prisma.bookingProposal.update({ where: { id: pending.id }, data: { note: JSON.stringify(meta) } });
   }
   const waitlistOk = !meta.originalRequest || !pending.conversationId || agentSwitches((await prisma.agentConfig.findFirst({ where: { business: { conversations: { some: { id: pending.conversationId } } } }, select: { setupConfig: true } }))?.setupConfig).offerWaitlist;
-  let reply = bookedMessage({ staffName: meta.staffName ?? "", date: dateISO, startTime: pending.startTime ?? "", originalRequest: waitlistOk ? meta.originalRequest : null, lang });
+  let reply = bookedMessage({ staffName: meta.staffName ?? "", date: dateISO, startTime: pending.startTime ?? "", originalRequest: waitlistOk ? meta.originalRequest : null, lang }) + notes;
   if (listed) reply += `\n\n${listed}`;
   const cancelAsk = await cancelAskedBeside(pending).catch(e => { console.error("[cancel-beside]", e); return null; });
   if (cancelAsk) return { booked: booked.length, reply: `${reply}\n\n${cancelAsk}` };
