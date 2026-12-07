@@ -34,13 +34,24 @@ function parseSettings(settings: string | Record<string, unknown> | null | undef
 // Link codes that land in a customer's source (?ref=, utm_campaign, the WhatsApp
 // bot) shown in words on the card (7.12.2026: "site" was shown as is).
 const SOURCE_CODES: Record<string, string> = {
-  site: "האתר", whatsapp: "וואטסאפ", wa: "וואטסאפ", google: "גוגל", ig: "אינסטגרם",
-  instagram: "אינסטגרם", fb: "פייסבוק", facebook: "פייסבוק", tiktok: "טיקטוק",
+  site: "האתר", whatsapp: "וואטסאפ", wa: "וואטסאפ", google: "גוגל", "google-card": "גוגל", ig: "אינסטגרם",
+  instagram: "אינסטגרם", fb: "פייסבוק", facebook: "פייסבוק", tiktok: "טיקטוק", youtube: "יוטיוב",
 };
+/** A platform code in the words the owner picks by hand; anything else as is. */
+export function platformWord(raw: string): string {
+  return SOURCE_CODES[raw.trim().toLowerCase()] ?? raw;
+}
 export function sourceLabel(raw: string): string {
-  const k = raw.trim().toLowerCase();
-  if (k.startsWith("bio")) return "קישור בביו באינסטגרם";
-  return SOURCE_CODES[k] ?? raw;
+  return raw.trim().toLowerCase().startsWith("bio") ? "קישור בביו באינסטגרם" : platformWord(raw);
+}
+
+/** A new customer's source from the link he booked through. The website tags
+ *  every visit campaign "site" and puts where he came from in utm_source: that
+ *  origin wins, so a visitor from Google is "גוגל" (owner, 7.12.2026). */
+export function linkSource(a: { ref?: string; source?: string; campaign?: string }): string | null {
+  const origin = a.campaign === "site" && a.source && !/^(direct|site|referral)$/i.test(a.source) ? a.source : null;
+  const raw = (origin || a.campaign || a.ref || a.source || "").toString().trim();
+  return raw ? platformWord(raw) : null;
 }
 
 export function getReferralSources(settings: string | Record<string, unknown> | null | undefined): string[] {

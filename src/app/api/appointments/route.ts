@@ -13,7 +13,7 @@ import { reminderWillAsk } from "@/lib/day-before-reminder";
 import { customerManageLink } from "@/lib/customer-link";
 import { pushToStaff, pushToOwner } from "@/lib/native/push";
 import { notifyOwnerWeb, notifyStaffWeb } from "@/lib/native/web-push";
-import { getReferralConfig, getReferralFriendSource } from "@/lib/referral";
+import { getReferralConfig, getReferralFriendSource, linkSource } from "@/lib/referral";
 import { notifyWaitlistForCancellation } from "@/lib/waitlist-notify";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 import { jwtVerify } from "jose";
@@ -224,7 +224,7 @@ export async function POST(request: NextRequest) {
   const attr = (attribution && typeof attribution === "object")
     ? attribution as { ref?: string; source?: string; campaign?: string; content?: string }
     : {};
-  const attrDisplaySource = (attr.campaign || attr.ref || attr.source || "").toString().trim() || null;
+  const attrDisplaySource = linkSource(attr);
   const manualSource = (typeof referralSource === "string" ? referralSource.trim() : "") || null;
   const newCustomerSource = manualSource || attrDisplaySource;
 
