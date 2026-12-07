@@ -329,6 +329,9 @@ function ConfirmPageContent() {
   // and per tab; the server renews on every POST and releases on leaving.
   const holdToken = useRef<string>("");
   const toWhatsApp = useRef(false); // tapped "אישור בוואטסאפ": that message books this slot
+  // Each hold request leaves after the previous one is answered: a release that
+  // overtook the take after it left the slot unheld (7.12.2026).
+  const holdQueue = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => {
     if (!staffId || !serviceId || !date || !time || searchParams.get("success") === "true") return;
     // A waitlist "your turn" link carries the token of the hold made for him.
@@ -346,7 +349,12 @@ function ConfirmPageContent() {
     const token = holdToken.current;
     const url = apiWithSlug("/api/slots/hold", slug);
     let cancelled = false;
-    const take = () => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ staffId, serviceId, date, time, token }) })
+    const send = (body: object) => {
+      const p = holdQueue.current.then(() => fetch(url, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+      holdQueue.current = p.catch(() => {});
+      return p;
+    };
+    const take = () => send({ staffId, serviceId, date, time, token })
       .then(async r => {
         if (cancelled || r.status !== 409) return;
         setError(from === "waitlist" ? `השעה הזו כבר נתפסה על ידי מישהו מהרשימה. ${g("אתה נשאר", "את נשארת")} ברשימת ההמתנה.` : `השעה הזו נתפסה הרגע על ידי ${g("לקוח אחר", "לקוחה אחרת")}.`);
@@ -359,7 +367,9 @@ function ConfirmPageContent() {
       .catch(() => {});
     take();
     const renew = setInterval(() => { if (document.visibilityState === "visible") take(); }, 2 * 60_000);
-    const release = () => {
+    const release = () => { send({ action: "release", token }).catch(() => {}); };
+    // The page itself is going away: a beacon still gets out.
+    const leave = () => {
       try { navigator.sendBeacon(url, new Blob([JSON.stringify({ action: "release", token })], { type: "application/json" })); } catch { /* ignore */ }
     };
     // Leaving for another app or tab frees the slot at once and coming back takes
@@ -368,9 +378,9 @@ function ConfirmPageContent() {
       if (toWhatsApp.current) return;
       if (document.visibilityState === "hidden") release(); else take();
     };
-    window.addEventListener("pagehide", release);
+    window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", onVisibility);
-    return () => { cancelled = true; clearInterval(renew); window.removeEventListener("pagehide", release); document.removeEventListener("visibilitychange", onVisibility); release(); };
+    return () => { cancelled = true; clearInterval(renew); window.removeEventListener("pagehide", leave); document.removeEventListener("visibilitychange", onVisibility); release(); };
   }, [staffId, serviceId, date, time, slug, searchParams]);
 
   // When the customer already has an upcoming appointment, the server stops and
