@@ -275,6 +275,12 @@ type ViewType = "day" | "3day" | "week" | "month";
 // Swap-flow types ────────────────────────────────────────────────────────────
 type SwapStatus = "pending_response" | "accepted_by_customer" | "rejected_by_customer" | "approved" | "cancelled" | "expired";
 type SwapKind = "swap" | "move";
+/** "נשלח על ידי ליעם · יום ב׳ 09:45": who sent a swap request from the calendar, and when. */
+function sentLine(p: { createdAt: string; createdByName?: string | null }): string {
+  const at = new Date(p.createdAt).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", weekday: "short", hour: "2-digit", minute: "2-digit" });
+  return `נשלח${p.createdByName ? ` על ידי ${p.createdByName}` : ""} · ${at}`;
+}
+
 type SwapProposal = {
   id: string;
   kind: SwapKind;
@@ -286,6 +292,7 @@ type SwapProposal = {
   targetStartTime: string | null;
   rawResponse: string | null;
   createdAt: string;
+  createdByName?: string | null;
   respondedAt: string | null;
   approvedAt: string | null;
   expiresAt: string;
@@ -3236,6 +3243,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                 לקוח אחר ({proposalAsCandidate.primary.customer.name}) מבקש להחליף לתור הזה.
                 סטטוס: {proposalAsCandidate.status === "pending_response" ? "ממתין לתשובה" : "אישר את ההחלפה"}.
               </p>
+              <p className="text-[11px] text-slate-500">{sentLine(proposalAsCandidate)}</p>
               {proposalAsCandidate.status === "pending_response" && (
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <button
@@ -3289,6 +3297,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                             {targetDateStr} · {targetTime}
                             <span className="text-neutral-400"> · {subLabel}</span>
                           </p>
+                          <p className="text-[10px] text-neutral-400">{sentLine(p)}</p>
                         </div>
                         {p.status === "pending_response" && (
                           <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-bold">ממתין</span>

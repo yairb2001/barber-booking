@@ -572,6 +572,11 @@ model SwapProposal {
   //                                to offer their slot to the next customer
   //   cancelled / expired
   status                 String    @default("pending_response")
+  // Who sent it from the calendar, and who closed it by hand and when (owner, 7.12.2026:
+  // "מי לחץ להחליף, ומי ביטל ומתי?"). Null for the agent's and for older rows.
+  createdByStaffId       String?   @map("created_by_staff_id")
+  closedByStaffId        String?   @map("closed_by_staff_id")
+  closedAt               DateTime? @map("closed_at")
   rawResponse            String?   @map("raw_response") // free-text customer reply, if captured
   createdAt              DateTime  @default(now()) @map("created_at")
   respondedAt            DateTime? @map("responded_at")

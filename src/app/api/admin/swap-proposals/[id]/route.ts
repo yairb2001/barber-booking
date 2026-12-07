@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession, requireOwnerOrSubManager } from "@/lib/session";
+import { senderStaffId } from "@/lib/native/owner-scope";
 
 /**
  * PATCH /api/admin/swap-proposals/[id]
@@ -66,6 +67,8 @@ export async function PATCH(
       status: newStatus,
       respondedAt: action === "cancel" ? proposal.respondedAt : now,
       rawResponse: rawResponse ?? proposal.rawResponse,
+      closedByStaffId: await senderStaffId(session),
+      closedAt: now,
     },
     include: {
       primary:   { include: { customer: true, staff: true, service: true } },

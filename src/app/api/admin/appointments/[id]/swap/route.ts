@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireOwnerOrSubManager, getRequestSession } from "@/lib/session";
+import { senderStaffId } from "@/lib/native/owner-scope";
 import { sendMessage, swapProposalText, moveProposalText } from "@/lib/messaging";
 import { normalizeIsraeliPhone } from "@/lib/messaging/phone";
 import { timeToMinutes } from "@/lib/utils";
@@ -13,7 +14,7 @@ import { timeToMinutes } from "@/lib/utils";
  * can't make sense of the customer's reply. role=assistant + source=admin marks
  * it as a human-initiated outgoing message (does NOT mute the agent).
  */
-async function mirrorProposalToChat(bizId: string, recipientPhone: string, body: string): Promise<string> {
+async function mirrorProposalToChat(bizId: string, recipientPhone: string, body: string, sentByStaffId: string | null): Promise<string> {
   const phone = normalizeIsraeliPhone(recipientPhone);
   let conv = await prisma.conversation.findFirst({
     where: { businessId: bizId, phone },
@@ -25,7 +26,7 @@ async function mirrorProposalToChat(bizId: string, recipientPhone: string, body:
     });
   }
   await prisma.conversationMessage.create({
-    data: { conversationId: conv.id, role: "assistant", source: "admin", content: body },
+    data: { conversationId: conv.id, role: "assistant", source: "admin", content: body, sentByStaffId },
   });
   await prisma.conversation.update({
     where: { id: conv.id },
@@ -149,6 +150,7 @@ export async function POST(
   if (primary.businessId !== session.businessId) {
     return NextResponse.json({ error: "אין הרשאה לתור זה" }, { status: 403 });
   }
+  const sentBy = await senderStaffId(session);
 
   // Validate "swap" candidates: existence, same business, active status
   const swapIds = candidates.filter((c): c is Extract<Candidate, { type: "swap" }> => c.type === "swap").map(c => c.appointmentId);
@@ -246,6 +248,7 @@ export async function POST(
           kind: "swap",
           status: "pending_response",
           expiresAt,
+          createdByStaffId: sentBy,
         },
       });
       proposalIds.push(proposal.id);
@@ -280,6 +283,7 @@ export async function POST(
           targetStartTime: c.startTime,
           status: "pending_response",
           expiresAt,
+          createdByStaffId: sentBy,
         },
       });
       proposalIds.push(proposal.id);
@@ -312,7 +316,7 @@ export async function POST(
   // confirmation went out fine.
   await Promise.all(
     sendJobs.map((j, i) =>
-      mirrorProposalToChat(primary.businessId, j.phone, j.body)
+      mirrorProposalToChat(primary.businessId, j.phone, j.body, sentBy)
         .then(conversationId =>
           prisma.swapProposal.update({
             where: { id: proposalIds[i] },

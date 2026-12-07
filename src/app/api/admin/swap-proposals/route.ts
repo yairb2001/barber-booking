@@ -46,6 +46,9 @@ export async function GET(req: NextRequest) {
     },
     orderBy: { createdAt: "desc" },
   });
+  // Who sent each one from the calendar, by name for the card.
+  const ids = Array.from(new Set(proposals.map(p => p.createdByStaffId).filter((x): x is string => !!x)));
+  const names = new Map((ids.length ? await prisma.staff.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) : []).map(s => [s.id, s.name.trim()]));
 
-  return NextResponse.json(proposals);
+  return NextResponse.json(proposals.map(p => ({ ...p, createdByName: p.createdByStaffId ? names.get(p.createdByStaffId) ?? null : null })));
 }
