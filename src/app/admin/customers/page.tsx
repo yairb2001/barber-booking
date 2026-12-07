@@ -4,7 +4,7 @@ import { useVocab } from "@/components/VocabProvider";
 import { insightsSummaryLine, usualLine, type CustomerInsights } from "@/lib/customer-insights";
 
 import { useEffect, useState } from "react";
-import { telHref } from "@/lib/messaging/phone";
+import { telHref, openWhatsApp } from "@/lib/messaging/phone";
 import { useModalBack } from "@/lib/useModalBack";
 import { useRouter } from "next/navigation";
 
@@ -278,7 +278,7 @@ export default function CustomersPage() {
                         onClick={() => setMessageTarget({ id: c.id, name: c.name })}
                         title="שלח הודעה דרך המערכת"
                         className="text-base text-teal-600 hover:text-teal-800"><MessageSquare size={18} strokeWidth={1.75} aria-hidden /></button>
-                      <a href={`https://wa.me/${c.phone.replace(/\D/g,"").replace(/^0/,"972")}`} target="_blank" rel="noreferrer" className="text-emerald-600 hover:text-emerald-700" aria-label="וואטסאפ"><MessageCircle size={18} aria-hidden /></a>
+                      <a href={`https://wa.me/${c.phone.replace(/\D/g,"").replace(/^0/,"972")}`} target="_blank" rel="noreferrer" onClick={e => openWhatsApp(e, c.phone)} className="text-emerald-600 hover:text-emerald-700" aria-label="וואטסאפ"><MessageCircle size={18} aria-hidden /></a>
                     </div>
                   </td>
                 </tr>
@@ -650,7 +650,7 @@ function CustomerDetailModal({ id, onClose, onChanged, onDeleted }: {
             className="flex items-center justify-center gap-2 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-xl py-3 text-sm">
             <span><MessageSquare size={18} strokeWidth={1.75} aria-hidden /></span> פתח שיחה במערכת
           </button>
-          <a href={`https://wa.me/${detail.phone.replace(/\D/g,"").replace(/^0/,"972")}`} target="_blank" rel="noreferrer"
+          <a href={`https://wa.me/${detail.phone.replace(/\D/g,"").replace(/^0/,"972")}`} target="_blank" rel="noreferrer" onClick={e => openWhatsApp(e, detail.phone)}
             className="flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl py-3 text-sm">
             <span><MessageCircle size={18} strokeWidth={1.75} aria-hidden /></span> פתח ב-WhatsApp
           </a>

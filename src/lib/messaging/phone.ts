@@ -44,6 +44,14 @@ export function telHref(phone: string | null | undefined): string {
   return `tel:${digits}`;
 }
 
+/** On a phone, open the WhatsApp app itself: a wa.me link goes through a web
+ *  page first (owner, 7.12.2026). On a computer the wa.me link opens as is. */
+export function openWhatsApp(e: { preventDefault(): void }, phone: string): void {
+  if (!/iPhone|iPad|Android/i.test(navigator.userAgent)) return;
+  e.preventDefault();
+  window.location.href = `whatsapp://send?phone=${phone.replace(/\D/g, "").replace(/^0/, "972")}`;
+}
+
 /**
  * Every stored spelling of one phone number. Customer.phone is stored in
  * either "0..." or "972..." form (see CLAUDE.md) — use this in `phone: { in }`

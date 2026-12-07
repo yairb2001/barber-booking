@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { telHref } from "@/lib/messaging/phone";
+import { telHref, openWhatsApp } from "@/lib/messaging/phone";
 import { hey } from "@/lib/messaging/names";
 import { pickFriendSource, sourceLabel } from "@/lib/referral";
 import { israeliHoliday } from "@/lib/israeli-holidays";
@@ -3442,7 +3442,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
               <MessageCircle size={16} aria-hidden />שלח הודעה מהירה
             </button>
           )}
-          <a href={`https://wa.me/${cleanPhone}`} target="_blank"
+          <a href={`https://wa.me/${cleanPhone}`} target="_blank" onClick={e => openWhatsApp(e, cleanPhone)}
             className="block w-full py-1.5 rounded-lg bg-white border border-neutral-200 text-neutral-600 text-xs font-medium text-center hover:bg-neutral-50 transition">
             פתח WhatsApp ישירות ↗
           </a>
