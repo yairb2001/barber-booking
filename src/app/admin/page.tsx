@@ -3249,12 +3249,12 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                   <button
                     onClick={() => onMarkSwap(proposalAsCandidate.id, "mark_accepted").then(() => { refreshProposals(); onReload?.(); })}
                     className="py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">
-                    סמן שהסכים
+                    הלקוח הסכים
                   </button>
                   <button
                     onClick={() => onMarkSwap(proposalAsCandidate.id, "mark_rejected").then(onClose)}
                     className="py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">
-                    סמן שדחה
+                    הלקוח סירב
                   </button>
                 </div>
               )}
@@ -3271,9 +3271,16 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
           {/* Case 2: this appointment is the PRIMARY in active proposals — show candidate list + actions */}
           {proposalsAsPrimary.length > 0 && (
             <div className="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-2 mb-3">
-              <p className="text-xs font-semibold text-teal-900">
-                ההצעה שלך לחיפוש החלפה ({proposalsAsPrimary.length} מועמדים)
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-teal-900">
+                  בקשת החלפה ({proposalsAsPrimary.length} {proposalsAsPrimary.length === 1 ? "לקוח" : "לקוחות"})
+                </p>
+                {/* One tap closes the whole request, every customer in it (Yair 7.12.2026). */}
+                <button onClick={() => Promise.all(proposalsAsPrimary.map(p => onMarkSwap(p.id, "cancel"))).then(() => { refreshProposals(); onReload?.(); })}
+                  className="text-[11px] px-2 py-1 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-100 text-neutral-700 font-semibold">
+                  בטל את הבקשה
+                </button>
+              </div>
               <ul className="space-y-1.5 max-h-56 overflow-y-auto">
                 {proposalsAsPrimary.map(p => {
                   // Discriminate label based on proposal kind
@@ -3307,18 +3314,14 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
                         )}
                       </div>
                       {p.status === "pending_response" && (
-                        <div className="grid grid-cols-3 gap-1 mt-1.5">
+                        <div className="grid grid-cols-2 gap-1 mt-1.5">
                           <button onClick={() => onMarkSwap(p.id, "mark_accepted").then(() => { refreshProposals(); onReload?.(); })}
                             className="py-1 rounded text-[10px] bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
-                            הסכים
+                            הלקוח הסכים
                           </button>
                           <button onClick={() => onMarkSwap(p.id, "mark_rejected").then(() => { refreshProposals(); onReload?.(); })}
                             className="py-1 rounded text-[10px] bg-red-100 hover:bg-red-200 text-red-700 font-bold">
-                            דחה
-                          </button>
-                          <button onClick={() => onMarkSwap(p.id, "cancel").then(() => { refreshProposals(); onReload?.(); })}
-                            className="py-1 rounded text-[10px] bg-neutral-100 hover:bg-neutral-200 text-neutral-600">
-                            בטל
+                            הלקוח סירב
                           </button>
                         </div>
                       )}
