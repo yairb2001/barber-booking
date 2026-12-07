@@ -27,7 +27,7 @@ function appLink(link: string) {
   return m ? `whatsapp://send?phone=${m[1]}&text=${m[2]}` : link;
 }
 
-export function WaVerify({ slug, businessId, purpose, name, draft, ready, label = "אישור בוואטסאפ", onDone }: {
+export function WaVerify({ slug, businessId, purpose, name, draft, ready, label = "אישור בוואטסאפ", onDone, onOpen }: {
   slug: string | null;
   businessId?: string;
   purpose: "book" | "login";
@@ -38,6 +38,8 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
   ready: boolean;
   label?: string;
   onDone: (v: WaVerified) => void;
+  /** The customer tapped through to WhatsApp. */
+  onOpen?: () => void;
 }) {
   const [started, setStarted] = useState<Started | null>(null);
   const [waiting, setWaiting] = useState(false); // tapped: polling for the message
@@ -119,7 +121,7 @@ export function WaVerify({ slug, businessId, purpose, name, draft, ready, label 
 
   function onTap(e: React.MouseEvent) {
     if (!started) { e.preventDefault(); return; }
-    setError(""); setWaiting(true);
+    setError(""); setWaiting(true); onOpen?.();
     // The final note / referral onto the prepared message (the link opens meanwhile).
     if (purpose === "book") pushDraft(true);
   }

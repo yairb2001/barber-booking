@@ -328,6 +328,7 @@ function ConfirmPageContent() {
   // "קביעת תור" on the same time (owner's spec, 6.10.2026). The token is random
   // and per tab; the server renews on every POST and releases on leaving.
   const holdToken = useRef<string>("");
+  const toWhatsApp = useRef(false); // tapped "אישור בוואטסאפ": that message books this slot
   useEffect(() => {
     if (!staffId || !serviceId || !date || !time || searchParams.get("success") === "true") return;
     // A waitlist "your turn" link carries the token of the hold made for him.
@@ -361,8 +362,15 @@ function ConfirmPageContent() {
     const release = () => {
       try { navigator.sendBeacon(url, new Blob([JSON.stringify({ action: "release", token })], { type: "application/json" })); } catch { /* ignore */ }
     };
+    // Leaving for another app or tab frees the slot at once and coming back takes
+    // it again (owner, 7.12.2026). Not while he is in WhatsApp sending the booking message.
+    const onVisibility = () => {
+      if (toWhatsApp.current) return;
+      if (document.visibilityState === "hidden") release(); else take();
+    };
     window.addEventListener("pagehide", release);
-    return () => { cancelled = true; clearInterval(renew); window.removeEventListener("pagehide", release); release(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { cancelled = true; clearInterval(renew); window.removeEventListener("pagehide", release); document.removeEventListener("visibilitychange", onVisibility); release(); };
   }, [staffId, serviceId, date, time, slug, searchParams]);
 
   // When the customer already has an upcoming appointment, the server stops and
@@ -989,7 +997,7 @@ function ConfirmPageContent() {
             </div>
             {/* WhatsApp verification: the customer's message books it */}
             {waMode && <WaVerify slug={slug} businessId={businessId || undefined} purpose="book" name={name.trim()} draft={bookingDraft()}
-              ready={nameValid && !!staffId && !!serviceId && !!date && !!time} onDone={onWaVerified} />}
+              ready={nameValid && !!staffId && !!serviceId && !!date && !!time} onDone={onWaVerified} onOpen={() => { toWhatsApp.current = true; }} />}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 הערה לתור <span className="text-slate-300 font-normal">(אופציונלי)</span>
