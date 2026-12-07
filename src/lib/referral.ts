@@ -31,6 +31,18 @@ function parseSettings(settings: string | Record<string, unknown> | null | undef
 }
 
 /** The owner-editable "how did you hear about us?" options. */
+// Link codes that land in a customer's source (?ref=, utm_campaign, the WhatsApp
+// bot) shown in words on the card (7.12.2026: "site" was shown as is).
+const SOURCE_CODES: Record<string, string> = {
+  site: "האתר", whatsapp: "וואטסאפ", wa: "וואטסאפ", google: "גוגל", ig: "אינסטגרם",
+  instagram: "אינסטגרם", fb: "פייסבוק", facebook: "פייסבוק", tiktok: "טיקטוק",
+};
+export function sourceLabel(raw: string): string {
+  const k = raw.trim().toLowerCase();
+  if (k.startsWith("bio")) return "קישור בביו באינסטגרם";
+  return SOURCE_CODES[k] ?? raw;
+}
+
 export function getReferralSources(settings: string | Record<string, unknown> | null | undefined): string[] {
   const s = parseSettings(settings);
   if (Array.isArray(s.referralSources) && s.referralSources.length > 0) {

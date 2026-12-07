@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { telHref } from "@/lib/messaging/phone";
 import { hey } from "@/lib/messaging/names";
-import { pickFriendSource } from "@/lib/referral";
+import { pickFriendSource, sourceLabel } from "@/lib/referral";
 import { israeliHoliday } from "@/lib/israeli-holidays";
 import { insightsSummaryLine, usualLine } from "@/lib/customer-insights";
 import { localISODate } from "@/lib/utils";
@@ -2833,6 +2833,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
               <select value={referralSource} onChange={e => setReferralSource(e.target.value)}
                 className="flex-1 border border-neutral-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-300 bg-white">
                 <option value="">לא צוין</option>
+                {referralSource && !referralOptions.includes(referralSource) && <option value={referralSource}>{sourceLabel(referralSource)}</option>}
                 {referralOptions.map(opt => (
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
@@ -2846,7 +2847,7 @@ function ApptModal({ appt, onClose, onChange, onReload, onEnterSwapMode, onMarkS
             </div>
           ) : (
             <p className={`text-sm ${referralSource ? "text-neutral-800" : "text-amber-700 italic font-medium"}`}>
-              {referralSource || "לא הוזן — לחץ \"הוסף עכשיו\""}
+              {referralSource ? sourceLabel(referralSource) : "לא הוזן — לחץ \"הוסף עכשיו\""}
             </p>
           )}
         </div>
