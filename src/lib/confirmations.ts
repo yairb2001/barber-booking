@@ -55,7 +55,7 @@ export function parseConfirmReply(text: string): "confirm" | "cancel" | null {
 
 // ── Server-side reply handler (called from the WhatsApp webhook) ─────────────
 import { prisma } from "@/lib/prisma";
-import { sendMessage } from "@/lib/messaging";
+import { sendMessage, mirrorToConversation } from "@/lib/messaging";
 import { cancelByCustomer } from "@/lib/appointments/cancel-by-customer";
 import { lateCancelReply, notifyLateCancel } from "@/lib/appointments/late-cancel";
 import { phoneVariants } from "@/lib/messaging/phone";
@@ -85,10 +85,9 @@ export async function handleConfirmReply(biz: { id: string; settings: string | n
 
   if (action === "confirm") {
     if (!appt.confirmedAt) await prisma.appointment.update({ where: { id: appt.id }, data: { confirmedAt: new Date() } });
-    await sendMessage({
-      businessId: biz.id, appointmentId: appt.id, customerPhone: appt.customer.phone, kind: "manual",
-      body: `תודה! התור שלך ב${dateLabelOf(appt.date)} בשעה ${appt.startTime} אצל ${appt.staff.name} מאושר ✔\nנתראה!`,
-    });
+    const body = `תודה! התור שלך ב${dateLabelOf(appt.date)} בשעה ${appt.startTime} אצל ${appt.staff.name} מאושר ✔\nנתראה!`;
+    await sendMessage({ businessId: biz.id, appointmentId: appt.id, customerPhone: appt.customer.phone, kind: "manual", body });
+    await mirrorToConversation(biz.id, phone, body, "agent");
     return true;
   }
 
@@ -100,6 +99,8 @@ export async function handleConfirmReply(biz: { id: string; settings: string | n
     ? `התור שלך ב${dateLabelOf(appt.date)} בשעה ${appt.startTime} בוטל.\nלקביעת תור חדש: ${baseUrl}/book`
     : res.policyBlocked ? lateCancelReply(appt.staff.name) : `${res.error}.\nאפשר לדבר איתנו כאן ונסדר את זה.`;
   await sendMessage({ businessId: biz.id, appointmentId: appt.id, customerPhone: appt.customer.phone, kind: res.ok ? "appointment_cancelled" : "manual", body });
+  // In the chat too, so the owner sees what the customer was told (Yair 9.12.2026).
+  await mirrorToConversation(biz.id, phone, body, "agent");
   return true;
 }
 
