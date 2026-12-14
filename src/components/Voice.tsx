@@ -87,15 +87,16 @@ export function VoiceBubble({ src, mine, className = "w-[250px] sm:w-[270px]" }:
   );
 }
 
-/** Mic button → recording (timer) → preview (play, delete, send). Records OGG/Opus so WhatsApp shows it as a voice note. */
+/** Mic button → recording (timer, pause/resume) → preview (play, delete, send). Records OGG/Opus so WhatsApp shows it as a voice note. */
 export function VoiceComposer({ onSend, onOpenChange, busy, accent }: { onSend: (blob: Blob, durationSec: number) => Promise<boolean>; onOpenChange: (open: boolean) => void; busy: boolean; accent?: string }) {
   // The CRM paints the round buttons in its own color (20.10.2026); the shop's chat keeps teal.
   const tint = accent ? { background: accent } : undefined;
-  const [state, setState] = useState<"idle" | "starting" | "recording" | "preview">("idle");
+  const [state, setState] = useState<"idle" | "starting" | "recording" | "paused" | "preview">("idle");
   const [secs, setSecs] = useState(0);
+  const secsRef = useRef(0); // recorded time only: paused time doesn't count
   const [preview, setPreview] = useState<{ blob: Blob; url: string; secs: number } | null>(null);
   const [err, setErr] = useState("");
-  const recRef = useRef<{ stop: () => Promise<void>; close: () => void } | null>(null);
+  const recRef = useRef<{ stop: () => Promise<void>; close: () => void; pause: () => void; resume: () => void } | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const cancelledRef = useRef(false);
   useEffect(() => { onOpenChange(state !== "idle"); }, [state, onOpenChange]);
@@ -107,22 +108,24 @@ export function VoiceComposer({ onSend, onOpenChange, busy, accent }: { onSend: 
       const mod = await import("opus-recorder");
       const Recorder = mod.default;
       const rec = new Recorder({ encoderPath: "/opus/encoderWorker.min.js", mimeType: "audio/ogg", numberOfChannels: 1, encoderSampleRate: 48000, encoderApplication: 2048, encoderBitRate: 32000, streamPages: false });
-      const startedAt = Date.now();
       rec.ondataavailable = (data: Uint8Array) => {
         if (cancelledRef.current) return;
         const blob = new Blob([data.slice().buffer as ArrayBuffer], { type: "audio/ogg" });
-        const s = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+        const s = Math.max(1, secsRef.current);
         setPreview({ blob, url: URL.createObjectURL(blob), secs: s }); setState("preview");
       };
       recRef.current = rec;
       await rec.start();
-      setSecs(0); setState("recording");
-      timerRef.current = setInterval(() => setSecs(x => x + 1), 1000);
+      secsRef.current = 0; setSecs(0); setState("recording");
+      tick();
     } catch (e) {
       setState("idle");
       setErr(/NotAllowed|Permission|denied/i.test(String(e)) ? "אין הרשאה למיקרופון — אפשר אותו בדפדפן" : "ההקלטה לא נתמכת בדפדפן הזה");
     }
   }
+  function tick() { timerRef.current = setInterval(() => { secsRef.current += 1; setSecs(secsRef.current); }, 1000); }
+  function pause() { if (timerRef.current) clearInterval(timerRef.current); timerRef.current = null; recRef.current?.pause(); setState("paused"); }
+  function resume() { recRef.current?.resume(); tick(); setState("recording"); }
   async function stop() { if (timerRef.current) clearInterval(timerRef.current); timerRef.current = null; try { await recRef.current?.stop(); } catch { /* ignore */ } }
   async function cancel() { cancelledRef.current = true; await stop(); recRef.current?.close(); recRef.current = null; if (preview) URL.revokeObjectURL(preview.url); setPreview(null); setState("idle"); }
   async function send() { if (!preview) return; const ok = await onSend(preview.blob, preview.secs); if (ok) { URL.revokeObjectURL(preview.url); setPreview(null); setState("idle"); } }
@@ -135,13 +138,16 @@ export function VoiceComposer({ onSend, onOpenChange, busy, accent }: { onSend: 
       </button>
     </div>
   );
-  if (state === "recording") return (
+  if (state === "recording" || state === "paused") return (
     <div className="flex-1 flex items-center gap-3 border border-slate-200 rounded-xl px-3 py-2 bg-white" dir="ltr">
       <button onClick={cancel} aria-label="בטל" className="text-slate-400 hover:text-red-500"><TrashIcon className="w-5 h-5" /></button>
-      <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+      <span className={`w-2.5 h-2.5 rounded-full ${state === "paused" ? "bg-slate-300" : "bg-red-500 animate-pulse"}`} />
       <span className="text-sm tabular-nums text-slate-700">{fmtSec(secs)}</span>
-      <span className="flex-1 text-xs text-slate-400 text-right" dir="rtl">מקליט… לחץ ■ לסיום</span>
-      <button onClick={stop} aria-label="סיים הקלטה" className="w-9 h-9 rounded-full bg-red-500 text-white flex items-center justify-center"><span className="w-3.5 h-3.5 bg-white rounded-sm" /></button>
+      <span className="flex-1 min-w-0 truncate text-xs text-slate-400 text-right" dir="rtl">{state === "paused" ? "בהשהיה" : "מקליט…"}</span>
+      {state === "paused"
+        ? <button onClick={resume} aria-label="המשך הקלטה" className="w-9 h-9 rounded-full border-2 border-red-500 text-red-500 flex items-center justify-center shrink-0"><MicIcon className="w-5 h-5" /></button>
+        : <button onClick={pause} aria-label="השהה הקלטה" className="w-9 h-9 rounded-full border-2 border-slate-300 text-slate-600 flex items-center justify-center shrink-0"><PauseIcon className="w-5 h-5" /></button>}
+      <button onClick={stop} aria-label="סיים הקלטה" className="w-9 h-9 shrink-0 rounded-full bg-red-500 text-white flex items-center justify-center"><span className="w-3.5 h-3.5 bg-white rounded-sm" /></button>
     </div>
   );
   return (
