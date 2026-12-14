@@ -4,6 +4,7 @@ import { Ban, CalendarDays, UserPlus, Users, Wallet, type LucideIcon, X, Sparkle
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import NewCustomersRetentionCard from "./RetentionCard";
+import LinksCard from "./LinksCard";
 import { useVocab } from "@/components/VocabProvider";
 
 // ── Agent package meter: a percentage and what the agent did. No tokens, no
@@ -1430,6 +1431,10 @@ export default function Dashboard() {
             ניתוח מעמיק
           </Link>
         </div>
+      )}
+
+      {me && (
+        <LinksCard from={from} to={to} monthLabel={monthLabel} staffId={selStaff} isOwner={isOwner} onSelectStaff={setSelStaff} />
       )}
 
       {/* ── Barber gamified section (non-owners) ── */}

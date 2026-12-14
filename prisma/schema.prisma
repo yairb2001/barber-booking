@@ -247,6 +247,8 @@ model Staff {
   canViewAllChats     Boolean  @default(false) @map("can_view_all_chats")
   canUseOwnerAgent    Boolean  @default(false) @map("can_use_owner_agent")
   isActive            Boolean  @default(true) @map("is_active")
+  /// הקוד של הקישור האישי (14.12.2026): app.dominantbarber.com/r/<refSlug>, ולמודעה /r/<refSlug>-<מודעה>. אנגלית קטנה וספרות.
+  refSlug             String?  @map("ref_slug")
   createdAt     DateTime @default(now()) @map("created_at")
 
   business      Business @relation(fields: [businessId], references: [id])
@@ -260,6 +262,7 @@ model Staff {
   recurringAppointments RecurringAppointment[]
   blockedCustomers CustomerStaffBlock[]
 
+  @@unique([businessId, refSlug])
   @@map("staff")
 }
 
@@ -1646,4 +1649,17 @@ model PlatformSecret {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("platform_secrets")
+}
+
+// === כניסה מקישור אישי של ספר (14.12.2026) ===
+// נרשמת ב-/r/<code> לפני ההפניה להזמנה. אותו דפדפן על אותו קישור נספר פעם אחת בחצי שעה (עוגייה).
+model LinkVisit {
+  id         String   @id @default(uuid())
+  businessId String   @map("business_id")
+  ref        String
+  staffId    String?  @map("staff_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([businessId, createdAt])
+  @@map("link_visits")
 }

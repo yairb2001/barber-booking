@@ -3,6 +3,7 @@ import { genderIn } from "@/lib/vocab";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession, requireOwner, requireStaffInBusiness } from "@/lib/session";
 import { sanitizePhoneInput } from "@/lib/messaging/phone";
+import { cleanSlug } from "@/lib/barber-links";
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const guard = await requireStaffInBusiness(req, params.id);
@@ -67,9 +68,18 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         : typeof body.settings === "string" ? body.settings
         : JSON.stringify(body.settings))
       : undefined;
+  let refSlug: string | null | undefined;
+  if (body.refSlug !== undefined) {
+    refSlug = body.refSlug ? cleanSlug(String(body.refSlug)) || null : null;
+    const taken = refSlug && await prisma.staff.findFirst({
+      where: { businessId: session.businessId, refSlug, id: { not: params.id } }, select: { name: true },
+    });
+    if (taken) return NextResponse.json({ error: `הקישור "${refSlug}" כבר של ${taken.name.trim()}` }, { status: 409 });
+  }
   const staff = await prisma.staff.update({
     where: { id: params.id },
     data: {
+      ...(refSlug !== undefined && { refSlug }),
       ...(body.name !== undefined && { name: body.name }),
       ...(body.gender !== undefined && { gender: genderIn(body.gender) }),
       ...(body.tagline !== undefined && { tagline: body.tagline ? String(body.tagline).trim() : null }),
