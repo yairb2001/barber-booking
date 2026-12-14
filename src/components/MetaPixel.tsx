@@ -8,10 +8,13 @@ import Script from "next/script";
  * ad that lands on "/" is tracked too (PageView + the click id cookie that lets
  * Meta credit a later Schedule to the ad). The fixed id makes next/script load
  * it once per visit even when the visitor moves from "/" into /book.
+ * staffPixelId (14.12.2026): the barber's own pixel when the visit came through his link
+ * (lib/barber-links.ts). Every event then reaches both pixels.
  */
-export default function MetaPixel({ pixelId }: { pixelId?: string | null }) {
-  const id = (pixelId ?? "").toString().trim();
-  if (!/^\d{5,20}$/.test(id)) return null;
+export default function MetaPixel({ pixelId, staffPixelId }: { pixelId?: string | null; staffPixelId?: string | null }) {
+  const ids = Array.from(new Set([pixelId, staffPixelId].map(p => (p ?? "").toString().trim())))
+    .filter(p => /^\d{5,20}$/.test(p));
+  if (!ids.length) return null;
   return (
     <Script id="fb-pixel" strategy="afterInteractive">
       {`
@@ -23,7 +26,7 @@ export default function MetaPixel({ pixelId }: { pixelId?: string | null }) {
         t.src=v;s=b.getElementsByTagName(e)[0];
         s.parentNode.insertBefore(t,s)}(window, document,'script',
         'https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', '${id}');
+        ${ids.map(id => `fbq('init', '${id}');`).join("\n        ")}
         fbq('track', 'PageView');
       `}
     </Script>

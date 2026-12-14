@@ -6,7 +6,7 @@ import FooterCTA from "@/components/FooterCTA";
 import { type Theme, darkSurfaceCss } from "@/lib/themes";
 import { useServerTheme } from "@/components/ThemeProvider";
 import { useSlug, apiWithSlug } from "@/lib/public-nav";
-import { captureAttribution } from "@/lib/attribution";
+import { captureAttribution, getVisitAttribution } from "@/lib/attribution";
 
 export default function BookLayout({ children }: { children: React.ReactNode }) {
   // Start from the server-resolved theme so the first paint is correct
@@ -18,18 +18,27 @@ export default function BookLayout({ children }: { children: React.ReactNode }) 
   // the same /api/business fetch and injected once for the whole booking flow,
   // so PageView fires on every /book step (the "entered the site" audience).
   const [pixelId, setPixelId] = useState<string | null>(null);
+  // The barber's own pixel when the visit came through his personal link (/r/<code>, 14.12.2026).
+  // Both are known before the pixel script renders, so it inits both at once.
+  const [staffPixelId, setStaffPixelId] = useState<string | null>(null);
+  const [pixelsReady, setPixelsReady] = useState(false);
 
   useEffect(() => {
     // Capture marketing attribution (?ref / ?utm_*) as soon as the visitor
     // lands, before they navigate deeper into the flow (params drop off).
     captureAttribution();
-    fetch(apiWithSlug("/api/business", slug))
+    const ref = slug ? null : getVisitAttribution()?.ref;
+    const business = fetch(apiWithSlug("/api/business", slug))
       .then(r => r.json())
       .then(biz => {
         if (biz?.theme) setTheme(biz.theme);
         if (biz?.facebookPixel) setPixelId(String(biz.facebookPixel));
       })
       .catch(() => {});
+    const staffPixel = ref
+      ? fetch(`/api/link-pixel?ref=${encodeURIComponent(ref)}`).then(r => r.json()).then(d => setStaffPixelId(d?.pixelId ?? null)).catch(() => {})
+      : null;
+    Promise.all([business, staffPixel]).then(() => setPixelsReady(true));
   }, []);
 
   // Honor the full theme palette so the booking flow background shifts per
@@ -63,7 +72,7 @@ export default function BookLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <style>{cssVars}</style>
-      <MetaPixel pixelId={pixelId} />
+      {pixelsReady && <MetaPixel pixelId={pixelId} staffPixelId={staffPixelId} />}
       <div className={theme.isDark ? "theme-dark" : undefined}>
         {children}
         <FooterCTA />

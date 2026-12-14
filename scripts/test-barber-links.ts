@@ -1,6 +1,6 @@
 // npx tsx scripts/test-barber-links.ts — the pure logic behind /r/<code> and the links card.
 import assert from "node:assert/strict";
-import { cleanCode, cleanSlug, slugOfCode, isBot, linkRows, refOfAttribution } from "../src/lib/barber-links";
+import { cleanCode, cleanSlug, slugOfCode, isBot, linkRows, refOfAttribution, staffPixelOf } from "../src/lib/barber-links";
 
 assert.equal(cleanCode(" TikTok Ad #2 "), "tiktok-ad-2");
 assert.equal(cleanCode("סטורי"), "");
@@ -28,3 +28,7 @@ assert.equal(refOfAttribution('{"ref":"liam-story","ts":1}'), "liam-story");
 assert.equal(refOfAttribution('{"source":"meta"}'), null);
 assert.equal(refOfAttribution("not json"), null);
 console.log("barber-links: all passed");
+assert.equal(staffPixelOf('{"metaPixelId":"1234567890123456"}'), "1234567890123456");
+assert.equal(staffPixelOf('{"metaPixelId":"12\');alert(1)//"}'), null);
+assert.equal(staffPixelOf(null), null);
+console.log("staffPixelOf: passed");

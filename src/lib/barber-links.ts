@@ -64,3 +64,13 @@ export function refOfAttribution(json: string | null): string | null {
     return null;
   }
 }
+
+/** The barber's own Meta pixel id (Staff.settings.metaPixelId), digits only, or null. */
+export function staffPixelOf(settings: string | null): string | null {
+  try {
+    const id = String((JSON.parse(settings || "{}") as { metaPixelId?: unknown }).metaPixelId ?? "").trim();
+    return /^\d{5,20}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}

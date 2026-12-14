@@ -9,7 +9,7 @@ import { cleanCode, cleanSlug } from "@/lib/barber-links";
  * ספר רואה רק את עצמו. בעלים בלי ספר נבחר רואה שורה לכל ספר וסך הכול, ולחיצה בוחרת ספר.
  */
 type Row = { code: string; visits: number; bookings: number };
-type StaffLinks = { id: string; name: string; slug: string | null; rows: Row[] };
+type StaffLinks = { id: string; name: string; slug: string | null; pixelId: string | null; rows: Row[] };
 
 const NO_LINK = "עוד אין לך קישור אישי. המנהל יוצר אותו מהדשבורד.";
 const HOST = (process.env.NEXT_PUBLIC_APP_URL || "https://app.dominantbarber.com").replace(/\/$/, "");
@@ -164,6 +164,8 @@ function OneBarber({ s, isOwner, onSaved }: { s: StaffLinks; isOwner: boolean; o
       {s.rows.length === 1 && s.rows[0].visits === 0 && (
         <p className="text-xs text-neutral-500">עוד אין כניסות החודש. כל לחיצה על הקישור נספרת כאן.</p>
       )}
+
+      <PixelField s={s} onSaved={onSaved} />
     </>
   );
 }
@@ -200,6 +202,55 @@ function SlugEditor({ s, onDone, onCancel }: { s: StaffLinks; onDone: () => void
         {err ?? (slug ? <span dir="ltr">{shown(slug)}</span> : "מילה אחת באנגלית, למשל liam")}
       </p>
       {s.slug && <p className="text-xs text-amber-700">קישור ישן שכבר שיתפת יפסיק להוביל אליו.</p>}
+    </div>
+  );
+}
+
+/** The barber's own Meta pixel: visits and bookings through his links also report to it. */
+function PixelField({ s, onSaved }: { s: StaffLinks; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(s.pixelId ?? "");
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const id = value.replace(/\D/g, "");
+  const valid = id === "" || /^\d{5,20}$/.test(id);
+
+  async function save() {
+    setSaving(true); setErr(null);
+    try {
+      const res = await fetch(`/api/admin/staff/${s.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settingsPatch: { metaPixelId: id || null } }),
+      });
+      if (!res.ok) { setErr("השמירה נכשלה, נסה שוב"); return; }
+      setOpen(false);
+      onSaved();
+    } finally { setSaving(false); }
+  }
+
+  if (!open) {
+    return (
+      <div className="flex items-center justify-between gap-2 border-t border-neutral-100 pt-3 text-sm">
+        <span className="text-neutral-700">פיקסל אישי: {s.pixelId ? <span dir="ltr" className="font-medium tabular-nums">{s.pixelId}</span> : "לא מחובר"}</span>
+        <button onClick={() => setOpen(true)} className="min-h-[44px] px-2 text-teal-700 font-medium hover:underline">
+          {s.pixelId ? "שינוי" : "חיבור פיקסל"}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-1.5 border-t border-neutral-100 pt-3">
+      <label htmlFor="pixel-id" className="text-sm font-medium text-neutral-800">מזהה הפיקסל של מטא</label>
+      <div className="flex gap-2">
+        <input id="pixel-id" value={value} onChange={e => setValue(e.target.value)} dir="ltr" inputMode="numeric" placeholder="1234567890123456"
+          autoComplete="off" className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-neutral-300 px-3 text-base text-neutral-900 bg-white focus:border-teal-600 focus:outline-none" />
+        <button onClick={save} disabled={!valid || saving}
+          className="min-h-[44px] px-4 rounded-xl bg-teal-600 text-white text-sm font-semibold disabled:opacity-40">{saving ? "שומר…" : "שמירה"}</button>
+        <button onClick={() => { setOpen(false); setValue(s.pixelId ?? ""); }} className="min-h-[44px] px-3 text-sm text-neutral-600">ביטול</button>
+      </div>
+      <p className={`text-xs ${err || !valid ? "text-red-600" : "text-neutral-500"}`}>
+        {err ?? (!valid ? "המזהה קצר מדי. מעתיקים אותו ממנהל האירועים של מטא" : "מי שנכנס מהקישורים שלך נספר גם בפיקסל שלך, כולל קביעת תור. ריק = לנתק.")}
+      </p>
     </div>
   );
 }

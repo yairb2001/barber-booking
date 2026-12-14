@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestSession, scopedStaffId } from "@/lib/session";
-import { linkRows, refOfAttribution } from "@/lib/barber-links";
+import { linkRows, refOfAttribution, staffPixelOf } from "@/lib/barber-links";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * GET /api/admin/analytics/barber-links?from=YYYY-MM-DD&to=YYYY-MM-DD[&staffId=]
- * Per barber: his link code and, per link, visits (/r/<code>) and appointments booked with that ref
+ * Per barber: his link code, his own Meta pixel and, per link, visits (/r/<code>) and appointments booked with that ref
  * in the period. A barber always gets only himself; the owner gets everyone with a link, or one.
  */
 export async function GET(req: NextRequest) {
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   const [staff, visits, appts] = await Promise.all([
     prisma.staff.findMany({
       where: { businessId, isActive: true, ...(staffId ? { id: staffId } : {}) },
-      select: { id: true, name: true, refSlug: true },
+      select: { id: true, name: true, refSlug: true, settings: true },
       orderBy: { sortOrder: "asc" },
     }),
     prisma.linkVisit.findMany({ where: { businessId, createdAt }, select: { ref: true } }),
@@ -42,6 +42,6 @@ export async function GET(req: NextRequest) {
   const bookingRefs = appts.map(a => refOfAttribution(a.attribution)).filter((r): r is string => !!r);
 
   return NextResponse.json({
-    staff: staff.map(s => ({ id: s.id, name: s.name, slug: s.refSlug, rows: s.refSlug ? linkRows(s.refSlug, visitRefs, bookingRefs) : [] })),
+    staff: staff.map(s => ({ id: s.id, name: s.name, slug: s.refSlug, pixelId: staffPixelOf(s.settings), rows: s.refSlug ? linkRows(s.refSlug, visitRefs, bookingRefs) : [] })),
   });
 }
