@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const form = await req.formData();
   const file = form.get("file") as File | null;
-  if (!file || !file.size) return NextResponse.json({ error: "file required" }, { status: 400 });
+  if (!file || file.size < 1024) return NextResponse.json({ error: "empty recording" }, { status: 400 }); // headers only = no sound
   if (file.size > MAX_BYTES) return NextResponse.json({ error: "file too large" }, { status: 413 });
   if (!storageEnabled()) return NextResponse.json({ error: "storage not configured" }, { status: 500 });
 

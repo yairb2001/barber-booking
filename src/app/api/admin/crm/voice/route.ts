@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   const file = form.get("file") as File | null;
   const to = String(form.get("to") ?? "");
   const id = String(form.get("id") ?? "");
-  if (!file || !file.size) return NextResponse.json({ error: "ההקלטה ריקה" }, { status: 400 });
+  if (!file || file.size < 1024) return NextResponse.json({ error: "ההקלטה ריקה" }, { status: 400 }); // headers only = no sound
   if (file.size > MAX_BYTES) return NextResponse.json({ error: "ההקלטה ארוכה מדי" }, { status: 413 });
   if (!storageEnabled()) return NextResponse.json({ error: "אין אחסון לקבצים" }, { status: 500 });
 

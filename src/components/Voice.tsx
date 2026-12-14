@@ -111,6 +111,8 @@ export function VoiceComposer({ onSend, onOpenChange, busy, accent }: { onSend: 
       rec.ondataavailable = (data: Uint8Array) => {
         if (cancelledRef.current) return;
         const blob = new Blob([data.slice().buffer as ArrayBuffer], { type: "audio/ogg" });
+        // A file with headers only (~128 bytes) means the mic gave no sound (phone locked, app in background, mic busy). Never let it reach the send button (14.12.2026).
+        if (blob.size < 1024) { recRef.current?.close(); recRef.current = null; setState("idle"); setErr("ההקלטה יצאה ריקה, המיקרופון לא קלט. נסה שוב"); return; }
         const s = Math.max(1, secsRef.current);
         setPreview({ blob, url: URL.createObjectURL(blob), secs: s }); setState("preview");
       };
