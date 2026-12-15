@@ -312,6 +312,8 @@ model Service {
   icon            String?
   note            String?
   isVisible       Boolean  @default(true) @map("is_visible")
+  /// Private service: JSON array of the customer ids who may see and book it (always with isVisible=false). Null = a normal service.
+  privateCustomerIds String? @map("private_customer_ids")
   showDuration    Boolean  @default(true) @map("show_duration")
   sortOrder       Int      @default(0) @map("sort_order")
   // Beauty businesses (16.10.2026): grouping on the booking page, and "החל מ"

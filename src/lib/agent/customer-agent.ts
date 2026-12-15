@@ -21,6 +21,7 @@ import { toHHMM } from "@/lib/availability/engine";
 import { writeChecked, SlotRefused } from "@/lib/availability/guard";
 import { bookingRecord } from "@/lib/availability/shape";
 import { agentReplyForType } from "@/lib/type-wording";
+import { serviceVisibleTo, customerIdByPhone, isPrivateServiceBlocked } from "@/lib/private-services";
 import { writesAsMan } from "@/lib/agent/customer-gender";
 import { gapRefusal } from "@/lib/agent/treatment-gap";
 import Anthropic from "@anthropic-ai/sdk";
@@ -716,11 +717,13 @@ export async function execTool(
       // ── get_services ────────────────────────────────────────────────────────
       case "get_services": {
         const svcStaffId = input.staffId as string | undefined;
+        // Private services (15.12.2026): the customers its owner chose see them; everyone else never does.
+        const meId = await customerIdByPhone(bizId, callerPhone);
         // With a staffId, show that barber's personal name/price/duration/note
         // (same underlying service — overrides via StaffService).
         if (svcStaffId) {
           const ssList = await prisma.staffService.findMany({
-            where: { staffId: svcStaffId, service: { isVisible: true } },
+            where: { staffId: svcStaffId, service: serviceVisibleTo(bizId, meId) },
             include: { service: { select: { id: true, name: true, price: true, durationMinutes: true, note: true, sortOrder: true } } },
           });
           if (ssList.length) {
@@ -738,7 +741,7 @@ export async function execTool(
           // No per-barber rows → fall through to the shared list.
         }
         const services = await prisma.service.findMany({
-          where: { businessId: bizId, isVisible: true },
+          where: serviceVisibleTo(bizId, meId),
           orderBy: { sortOrder: "asc" },
           select: { id: true, name: true, price: true, durationMinutes: true, note: true },
         });
@@ -1087,12 +1090,13 @@ export async function execTool(
         }
         if (!service && serviceIdIn) {
           service = await prisma.service.findFirst({
-            where: { businessId: bizId, isVisible: true, name: { contains: serviceIdIn, mode: "insensitive" } },
+            where: { AND: [serviceVisibleTo(bizId, await customerIdByPhone(bizId, callerPhone)), { name: { contains: serviceIdIn, mode: "insensitive" } }] },
             select: { id: true, name: true, price: true, durationMinutes: true },
           });
           if (service) console.warn(`[agent] book_appointment: resolved serviceId "${serviceIdIn}" by name to ${service.id} biz=${bizId}`);
         }
         if (!staff || !service || !biz) return "שגיאה: לא נמצא הספר או השירות לפי המזהה. קרא שוב ל-get_staff_list ו-get_services כדי לקבל מזהים מעודכנים, ואז נסה לקבוע שוב — אל תעביר לאדם בגלל זה.";
+        if (await isPrivateServiceBlocked(bizId, service.id, callerPhone)) return "שגיאה: השירות הזה לא קיים אצלנו. הצע רק שירותים מהרשימה של get_services.";
         const staffId = staff.id, serviceId = service.id;
         if (widerContext(bizId) && !(input as Record<string, unknown>).forName) {
           const him = await prisma.customer.findFirst({ where: { businessId: bizId, phone: { in: [phone, phone.replace(/^972/, "0")] } }, select: { id: true } });
@@ -1277,8 +1281,9 @@ export async function execTool(
           prisma.service.findFirst({ where: { id: svIn, businessId: bizId }, select: { id: true, name: true } }),
         ]);
         if (!staff && sIn) staff = await prisma.staff.findFirst({ where: { businessId: bizId, isAvailable: true, OR: [{ name: { contains: sIn, mode: "insensitive" } }, { nickname: { contains: sIn, mode: "insensitive" } }] }, select: { id: true, name: true } });
-        if (!service && svIn) service = await prisma.service.findFirst({ where: { businessId: bizId, isVisible: true, name: { contains: svIn, mode: "insensitive" } }, select: { id: true, name: true } });
+        if (!service && svIn) service = await prisma.service.findFirst({ where: { AND: [serviceVisibleTo(bizId, await customerIdByPhone(bizId, callerPhone)), { name: { contains: svIn, mode: "insensitive" } }] }, select: { id: true, name: true } });
         if (!staff || !service) return "שגיאה: לא זיהיתי את הספר או השירות. השתמש במזהים בדיוק כפי שהם כתובים בהנחיות ונסה שוב.";
+        if (await isPrivateServiceBlocked(bizId, service.id, callerPhone)) return "שגיאה: השירות הזה לא קיים אצלנו. הצע רק שירותים מהרשימה של get_services.";
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "") || !/^\d{1,2}:\d{2}$/.test(startTime ?? "")) return "שגיאה: date חייב להיות YYYY-MM-DD ו-startTime HH:MM.";
         // After midnight a bare "מחר"/"היום" must be verified with the customer
         // before anything is booked (owner, 13.10.2026) — enforced here, not by the prompt.

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { privateIdsFor } from "@/lib/private-services";
 import { refreshGapAutoMin } from "@/lib/gap-policy";
 import { getRequestSession, getSessionBusiness, requireOwner } from "@/lib/session";
 import { setServiceRooms } from "@/lib/availability/rooms";
@@ -58,6 +59,7 @@ export async function POST(req: NextRequest) {
   const business = await getSessionBusiness(req);
   if (!business) return NextResponse.json({ error: "No business" }, { status: 400 });
 
+  const privateIds = await privateIdsFor(body.privateCustomerIds, business.id);
   const service = await prisma.service.create({
     data: {
       businessId: business.id,
@@ -67,7 +69,9 @@ export async function POST(req: NextRequest) {
       note: typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 200) : null,
       price: parseFloat(body.price),
       durationMinutes: parseInt(body.durationMinutes),
-      isVisible: body.isVisible ?? true,
+      // A private service is never visible to everyone: it lists its customers and stays hidden from the rest.
+      privateCustomerIds: privateIds,
+      isVisible: privateIds ? false : (body.isVisible ?? true),
       showDuration: body.showDuration ?? true,
       sortOrder: body.sortOrder ?? 0,
       category: typeof body.category === "string" && body.category.trim() ? body.category.trim() : null,

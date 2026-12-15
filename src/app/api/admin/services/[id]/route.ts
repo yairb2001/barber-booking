@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { privateIdsFor } from "@/lib/private-services";
 import { refreshGapAutoMin } from "@/lib/gap-policy";
 import { getRequestSession, requireOwner } from "@/lib/session";
 import { setServiceRooms } from "@/lib/availability/rooms";
@@ -13,6 +14,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   // Tenant isolation: only touch a service that belongs to the caller's business.
   const owned = await prisma.service.findFirst({ where: { id: params.id, businessId: session.businessId }, select: { id: true } });
   if (!owned) return NextResponse.json({ error: "not found" }, { status: 404 });
+  const privateIds = await privateIdsFor(body.privateCustomerIds, session.businessId);
   const service = await prisma.service.update({
     where: { id: params.id },
     data: {
@@ -21,6 +23,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       ...(body.price !== undefined && { price: parseFloat(body.price) }),
       ...(body.durationMinutes !== undefined && { durationMinutes: parseInt(body.durationMinutes) }),
       ...(body.isVisible !== undefined && { isVisible: body.isVisible }),
+      ...(body.privateCustomerIds !== undefined && { privateCustomerIds: privateIds, ...(privateIds ? { isVisible: false } : {}) }),
+      // Switching a private service back to "visible to all" (the list toggle) drops its customer list.
+      ...(body.isVisible === true && body.privateCustomerIds === undefined && { privateCustomerIds: null }),
       ...(body.showDuration !== undefined && { showDuration: body.showDuration }),
       ...(body.category !== undefined && { category: typeof body.category === "string" && body.category.trim() ? body.category.trim() : null }),
       ...(body.priceFrom !== undefined && { priceFrom: body.priceFrom === true }),

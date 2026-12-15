@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isPrivateServiceBlocked } from "@/lib/private-services";
 import { checkSlot, writeChecked, SlotRefused, verdictText } from "@/lib/availability/guard";
 import { shapeOf, bookingRecord } from "@/lib/availability/shape";
 import { shapeLength } from "@/lib/availability/engine";
@@ -115,6 +116,10 @@ export async function POST(request: NextRequest) {
   });
 
   if (!staffService) {
+    return NextResponse.json({ error: "Service not found" }, { status: 404 });
+  }
+  // A private service books only for the customers its owner chose.
+  if (await isPrivateServiceBlocked(staffService.service.businessId, serviceId, canonicalPhone)) {
     return NextResponse.json({ error: "Service not found" }, { status: 404 });
   }
 

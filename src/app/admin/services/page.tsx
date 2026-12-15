@@ -2,6 +2,7 @@
 import { useVocab } from "@/components/VocabProvider";
 
 import Link from "next/link";
+import PrivateCustomersPicker from "./PrivateCustomersPicker";
 import { useEffect, useState } from "react";
 
 type Service = {
@@ -11,6 +12,7 @@ type Service = {
   price: number;
   durationMinutes: number;
   isVisible: boolean;
+  privateCustomerIds?: string | null;
   showDuration: boolean;
   sortOrder: number;
   ownerStaffId?: string | null;
@@ -40,7 +42,11 @@ const waitsOf = (s: Service) => (procOf(s) ?? []).filter((_, i) => i % 2 === 1);
 // rebookDays: when she usually comes back for it, the "הגיע הזמן לתור" date (beauty types).
 // Stage B (16.10.2026): cleaning after the treatment, and a wait inside it
 // (color processing: work → the stylist is free → work again).
-const empty = { name: "", description: "", price: "", durationMinutes: "30", isVisible: true, showDuration: true, category: "", priceFrom: false, rebookDays: "", minGapDays: "", bufferAfterMin: "", proc: false, segs: ["", "", ""] as string[], upsellIds: [] as string[], staffIds: [] as string[] };
+const empty = { name: "", description: "", price: "", durationMinutes: "30", isVisible: true, vis: "all" as "all" | "private" | "hidden", privateIds: [] as string[], showDuration: true, category: "", priceFrom: false, rebookDays: "", minGapDays: "", bufferAfterMin: "", proc: false, segs: ["", "", ""] as string[], upsellIds: [] as string[], staffIds: [] as string[] };
+
+function privOf(s: { privateCustomerIds?: string | null }): string[] {
+  try { const x = s.privateCustomerIds ? JSON.parse(s.privateCustomerIds) : []; return Array.isArray(x) ? x : []; } catch { return []; }
+}
 
 export default function AdminServicesPage() {
   const v = useVocab();
@@ -70,10 +76,13 @@ export default function AdminServicesPage() {
     setSaving(true);
     const segs = form.segs.map(x => parseInt(x));
     const procOk = form.proc && segs.length >= 3 && segs.every(x => x > 0);
-    const { proc: _p, segs: _s, ...rest } = form;
+    const { proc: _p, segs: _s, vis, privateIds, ...rest } = form;
     void _p; void _s;
+    if (vis === "private" && privateIds.length === 0) { alert("בחר לפחות לקוח אחד, או שנה ל'גלוי לכולם'"); setSaving(false); return; }
     const payload = {
       ...rest,
+      isVisible: vis === "all",
+      privateCustomerIds: vis === "private" ? privateIds : [],
       rebookDays: parseInt(form.rebookDays) > 0 ? parseInt(form.rebookDays) : null,
       minGapDays: parseInt(form.minGapDays) > 0 ? parseInt(form.minGapDays) : null,
       bufferAfterMin: parseInt(form.bufferAfterMin) > 0 ? parseInt(form.bufferAfterMin) : 0,
@@ -123,6 +132,8 @@ export default function AdminServicesPage() {
       price: s.price.toString(),
       durationMinutes: s.durationMinutes.toString(),
       isVisible: s.isVisible,
+      vis: privOf(s).length ? "private" : s.isVisible ? "all" : "hidden",
+      privateIds: privOf(s),
       showDuration: s.showDuration,
       category: s.category ?? "",
       priceFrom: !!s.priceFrom,
@@ -204,7 +215,7 @@ export default function AdminServicesPage() {
                     <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${s.isVisible ? "right-0.5" : "left-0.5"}`} />
                   </div>
                   <span className="text-xs text-neutral-600 group-hover:text-neutral-900 transition">
-                    {s.isVisible ? "גלוי ללקוחות" : "מוסתר"}
+                    {s.isVisible ? "גלוי ללקוחות" : privOf(s).length ? "פרטי" : "מוסתר"}
                   </span>
                 </button>
 
@@ -391,15 +402,18 @@ export default function AdminServicesPage() {
 
               {/* Visibility toggles */}
               <div className="space-y-2 pt-1">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.isVisible}
-                    onChange={(e) => setForm((p) => ({ ...p, isVisible: e.target.checked }))}
-                    className="accent-teal-600 w-4 h-4"
-                  />
-                  <span className="text-sm text-neutral-700">גלוי ללקוחות</span>
-                </label>
+                <div className="space-y-1.5">
+                  <p className="text-xs text-neutral-500">מי רואה את השירות</p>
+                  {([["all", "גלוי לכולם"], ["private", "רק ללקוחות נבחרים"], ["hidden", "מוסתר"]] as const).map(([v, label]) => (
+                    <label key={v} className="flex items-center gap-3 cursor-pointer">
+                      <input type="radio" name="svc-vis" checked={form.vis === v} onChange={() => setForm((p) => ({ ...p, vis: v }))} className="accent-teal-600 w-4 h-4" />
+                      <span className="text-sm text-neutral-700">{label}</span>
+                    </label>
+                  ))}
+                  {form.vis === "private" && (
+                    <PrivateCustomersPicker value={form.privateIds} onChange={(ids) => setForm((p) => ({ ...p, privateIds: ids }))} />
+                  )}
+                </div>
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input
                     type="checkbox"

@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     // Get services for a specific staff member (scoped to the resolved business
     // so a staffId cannot pull services from a different tenant).
     const staffServices = await prisma.staffService.findMany({
-      where: { staffId, service: { businessId: resolvedBusinessId } },
+      where: { staffId, service: { businessId: resolvedBusinessId, privateCustomerIds: null } }, // private services never appear in the public list
       // The owner's order (sortOrder) — without it the barber's list came out in DB order.
       orderBy: { service: { sortOrder: "asc" } },
       include: {
