@@ -4974,6 +4974,8 @@ export default function AdminCalendar() {
     candidates: SwapModeCandidate[];
   } | null>(null);
   const [swapSubmitting, setSwapSubmitting] = useState(false);
+  // After a direct swap (two customers agreed outside the system): who to offer a WhatsApp update to.
+  const [directSwapNotify, setDirectSwapNotify] = useState<{ id: string; name: string; time: string }[] | null>(null);
 
   // Drag-to-move follow-up — after a successful drop ask if customer should be notified
   const [notifyMove, setNotifyMove] = useState<Appt | null>(null);
@@ -5490,6 +5492,33 @@ export default function AdminCalendar() {
     }
     setSwapMode(null);
     loadAppointments();
+  }
+
+  // Direct swap: the two customers already agreed outside the system. Runs at once,
+  // sends nothing; the owner then chooses whether to message them.
+  async function submitDirectSwap() {
+    const other = swapMode?.candidates[0];
+    if (!swapMode || swapMode.candidates.length !== 1 || !other || other.kind !== "swap") return;
+    setSwapSubmitting(true);
+    const res = await fetch(`/api/admin/appointments/${swapMode.primaryApptId}/swap-direct`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ otherAppointmentId: other.appointmentId }),
+    });
+    setSwapSubmitting(false);
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { alert(j.error || "שגיאה בהחלפה"); return; }
+    setSwapMode(null);
+    setDirectSwapNotify([j.primary, j.candidate].map((a: Appt) => ({ id: a.id, name: a.customer.name, time: a.startTime })));
+    loadAppointments();
+  }
+  async function notifyDirectSwap() {
+    if (!directSwapNotify) return;
+    setNotifySending(true);
+    const results = await Promise.all(directSwapNotify.map(a => fetch(`/api/admin/appointments/${a.id}/notify-moved`, { method: "POST" })));
+    setNotifySending(false);
+    setDirectSwapNotify(null);
+    if (results.some(r => !r.ok)) alert("שליחת ההודעה לאחד הלקוחות נכשלה");
   }
 
   // Mark a candidate's response (manual — admin sees customer's WA reply)
@@ -6617,6 +6646,14 @@ export default function AdminCalendar() {
               className="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 disabled:bg-neutral-300 text-white rounded-lg text-xs font-bold transition">
               {swapSubmitting ? "שולח..." : `שלח ל-${total}`}
             </button>
+            {total === 1 && swapCount === 1 && (
+              <button
+                onClick={() => { if (confirm("להחליף עכשיו בין שני התורים, בלי לבקש אישור מהלקוחות?")) submitDirectSwap(); }}
+                disabled={swapSubmitting}
+                className="px-3 py-1.5 bg-white border border-teal-600 text-teal-700 hover:bg-teal-50 disabled:opacity-50 rounded-lg text-xs font-bold transition">
+                החלפה ישירה
+              </button>
+            )}
           </div>
         );
       })()}
@@ -7087,6 +7124,35 @@ export default function AdminCalendar() {
                 disabled={notifySending}
                 className="flex-1 bg-teal-500 hover:bg-teal-600 text-white rounded-xl py-2.5 text-sm font-bold disabled:opacity-50 transition">
                 {notifySending ? "שולח..." : "כן, שלח וואצאפ"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Direct swap: offer to message both customers ── */}
+      {directSwapNotify && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4" onClick={() => setDirectSwapNotify(null)}>
+          <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
+            <h3 className="font-bold text-neutral-900 text-base">ההחלפה בוצעה. לעדכן את שניהם?</h3>
+            <ul className="text-sm text-neutral-700 space-y-1">
+              {directSwapNotify.map(a => (
+                <li key={a.id}><span className="font-semibold">{a.name}</span> עבר ל-{a.time}</li>
+              ))}
+            </ul>
+            <p className="text-xs text-neutral-500">נשלח וואצאפ על התור החדש לשני הלקוחות.</p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setDirectSwapNotify(null)}
+                disabled={notifySending}
+                className="flex-1 bg-white border border-neutral-300 text-neutral-700 rounded-xl py-2.5 text-sm font-semibold hover:bg-neutral-50 transition disabled:opacity-50">
+                לא, אל תעדכן
+              </button>
+              <button
+                onClick={notifyDirectSwap}
+                disabled={notifySending}
+                className="flex-1 bg-teal-500 hover:bg-teal-600 text-white rounded-xl py-2.5 text-sm font-bold disabled:opacity-50 transition">
+                {notifySending ? "שולח..." : "כן, עדכן את שניהם"}
               </button>
             </div>
           </div>

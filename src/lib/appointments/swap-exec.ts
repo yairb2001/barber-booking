@@ -87,7 +87,10 @@ export type ExecResult =
  * Execute a proposal that the customer already accepted.
  * Idempotent-ish: refuses anything not in "accepted_by_customer".
  */
-export async function executeApprovedProposal(proposalId: string): Promise<ExecResult> {
+export async function executeApprovedProposal(
+  proposalId: string,
+  opts: { silent?: boolean } = {},
+): Promise<ExecResult> {
   const proposal = await prisma.swapProposal.findUnique({
     where: { id: proposalId },
     include: {
@@ -302,57 +305,61 @@ export async function executeApprovedProposal(proposalId: string): Promise<ExecR
 
   await refreshReminders([p.id, c.id]); // both traded slots — both reminders were stale
 
-  const staffIds = Array.from(new Set([p.staffId, c.staffId]));
-  const staffRecords = await prisma.staff.findMany({
-    where: { id: { in: staffIds } },
-    select: { id: true, name: true },
-  });
-  const staffNameById = new Map(staffRecords.map(s => [s.id, s.name]));
-
-  const primaryConfirm = swapConfirmationText({
-    customerName: p.customer.name,
-    businessName: business.name,
-    newDateLabel: hebDate(newPrimary.date),
-    newTime:      newPrimary.startTime,
-    newStaffName: staffNameById.get(newPrimary.staffId) || p.staff.name,
-    serviceName:  p.service.name,
-  }, business.swapConfirmationTemplate);
-  const candidateConfirm = swapConfirmationText({
-    customerName: c.customer.name,
-    businessName: business.name,
-    newDateLabel: hebDate(newCandidate.date),
-    newTime:      newCandidate.startTime,
-    newStaffName: staffNameById.get(newCandidate.staffId) || c.staff.name,
-    serviceName:  c.service.name,
-  }, business.swapConfirmationTemplate);
-
-  // Requester (primary): mirror the confirmation into their agent chat thread,
-  // then send via WhatsApp. Awaited + logged individually so one failure doesn't
-  // silently swallow the other and so failures are actually visible.
-  await recordInConversationByPhone(business.id, p.customer.phone, primaryConfirm);
-  try {
-    await sendMessage({
-      businessId: business.id,
-      appointmentId: p.id,
-      customerPhone: p.customer.phone,
-      kind: "swap_confirmation",
-      body: primaryConfirm,
+  // silent = the owner swapped two customers who already agreed outside the
+  // system; he decides afterwards whether to message them (notify-moved).
+  if (!opts.silent) {
+    const staffIds = Array.from(new Set([p.staffId, c.staffId]));
+    const staffRecords = await prisma.staff.findMany({
+      where: { id: { in: staffIds } },
+      select: { id: true, name: true },
     });
-  } catch (err) {
-    console.error("[swap-exec] primary swap confirmation send FAILED:", err);
-  }
-  // Candidate (the customer who agreed to give up their slot).
-  await recordInConversationByPhone(business.id, c.customer.phone, candidateConfirm);
-  try {
-    await sendMessage({
-      businessId: business.id,
-      appointmentId: c.id,
-      customerPhone: c.customer.phone,
-      kind: "swap_confirmation",
-      body: candidateConfirm,
-    });
-  } catch (err) {
-    console.error("[swap-exec] candidate swap confirmation send FAILED:", err);
+    const staffNameById = new Map(staffRecords.map(s => [s.id, s.name]));
+
+    const primaryConfirm = swapConfirmationText({
+      customerName: p.customer.name,
+      businessName: business.name,
+      newDateLabel: hebDate(newPrimary.date),
+      newTime:      newPrimary.startTime,
+      newStaffName: staffNameById.get(newPrimary.staffId) || p.staff.name,
+      serviceName:  p.service.name,
+    }, business.swapConfirmationTemplate);
+    const candidateConfirm = swapConfirmationText({
+      customerName: c.customer.name,
+      businessName: business.name,
+      newDateLabel: hebDate(newCandidate.date),
+      newTime:      newCandidate.startTime,
+      newStaffName: staffNameById.get(newCandidate.staffId) || c.staff.name,
+      serviceName:  c.service.name,
+    }, business.swapConfirmationTemplate);
+
+    // Requester (primary): mirror the confirmation into their agent chat thread,
+    // then send via WhatsApp. Awaited + logged individually so one failure doesn't
+    // silently swallow the other and so failures are actually visible.
+    await recordInConversationByPhone(business.id, p.customer.phone, primaryConfirm);
+    try {
+      await sendMessage({
+        businessId: business.id,
+        appointmentId: p.id,
+        customerPhone: p.customer.phone,
+        kind: "swap_confirmation",
+        body: primaryConfirm,
+      });
+    } catch (err) {
+      console.error("[swap-exec] primary swap confirmation send FAILED:", err);
+    }
+    // Candidate (the customer who agreed to give up their slot).
+    await recordInConversationByPhone(business.id, c.customer.phone, candidateConfirm);
+    try {
+      await sendMessage({
+        businessId: business.id,
+        appointmentId: c.id,
+        customerPhone: c.customer.phone,
+        kind: "swap_confirmation",
+        body: candidateConfirm,
+      });
+    } catch (err) {
+      console.error("[swap-exec] candidate swap confirmation send FAILED:", err);
+    }
   }
 
   const [primaryFinal, candidateFinal] = await Promise.all([
