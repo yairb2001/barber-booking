@@ -16,7 +16,7 @@
 import { prisma } from "@/lib/prisma";
 import { getBusinessNow } from "@/lib/utils";
 import { waInboundOnly, waPacing, waDailyCap, waStrictLine } from "@/lib/messaging/wa-safety-settings";
-import { bookedViaWaVerify } from "@/lib/wa-verify-use";
+import { bookedFromHisMessage } from "@/lib/wa-verify-use";
 
 /** To the owner or the team, or typed by a person: no inbound check, no cap. */
 export const EXEMPT_KINDS = new Set([
@@ -47,17 +47,17 @@ export function paceGapMs(logId: string): number {
 const STRICT_APPT_KINDS = new Set(["reminder_24h", "reminder_2h", "confirmation", "first_booking"]);
 
 /** The strict rule itself (no DB), for the tests. null = may go on. */
-export function strictVerdict(kind: string, justWrote: boolean, viaWaVerify: boolean): string | null {
+export function strictVerdict(kind: string, justWrote: boolean, fromHisMessage: boolean): string | null {
   if (EXEMPT_KINDS.has(kind) || justWrote) return null; // the team, a person typing, or an answer to what he just wrote
   if (!STRICT_APPT_KINDS.has(kind)) return "strict_line_blocked";
-  return viaWaVerify ? null : "not_booked_via_wa";
+  return fromHisMessage ? null : "not_booked_via_wa";
 }
 
 /** waStrictLine (wa-safety-settings.ts). null = may go on; otherwise the reason it is skipped. */
 export async function strictGate(biz: Settings, log: Log, businessId: string, justWrote: boolean): Promise<string | null> {
   if (!waStrictLine(biz)) return null;
-  const viaWaVerify = STRICT_APPT_KINDS.has(log.kind) && !!log.appointmentId && await bookedViaWaVerify(businessId, log.appointmentId);
-  const reason = strictVerdict(log.kind, justWrote, viaWaVerify);
+  const fromHisMessage = STRICT_APPT_KINDS.has(log.kind) && !!log.appointmentId && await bookedFromHisMessage(businessId, log.appointmentId);
+  const reason = strictVerdict(log.kind, justWrote, fromHisMessage);
   if (reason) console.warn(`[wa-gate] skipped ${log.kind} ${log.id}: ${reason}`);
   return reason;
 }

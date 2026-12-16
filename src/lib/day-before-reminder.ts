@@ -10,7 +10,7 @@ import { reminder24hAt } from "@/lib/reminder-timing";
 import { getMsgFlow } from "@/lib/msg-flow";
 import { appointmentInstant } from "@/lib/utils";
 import { waStrictLine } from "@/lib/messaging/wa-safety-settings";
-import { bookedViaWaVerify } from "@/lib/wa-verify-use";
+import { bookedFromHisMessage } from "@/lib/wa-verify-use";
 
 const H = 3_600_000;
 type Appt = { date: Date; startTime: string; createdAt: Date };
@@ -42,5 +42,5 @@ export async function confirmationAsks(kind: string, appointmentId: string | nul
   });
   if (!a || !reminderWillAsk(a, a.business)) return true;
   // A strict line skips the reminders of an appointment not booked by his own message (wa-gate.ts).
-  return waStrictLine(a.business) && !(await bookedViaWaVerify(a.businessId, appointmentId));
+  return waStrictLine(a.business) && !(await bookedFromHisMessage(a.businessId, appointmentId));
 }

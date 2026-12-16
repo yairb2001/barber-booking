@@ -6,6 +6,7 @@
  * or a personal link never books on its own.
  */
 import { prisma } from "@/lib/prisma";
+import { phoneVariants } from "@/lib/messaging/phone";
 
 const FRESH_MS = 30 * 60_000;
 
@@ -30,8 +31,26 @@ export async function markWaVerificationUsed(wv: string, appointmentId: string):
   await prisma.waVerification.updateMany({ where: { id: wv, status: { in: ["booking", "verified"] } }, data: { status: "booked", result: { id: appointmentId } } });
 }
 
-/** Was this appointment booked from the customer's own WhatsApp message? */
-export async function bookedViaWaVerify(businessId: string, appointmentId: string): Promise<boolean> {
+/** He wrote to us at most this long before the appointment was made. */
+const WROTE_BEFORE_MS = 24 * 3_600_000;
+
+/**
+ * Was this appointment booked from the customer's own WhatsApp message? Either
+ * WaVerify on the site, or he wrote to us in the 24h before it was made (the
+ * agent booked him in the chat, or he asked and then booked; 16.12.2026).
+ */
+export async function bookedFromHisMessage(businessId: string, appointmentId: string): Promise<boolean> {
   const row = await prisma.waVerification.findFirst({ where: { businessId, status: "booked", result: { path: ["id"], equals: appointmentId } }, select: { id: true } });
-  return !!row;
+  if (row) return true;
+  const appt = await prisma.appointment.findFirst({ where: { id: appointmentId, businessId }, select: { createdAt: true, customer: { select: { phone: true } } } });
+  if (!appt?.customer?.phone) return false;
+  const made = appt.createdAt.getTime();
+  const wrote = await prisma.conversationMessage.findFirst({
+    where: {
+      role: "user", createdAt: { gte: new Date(made - WROTE_BEFORE_MS), lte: new Date(made + 60_000) },
+      conversation: { businessId, phone: { in: phoneVariants(appt.customer.phone) } },
+    },
+    select: { id: true },
+  });
+  return !!wrote;
 }
