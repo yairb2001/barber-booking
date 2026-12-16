@@ -80,7 +80,7 @@ export async function handleConfirmReply(biz: { id: string; settings: string | n
   // The message he answers first (a reminder or confirmation that asked "1 / 2"),
   // then, with confirmations on, his next appointment.
   const appt = (await askJustAnswered(biz.id, phone))
-    ?? (confirmationsEnabled(biz.settings) ? await nextAppointment(biz.id, phone) : null);
+    ?? (confirmationsEnabled(biz.settings) && !(await answersChatQuestion(biz.id, phone)) ? await nextAppointment(biz.id, phone) : null);
   if (!appt) return false; // nothing this answers → the agent answers normally
 
   if (action === "confirm") {
@@ -102,6 +102,22 @@ export async function handleConfirmReply(biz: { id: string; settings: string | n
   // In the chat too, so the owner sees what the customer was told (Yair 9.12.2026).
   await mirrorToConversation(biz.id, phone, body, "agent");
   return true;
+}
+
+/** A chat message that asks him something ("... 31.12 בשעה 11:30, מאשר?"). */
+export const asksInChat = (content: string): boolean => /[?？]/.test(content.replace(/https?:\/\/\S+/g, ""));
+
+/**
+ * His "מאשר" / "1" / "2" answers a question we asked in the chat in the last 24h,
+ * so it belongs to the agent. On 16.12.2026 a "מאשר" to a new booking confirmed
+ * tomorrow's appointment instead, and the new one was never made.
+ */
+async function answersChatQuestion(businessId: string, phone: string): Promise<boolean> {
+  const last = await prisma.conversationMessage.findFirst({
+    where: { role: "assistant", createdAt: { gte: new Date(Date.now() - 24 * 3_600_000) }, conversation: { businessId, phone: { in: phoneVariants(phone) } } },
+    orderBy: { createdAt: "desc" }, select: { content: true },
+  });
+  return !!last && asksInChat(last.content);
 }
 
 /** Confirmations on: the customer's next appointment in the coming 48h. */

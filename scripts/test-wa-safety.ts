@@ -6,7 +6,7 @@ import { mayReach, paceGapMs, inWindow, gapFor, countsTowardCap, strictVerdict }
 import { waVerifyEveryBooking, waDailyCap } from "../src/lib/messaging/wa-safety-settings";
 import { phoneVerifyOff, outboundOtpEnabled, loginOtpEnabled } from "../src/lib/otp-session";
 import { usable } from "../src/lib/wa-verify-use";
-import { parseConfirmReply } from "../src/lib/confirmations";
+import { parseConfirmReply, asksInChat } from "../src/lib/confirmations";
 import { reminder24hAt } from "../src/lib/reminder-timing";
 import { getsDayBeforeReminder } from "../src/lib/day-before-reminder";
 import { underHours } from "../src/lib/cancellation-policy";
@@ -74,6 +74,7 @@ eq("no verification (cookie token): refused", usable(null, "b", "972501234567", 
 
 // ── 1 / 2 replies ──
 eq("1, מאשר, מאשרת confirm", ["1", "מאשר", "מאשרת", " 1. "].map(parseConfirmReply), ["confirm", "confirm", "confirm", "confirm"]);
+eq("a question in the chat is the agent's to hear answered", ["תספורת ביום חמישי, 31.12 בשעה 11:30\nמאשר?", "התור שלך מאושר ✔\nנתראה!", "הנה הקישור: https://x.co/book?a=1"].map(asksInChat), [true, false, false]);
 eq("2 cancels", parseConfirmReply("2"), "cancel");
 eq("other text is not an answer", ["12", "מחר", "2 אנשים"].map(parseConfirmReply), [null, null, null]);
 
